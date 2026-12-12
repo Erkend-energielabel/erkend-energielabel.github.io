@@ -216,7 +216,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
    <div class="bar">
     <button class="pri" id="bToMap">+ Panden selecteren op kaart</button>
     <button id="bLab">Labels bijwerken (EP-Online)</button>
-    <button id="bImp">Importeren</button>
+    <button id="bImp">Complexen inlezen (Excel)</button>
     <button id="bExp">Exporteren (CSV)</button>
     <span class="sp"></span><span id="cnt" class="id"></span>
    </div>
@@ -282,9 +282,20 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
 </div></div>
 
 <div class="ov" id="ovI"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="iT">
- <h3 id="iT">Importeren</h3>
- <p>Plak rijen uit Excel (met kopregel) of kies een CSV. Kolommen worden op naam herkend: pand-ID, VBO-ID, straat, huisnummer, huisletter, toevoeging, postcode, plaats, complex, label, registratiedatum, geldig tot. Ze komen bij de gekozen corporatie; bestaande woningen worden bijgewerkt.</p>
- <div class="fg"><div class="w"><input id="i_file" type="file" accept=".csv,.txt,.tsv"></div><div class="w"><textarea id="i_txt" placeholder="Plak hier"></textarea></div></div>
+ <h3 id="iT">Complexen inlezen</h3>
+ <p>Kies het Excel- of CSV-bestand van de corporatie, of plak de rijen met kopregel. Herkende kolommen: complex(nummer), complexnaam, projectnummer, VHE/eenheidnummer, adres óf straat + huisnummer + toevoeging, postcode, plaats, pand-ID, VBO-ID, label, registratiedatum, geldig tot. Alles komt bij de gekozen corporatie; bestaande woningen worden bijgewerkt (match op VBO-ID, VHE-nummer of postcode + huisnummer).</p>
+ <div class="fg">
+  <div class="w"><input id="i_file" type="file" accept=".xlsx,.xls,.csv,.txt,.tsv"></div>
+  <div class="w" id="i_sheetW" hidden><label for="i_sheet">Tabblad</label><select id="i_sheet"></select></div>
+  <div><label for="i_cx">Complexnummer (als kolom ontbreekt)</label><input id="i_cx" list="dlCx"></div>
+  <div><label for="i_prj">Projectnummer (als kolom ontbreekt)</label><input id="i_prj" placeholder="EE26-..."></div>
+  <div class="w"><textarea id="i_txt" placeholder="Of plak hier rijen uit Excel"></textarea></div>
+  <div class="w"><label class="mut" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="i_bag" checked style="width:auto;min-height:auto"> Daarna BAG aanvullen (pand-ID, VBO-ID, voor de kaart) en labels ophalen uit EP-Online</label></div>
+ </div>
+ <div class="mut" id="iPrev" style="margin-top:8px"></div>
+ <progress id="iProg" value="0" max="1" hidden style="margin-top:8px"></progress>
+ <div class="acts"><span class="sp"></span><button id="iCan">Sluiten</button><button class="pri" id="iGo" disabled>Inlezen</button></div>
+</div></div>
  <div class="mut" id="iPrev" style="margin-top:8px"></div>
  <div class="acts"><span class="sp"></span><button id="iCan">Sluiten</button><button class="pri" id="iGo" disabled>Importeren</button></div>
 </div></div>
@@ -388,7 +399,7 @@ auth.onAuthStateChanged(async u=>{$('login').hidden=!!u;unsubs.forEach(f=>f());u
  if(!ME.corps.length){dbErr({code:'permission-denied'});return}
  const parts={};ME.corps.forEach(c=>{unsubs.push(COL.where('corp','==',c).onSnapshot(s=>{parts[c]=s.docs;applyDocs([].concat(...Object.values(parts)))},dbErr))})});
 
-function prep(o){o._s=status(o);o._g=o.label?geldig(o):'';o._a=adres(o);o._q=[o._a,o.pc,o.pl,o.pand,o.vbo,o.cx,o.opm,o.adviseur].join(' ').toLowerCase();return o}
+function prep(o){o._s=status(o);o._g=o.label?geldig(o):'';o._a=adres(o);o._q=[o._a,o.pc,o.pl,o.pand,o.vbo,o.cx,o.opm,o.adviseur,o.vhe].join(' ').toLowerCase();return o}
 
 // ---------- corporatie ----------
 let curCorp='';try{curCorp=localStorage.getItem('lr-corp')||''}catch(e){}
@@ -511,9 +522,9 @@ async function saveMany(items,prog,out){ // items: [id,data]
  let done=0;for(let i=0;i<items.length;i+=400){const bt=fs.batch();items.slice(i,i+400).forEach(([id,d])=>bt.set(COL.doc(id),d,{merge:true}));await bt.commit();done+=Math.min(400,items.length-i);if(prog)prog.value=done;if(out)out.textContent=`Opgeslagen: ${done} van ${items.length}`}
 }
 function merged(recs){ // match on vbo, else pc+nr
- const byV=new Map(),byA=new Map();base().forEach(o=>{if(o.vbo)byV.set(o.vbo,o);if(o.pc&&o.nr)byA.set((o.pc+o.nr+(o.letter||'')+(o.toev||'')).replace(/\s/g,'').toUpperCase(),o)});
+ const byV=new Map(),byA=new Map(),byH=new Map();base().forEach(o=>{if(o.vbo)byV.set(o.vbo,o);if(o.vhe)byH.set(String(o.vhe),o);if(o.pc&&o.nr)byA.set((o.pc+o.nr+(o.letter||'')+(o.toev||'')).replace(/\s/g,'').toUpperCase(),o)});
  const out=new Map();
- for(const r of recs){const ak=(r.pc&&r.nr)?(r.pc+r.nr+(r.letter||'')+(r.toev||'')).replace(/\s/g,'').toUpperCase():'';const ex=(r.vbo&&byV.get(r.vbo))||(ak&&byA.get(ak));
+ for(const r of recs){const ak=(r.pc&&r.nr)?(r.pc+r.nr+(r.letter||'')+(r.toev||'')).replace(/\s/g,'').toUpperCase():'';const ex=(r.vbo&&byV.get(r.vbo))||(r.vhe&&byH.get(String(r.vhe)))||(ak&&byA.get(ak));
   const d={corp:curCorp,upd:today};for(const [k,v] of Object.entries(r))if(v!==''&&v!=null)d[k]=v;
   const id=ex?ex.id:docId(r);out.set(id,{...(out.get(id)||{}),...d})}
  return [...out.entries()]}
@@ -553,20 +564,58 @@ $('eDel').onclick=async()=>{if(!delArm){delArm=true;$('eDel').textContent='Zeker
  delArm=false;$('eDel').textContent='Verwijderen';try{await COL.doc(editId).delete();$('ovE').classList.remove('on')}catch(e){alert('Verwijderen mislukt: '+e.message)}};
 
 // ---------- import / export ----------
-const MAP={pand:['pandid','bagpandid','pandbagpandid','identificatiepand'],vbo:['vboid','verblijfsobjectid','bagverblijfsobjectid','pandbagverblijfsobjectid','vbo','adresseerbaarobjectid'],straat:['straat','straatnaam','openbareruimte','openbareruimtenaam'],nr:['huisnummer','huisnr','nr'],letter:['huisletter'],toev:['toevoeging','huisnummertoevoeging'],pc:['postcode'],pl:['plaats','woonplaats'],cx:['complex','complexnummer','complexnr'],label:['label','energielabel','energieklasse','labelklasse'],reg:['registratiedatum','opnamedatum'],geldigTot:['geldigtot','vervaldatum','einddatum'],opm:['opmerking','opmerkingen']};
+const MAP={pand:['pandid','bagpandid','pandbagpandid','identificatiepand'],vbo:['vboid','verblijfsobjectid','bagverblijfsobjectid','pandbagverblijfsobjectid','vbo','adresseerbaarobjectid'],straat:['straat','straatnaam','openbareruimte','openbareruimtenaam'],nr:['huisnummer','huisnr','nr','hnr'],letter:['huisletter'],toev:['toevoeging','huisnummertoevoeging'],pc:['postcode'],pl:['plaats','woonplaats','gemeente'],cx:['complex','complexnummer','complexnr','complexcode','cpl','complexid'],cxn:['complexnaam','naamcomplex','complexomschrijving','omschrijvingcomplex','projectnaam'],prj:['projectnummer','projectnr','project'],vhe:['vhe','vhenummer','vhenr','eenheid','eenheidnummer','eenheidnr','objectnummer','objectnr','verhuureenheid','vheid'],label:['label','energielabel','energieklasse','labelklasse'],reg:['registratiedatum','opnamedatum'],geldigTot:['geldigtot','vervaldatum','einddatum'],opm:['opmerking','opmerkingen'],adres:['adres','straathuisnummer','adresregel','volledigadres']};
 function parseCSV(t){t=t.replace(/^﻿/,'');const f0=t.split(/\r?\n/)[0]||'';const dl=[['\t',(f0.match(/\t/g)||[]).length],[';',(f0.match(/;/g)||[]).length],[',',(f0.match(/,/g)||[]).length]].sort((a,b)=>b[1]-a[1])[0][0];
  const rows=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}else if(ch==='"'&&f==='')q=true;else if(ch===dl){r.push(f);f=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(f);f='';if(r.some(x=>x.trim()))rows.push(r);r=[]}else f+=ch}
  r.push(f);if(r.some(x=>x.trim()))rows.push(r);return rows}
 let parsed=null;
-function analyse(t){const rows=parseCSV(t);if(rows.length<2){parsed=null;$('iGo').disabled=true;$('iPrev').textContent='';return}
- const hdr=rows[0].map(h=>h.toLowerCase().replace(/[^a-z0-9]/g,''));const col={};for(const [k,n] of Object.entries(MAP)){const i=hdr.findIndex(h=>n.includes(h));if(i>=0)col[k]=i}
- parsed=rows.slice(1).map(r=>{const g=k=>col[k]!==undefined?(r[col[k]]||'').replace(/^="?|"$/g,'').trim():'';return {pand:normId(g('pand')),vbo:normId(g('vbo')),straat:g('straat'),nr:g('nr'),letter:g('letter'),toev:g('toev'),pc:normPc(g('pc')),pl:g('pl'),cx:g('cx'),label:normLab(g('label')),reg:normDate(g('reg')),geldigTot:normDate(g('geldigTot')),opm:g('opm')}}).filter(o=>o.vbo||o.pand||(o.pc&&o.nr));
- $('iPrev').textContent=`${parsed.length} rijen herkend voor ${curCorp}. Kolommen: ${Object.keys(col).join(', ')||'geen'}.`;$('iGo').disabled=!parsed.length||!curCorp}
-$('bImp').onclick=()=>{if(!curCorp){msg('Maak eerst een corporatie aan.');return}$('i_txt').value='';$('i_file').value='';$('iPrev').textContent='';$('iGo').disabled=true;$('ovI').classList.add('on')};
+let parsedCx={};
+function analyseRows(rows){rows=rows.filter(r=>r&&r.some(x=>String(x??'').trim()));if(rows.length<2){parsed=null;$('iGo').disabled=true;$('iPrev').textContent=rows.length?'Alleen een kopregel gevonden.':'';return}
+ // zoek kopregel in eerste 10 rijen
+ let hi=0,best=-1;for(let i=0;i<Math.min(10,rows.length);i++){const hd=rows[i].map(x=>String(x??'').toLowerCase().replace(/[^a-z0-9]/g,''));const sc=Object.values(MAP).filter(n=>hd.some(x=>n.includes(x))).length;if(sc>best){best=sc;hi=i}}
+ const hdr=rows[hi].map(x=>String(x??'').toLowerCase().replace(/[^a-z0-9]/g,''));const col={};for(const [k,n] of Object.entries(MAP)){const i=hdr.findIndex(x=>n.includes(x));if(i>=0)col[k]=i}
+ const dcx=$('i_cx').value.trim(),dprj=$('i_prj').value.trim();parsedCx={};
+ parsed=rows.slice(hi+1).map(r=>{const g=k=>col[k]!==undefined?String(r[col[k]]??'').replace(/^="?|"$/g,'').trim():'';
+  const o={pand:normId(g('pand')),vbo:normId(g('vbo')),vhe:g('vhe'),straat:g('straat'),nr:g('nr'),letter:g('letter'),toev:g('toev'),pc:normPc(g('pc')),pl:g('pl'),cx:g('cx')||dcx,label:normLab(g('label')),reg:normDate(g('reg')),geldigTot:normDate(g('geldigTot')),opm:g('opm')};
+  if(!o.straat&&g('adres')){const m=g('adres').match(/^(.*?)\s+(\d+)\s*[-\s]?\s*([A-Za-z0-9]{0,6})\s*$/);if(m){o.straat=m[1];o.nr=m[2];o.toev=m[3]||''}else o.straat=g('adres')}
+  if(/^\d+\s*[A-Za-z]/.test(o.nr)){const m=o.nr.match(/^(\d+)\s*[-\s]?\s*(.*)$/);o.nr=m[1];if(!o.toev&&!o.letter)o.toev=m[2]}
+  if(o.cx){const n=g('cxn'),pj=g('prj')||dprj;if(!parsedCx[o.cx])parsedCx[o.cx]={naam:'',project:''};if(n)parsedCx[o.cx].naam=n;if(pj)parsedCx[o.cx].project=pj}
+  return o}).filter(o=>o.vbo||o.pand||(o.pc&&o.nr));
+ const names={pand:'pand-ID',vbo:'VBO-ID',vhe:'VHE',straat:'straat',nr:'huisnummer',letter:'huisletter',toev:'toevoeging',pc:'postcode',pl:'plaats',cx:'complex',cxn:'complexnaam',prj:'projectnummer',label:'label',reg:'registratiedatum',geldigTot:'geldig tot',opm:'opmerking',adres:'adres'};
+ const nc=Object.keys(parsedCx).length;
+ $('iPrev').innerHTML=`<b>${parsed.length}</b> woningen herkend voor <b>${esc(curCorp)}</b>${nc?` in <b>${nc}</b> complex${nc>1?'en':''}`:''}.<br>Kolommen: ${esc(Object.keys(col).map(k=>names[k]).join(', ')||'geen')}.${!col.pc&&!col.vbo?'<br><b style="color:#d23a26">Let op:</b> geen postcode-kolom gevonden; zonder postcode kan de BAG niet worden aangevuld.':''}`;
+ $('iGo').disabled=!parsed.length||!curCorp}
+function analyse(t){analyseRows(parseCSV(t))}
+let xlsWb=null;
+$('bImp').onclick=()=>{if(!curCorp){msg('Maak eerst een corporatie aan.');return}$('i_txt').value='';$('i_file').value='';$('i_cx').value='';$('i_prj').value='';$('iPrev').textContent='';$('i_sheetW').hidden=true;$('iProg').hidden=true;$('iGo').disabled=true;parsed=null;$('ovI').classList.add('on')};
 $('iCan').onclick=()=>$('ovI').classList.remove('on');
 $('i_txt').addEventListener('input',()=>analyse($('i_txt').value));
-$('i_file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const buf=await f.arrayBuffer();let t=new TextDecoder('utf-8').decode(buf);if(t.includes(String.fromCharCode(65533)))t=new TextDecoder('windows-1252').decode(buf);analyse(t)};
-$('iGo').onclick=async()=>{if(!parsed)return;$('iGo').disabled=true;try{await saveMany(merged(parsed),null,$('iPrev'));$('iPrev').textContent='Klaar.';parsed=null}catch(e){$('iPrev').textContent='Mislukt: '+e.message}};
+$('i_file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const buf=await f.arrayBuffer();
+ if(/\.xlsx?$/i.test(f.name)){try{await loadXlsx()}catch(err){$('iPrev').textContent=err.message;return}xlsWb=XLSX.read(buf,{type:'array'});
+  $('i_sheet').innerHTML=xlsWb.SheetNames.map(n=>`<option>${esc(n)}</option>`).join('');$('i_sheetW').hidden=xlsWb.SheetNames.length<2;readSheet();return}
+ xlsWb=null;$('i_sheetW').hidden=true;let t=new TextDecoder('utf-8').decode(buf);if(t.includes(String.fromCharCode(65533)))t=new TextDecoder('windows-1252').decode(buf);analyse(t)};
+const readSheet=()=>{if(!xlsWb)return;analyseRows(XLSX.utils.sheet_to_json(xlsWb.Sheets[$('i_sheet').value],{header:1,raw:false,defval:''}))};
+$('i_sheet').onchange=readSheet;['i_cx','i_prj'].forEach(id=>$(id).addEventListener('change',()=>{if(xlsWb)readSheet();else if($('i_txt').value)analyse($('i_txt').value)}));
+$('iGo').onclick=async()=>{if(!parsed||!curCorp)return;$('iGo').disabled=true;const recs=parsed;parsed=null;
+ try{for(const [cx,m] of Object.entries(parsedCx)){const old=cxInfo(cx);await saveCx(cx,m.naam||old.naam||'',m.project||old.project||'')}
+  const items=merged(recs);await saveMany(items,$('iProg'),$('iPrev'));
+  let list=items.map(([id,d])=>({...(all.find(o=>o.id===id)||{}),...d,id}));
+  if($('i_bag').checked){await bagFill(list,$('iProg'),$('iPrev'));list=list.map(o=>({...o,...(all.find(x=>x.id===o.id)||{})}));await fetchLabels(list.filter(o=>o.pc&&o.nr),$('iProg'),$('iPrev'),null,'')}
+  else $('iPrev').textContent='Klaar: '+items.length+' woningen ingelezen.'}catch(e){$('iPrev').textContent='Mislukt: '+e.message}};
+// BAG aanvullen via PDOK Locatieserver + pand-polygoon
+async function bagFill(list,prog,out){const todo=list.filter(o=>(!o.vbo||!o.pand)&&o.pc&&o.nr);if(!todo.length)return;
+ prog.hidden=false;prog.max=todo.length;prog.value=0;let i=0,n=0,ok=0;const pend=[];
+ const w=async()=>{while(i<todo.length){const o=todo[i++];try{
+   const q=`${o.pc.replace(/\s/g,'')} ${o.nr}${o.letter||''}${o.toev?' '+o.toev:''}`;
+   const j=await(await fetch(LSV+'/free?rows=1&fq=type:adres&fl=*&q='+encodeURIComponent(q))).json();const d=j.response&&j.response.docs&&j.response.docs[0];
+   if(d&&d.postcode&&d.postcode.replace(/\s/g,'')===o.pc.replace(/\s/g,'')&&String(d.huisnummer)===String(o.nr)){
+    const up={vbo:o.vbo||normId(d.adresseerbaarobject_id||''),straat:o.straat||d.straatnaam||'',pl:o.pl||d.woonplaatsnaam||''};
+    const m=(d.centroide_ll||'').match(/POINT\(([\d.]+) ([\d.]+)\)/);
+    if(!o.pand&&m){const x=+m[1],y=+m[2];const pj=await(await fetch(API+'pand/items?f=json&limit=20&bbox='+[x-0.0002,y-0.0002,x+0.0002,y+0.0002].join(','))).json();
+     const hit=(pj.features||[]).find(f=>inPoly([x,y],f.geometry))||(pj.features||[])[0];if(hit)up.pand=hit.properties.identificatie}
+    pend.push([o.id,up]);ok++}}catch(e){}
+  n++;prog.value=n;out.textContent=`BAG aanvullen: ${n} van ${todo.length} · ${ok} gevonden`;if(pend.length>=25){const p=pend.splice(0);await saveMany(p)}}};
+ await Promise.all(Array.from({length:6},w));if(pend.length)await saveMany(pend.splice(0));await new Promise(r=>setTimeout(r,500))}
 $('bExp').onclick=()=>{if(!ME.kantoor)return;const h=['Corporatie','Complex','Complexnaam','Projectnummer','Straat','Huisnummer','Huisletter','Toevoeging','Postcode','Plaats','Pand-ID','VBO-ID','Label','Registratiedatum','Geldig tot','Afgemeld door','Opnamedatum','Status','Opmerking'];
  const c=v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  const lines=[h.join(';')].concat(view.map(o=>[c(o.corp),c(o.cx),c(cxInfo(o.cx).naam||''),c(cxInfo(o.cx).project||''),c(o.straat),o.nr,c(o.letter),c(o.toev),o.pc,c(o.pl),o.pand?'="'+o.pand+'"':'',o.vbo?'="'+o.vbo+'"':'',o.label||'',nl(o.reg),nl(o._g),c(o.adviseur||''),nl(o.opname||''),ST[o._s].t,c(o.opm)].join(';')));
@@ -603,7 +652,7 @@ $('bRap').onclick=()=>{if(!curCorp||!ME.kantoor)return;const S=corpStats(),n=S.b
 function loadXlsx(){return new Promise((res,rej)=>{if(window.XLSX)return res();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=res;s.onerror=()=>rej(new Error('Excel-bibliotheek laden mislukt'));document.head.appendChild(s)})}
 $('bXls').onclick=async()=>{if(!curCorp||!ME.kantoor)return;try{await loadXlsx()}catch(e){msg(e.message);return}
  const S=corpStats(),n=S.b.length,gl=n-(S.lc['-']||0);
- const woon=o=>({Complex:o.cx||'',Complexnaam:cxInfo(o.cx).naam||'',Projectnummer:cxInfo(o.cx).project||'',Straat:o.straat||'',Huisnummer:o.nr||'',Huisletter:o.letter||'',Toevoeging:o.toev||'',Postcode:o.pc||'',Plaats:o.pl||'',Label:o.label||'',Status:ST[o._s].t,'Geldig tot':nl(o._g),Registratiedatum:nl(o.reg||''),'Afgemeld door':o.adviseur||'','Pand-ID':o.pand||'','VBO-ID':o.vbo||'',Opmerking:o.opm||''});
+ const woon=o=>({Complex:o.cx||'',Complexnaam:cxInfo(o.cx).naam||'',Projectnummer:cxInfo(o.cx).project||'',Straat:o.straat||'',Huisnummer:o.nr||'',Huisletter:o.letter||'',Toevoeging:o.toev||'',Postcode:o.pc||'',Plaats:o.pl||'',Label:o.label||'',Status:ST[o._s].t,'Geldig tot':nl(o._g),Registratiedatum:nl(o.reg||''),'Afgemeld door':o.adviseur||'','Pand-ID':o.pand||'','VBO-ID':o.vbo||'',VHE:o.vhe||'',Opmerking:o.opm||''});
  const sam=[['Energielabel-overzicht',curCorp],['Peildatum',nl(today)],[],['Woningen',n],['Geldig (> 1 jaar)',S.c.geldig+S.c.j2],['Verloopt < 1 jaar',S.c.j1],['Verlopen',S.c.verlopen],['Geen label',S.c.geen],[],['Slechte labels','Aantal','% van gelabeld']]
   .concat(efgL.map(l=>['Label '+l,S.lc[l]||0,gl?Math.round((S.lc[l]||0)/gl*100)/100:0])).concat([['Totaal E–G',S.efg.length,gl?Math.round(S.efg.length/gl*100)/100:0],[],['Labelverdeling','Aantal']])
   .concat(LABELS.filter(l=>S.lc[l]||!l.includes('+')).map(l=>[l,S.lc[l]||0])).concat([['Geen label',S.lc['-']||0],[],['Verloop per jaar','Aantal'],['Al verlopen',S.old]]).concat(Array.from({length:13},(_,i)=>[String(S.y0+i),S.yrs[S.y0+i]||0]));
