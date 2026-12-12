@@ -59,7 +59,8 @@ header select option{color:#13201a}
 .yr .b{width:100%;max-width:46px;border-radius:6px 6px 0 0;background:var(--acc)}
 .yr .b.w{background:var(--amb)}.yr .b.r{background:var(--red)}
 .yr .n{color:var(--ink);font-weight:700}
-.yr{cursor:pointer;border-radius:6px;padding-top:4px}.yr:hover{background:var(--soft)}.sbar{display:flex;height:16px;border-radius:4px;overflow:hidden;min-width:120px;background:var(--soft)}.cxr{cursor:pointer}.cxr:hover{background:var(--soft)}.cxr.sel{background:#dff0e1}
+.yr{cursor:pointer;border-radius:6px;padding-top:4px}.yr:hover{background:var(--soft)}.fold summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}.fold summary::-webkit-details-marker{display:none}.fold summary::before{content:'▸';color:var(--g);font-size:18px;transition:transform .15s}.fold[open] summary::before{transform:rotate(90deg)}.fold summary h2{margin:0}.fold[open] summary{margin-bottom:8px}
+.sbar{display:flex;height:16px;border-radius:4px;overflow:hidden;min-width:120px;background:var(--soft)}.cxr{cursor:pointer}.cxr:hover{background:var(--soft)}.cxr.sel{background:#dff0e1}
 .av.sel{background:#dff0e1;border-radius:6px}.av:hover{background:var(--soft);border-radius:6px}
 .vy.sel{background:#fde2e0;border-radius:6px}.vy:hover{background:var(--soft);border-radius:6px}
 .yr.sel{background:#dff0e1;outline:2px solid var(--g)}
@@ -168,7 +169,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
    <div class="card"><h2>Labelverdeling</h2><p class="mut" style="margin:0 0 10px">Huidige labelklasse per woning.</p><div id="lbs"></div></div>
   </div>
   <div class="card" style="margin-bottom:16px"><h2>Per complex</h2><p class="mut" style="margin:0 0 10px">Labelverdeling en verloop per complex. Tik op een complex om de woningen te zien.</p><div class="scroll"><table class="stack" id="cxT"><thead><tr><th>Complex</th><th>Woningen</th><th>Labelverdeling</th><th>Slecht (E–G)</th><th>Geen label</th><th>Verlopen</th><th>&lt; 1 jaar</th><th>Eerste vervaldatum</th></tr></thead><tbody id="cxB"></tbody></table></div></div>
-  <div class="card" style="margin-bottom:16px"><h2>Afgemeld door</h2><p class="mut" style="margin:0 0 10px">Welke adviseur of welk bureau de labels heeft geregistreerd. Tik om te filteren.</p><div id="adv"></div></div>
+  <details class="card fold" id="advFold" style="margin-bottom:16px"><summary><h2>Afgemeld door <span class="mut" id="advN"></span></h2></summary><p class="mut" style="margin:0 0 10px">Welke adviseur of welk bureau de labels heeft geregistreerd. Tik om te filteren.</p><div id="adv"></div></details>
   <div class="card" style="margin-bottom:16px;border-top-color:#d23a26"><h2>Verlopen labels: <span id="vTot">0</span></h2><p class="mut" style="margin:0 0 10px">In welk jaar de labels zijn verlopen. Tik op een jaar om die woningen te zien.</p><div id="vJr"></div></div>
   <div class="card">
    <div class="bar">
@@ -365,7 +366,7 @@ function render(){
   const slecht=ws.filter(o=>o.label&&LABELS.indexOf(o.label)>=LABELS.indexOf('E')).length,geen=ws.filter(o=>!o.label).length,verl=ws.filter(o=>o._s==='verlopen').length,j1=ws.filter(o=>o._s==='j1').length;
   const eerst=ws.map(o=>o._g).filter(g=>g&&g>=today).sort()[0]||'';
   return `<tr class="cxr${$('fCx').value===k?' sel':''}" data-cx="${esc(k)}"><td><b>${esc(k)}</b></td><td>${n}</td><td><div class="sbar">${bar}</div></td><td>${slecht?`<b style="color:#d23a26">${slecht}</b>`:'0'}</td><td>${geen}</td><td>${verl?`<b style="color:#d23a26">${verl}</b>`:'0'}</td><td>${j1?`<b style="color:#e8940c">${j1}</b>`:'0'}</td><td>${esc(nl(eerst))}</td></tr>`}).join('')||'<tr><td colspan="8" class="mut">Nog geen woningen.</td></tr>';
- const ac={};b.forEach(o=>{if(o.label&&o.adviseur)ac[o.adviseur]=(ac[o.adviseur]||0)+1});const ak=Object.keys(ac).sort((x,y)=>ac[y]-ac[x]);const am=Math.max(1,...Object.values(ac));
+ const ac={};b.forEach(o=>{if(o.label&&o.adviseur)ac[o.adviseur]=(ac[o.adviseur]||0)+1});const ak=Object.keys(ac).sort((x,y)=>ac[y]-ac[x]);$('advN').textContent=ak.length?'('+ak.length+')':'';const am=Math.max(1,...Object.values(ac));
  $('adv').innerHTML=ak.length?ak.slice(0,15).map(a=>`<div class="lb av${advF===a?' sel':''}" data-a="${esc(a)}" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 44px;cursor:pointer"><span>${esc(a)}</span><div class="t"><div style="width:${ac[a]/am*100}%;background:#0B3D2E"></div></div><span>${ac[a]}</span></div>`).join('')+(ak.length>15?`<p class="mut" style="margin:6px 0 0">en ${ak.length-15} anderen</p>`:''):'<p class="mut" style="margin:0">Nog onbekend. Tik op "Labels bijwerken" om dit uit EP-Online op te halen.</p>';
  const vj={};b.forEach(o=>{if(o._g&&o._g<today){const y=o._g.slice(0,4);vj[y]=(vj[y]||0)+1}});const vk=Object.keys(vj).sort();const vm=Math.max(1,...Object.values(vj));
  $('vTot').textContent=old;
@@ -390,6 +391,8 @@ function render(){
 $('kpis').onclick=e=>{const b=e.target.closest('.kpi');if(!b)return;kpiF=kpiF===b.dataset.f?'':b.dataset.f;$('fSt').value='';shown=100;render()};
 $('more').onclick=()=>{shown+=300;render()};
 $('cxB').onclick=e=>{const r=e.target.closest('.cxr');if(!r)return;const k=r.dataset.cx==='(geen complex)'?'':r.dataset.cx;$('fCx').value=$('fCx').value===k?'':k;shown=100;render();if($('fCx').value)document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
+try{$('advFold').open=localStorage.getItem('lr-advopen')==='1'}catch(e){}
+$('advFold').addEventListener('toggle',()=>{try{localStorage.setItem('lr-advopen',$('advFold').open?'1':'0')}catch(e){}});
 $('adv').onclick=e=>{const a=e.target.closest('.av');if(!a)return;advF=advF===a.dataset.a?'':a.dataset.a;shown=100;render();if(advF)document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
 $('vJr').onclick=e=>{const y=e.target.closest('.vy');if(!y)return;yrF=yrF===y.dataset.y?'':y.dataset.y;shown=100;render();if(yrF)document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
 $('yrs').onclick=e=>{const y=e.target.closest('.yr');if(!y)return;yrF=yrF===y.dataset.y?'':y.dataset.y;shown=100;render();if(yrF)document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
