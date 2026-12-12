@@ -425,7 +425,7 @@ function logVisit(u){try{const k='lr-log-'+u.uid;const last=+sessionStorage.getI
 auth.onAuthStateChanged(async u=>{$('login').hidden=!!u;unsubs.forEach(f=>f());unsubs=[];if(unsub){unsub();unsub=null}
  if(!u){all=[];return}
  $('emp').textContent='Laden…';ME={kantoor:isKantoor(u),rol:'bewerken',corps:null};
- if(!ME.kantoor){try{const t=await fs.collection('labeltoegang').doc(String(u.email||'').toLowerCase()).get();if(!t.exists)throw {code:'permission-denied'};const d=t.data();ME.rol=d.rol||'lezen';ME.corps=(d.corps||[]).filter(Boolean)}catch(e){applyRole();dbErr({code:'permission-denied',message:''});all=[];corps=[];fillCorps();render();return}}
+ if(!ME.kantoor){try{const t=await fs.collection('labeltoegang').doc(String(u.email||'').toLowerCase()).get();if(!t.exists)throw {code:'permission-denied'};const d=t.data();ME.rol=d.rol||'lezen';ME.corps=(d.corps||[]).filter(Boolean)}catch(e){applyRole();logVisit(u);dbErr({code:'permission-denied',message:''});all=[];corps=[];fillCorps();render();return}}
  applyRole();logVisit(u);
  if(ME.kantoor){unsub=COL.onSnapshot(s=>applyDocs(s.docs),dbErr);return}
  if(!ME.corps.length){dbErr({code:'permission-denied'});return}
