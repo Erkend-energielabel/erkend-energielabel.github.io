@@ -222,7 +222,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
    <button id="more" hidden style="display:block;margin:14px auto 0">Meer tonen</button>
   </div>
  </div>
- <footer><div class="wrap"><b>Erkend-Energielabel.nl</b><span>Aelbert Cuyplaan 45, 3343 DA Hendrik-Ido-Ambacht</span><span>06 51 63 08 96</span><span>Info@Erkend-Energielabel.nl</span><span>Labels: EP-Online · panden: BAG / PDOK</span></div></footer>
+ <footer><div class="wrap"><b>Erkend-Energielabel.nl</b><span>Aelbert Cuyplaan 45, 3343 DA Hendrik-Ido-Ambacht</span><span>06 51 63 08 96</span><span>Info@Erkend-Energielabel.nl</span><span>Labels: EP-Online · panden: BAG / PDOK</span><span class="sp" style="flex:1"></span><a href="#" id="bkDl" style="color:var(--g);font-weight:700">Back-up downloaden</a><label for="bkIn" style="color:var(--g);font-weight:700;cursor:pointer">Back-up terugzetten</label><input type="file" id="bkIn" accept=".json" hidden></div></footer>
 </section>
 
 <section id="vKaart" hidden>
@@ -586,6 +586,13 @@ $('bXls').onclick=async()=>{if(!curCorp)return;try{await loadXlsx()}catch(e){msg
  const add=(rows,name)=>{const ws=XLSX.utils.json_to_sheet(rows.length?rows.map(woon):[{Melding:'Geen woningen'}]);ws['!cols']=[{wch:10},{wch:22},{wch:14},{wch:24},{wch:10},{wch:9},{wch:10},{wch:9},{wch:14},{wch:7},{wch:16},{wch:11},{wch:14},{wch:28},{wch:18},{wch:18},{wch:20}];ws['!autofilter']={ref:ws['!ref']};XLSX.utils.book_append_sheet(wb,ws,name)};
  add(S.b.slice().sort((a,b2)=>(a.cx||'').localeCompare(b2.cx||'','nl',{numeric:true})||a._a.localeCompare(b2._a,'nl',{numeric:true})),'Alle woningen');add(S.efg,'E-F-G');add(S.verl,'Verlopen');add(S.j1,'Verloopt binnen 1 jaar');add(S.geen,'Zonder label');
  XLSX.writeFile(wb,'Energielabels_'+curCorp.replace(/[^\w-]+/g,'_')+'_'+today+'.xlsx')};
+
+// ---------- back-up ----------
+$('bkDl').onclick=async e=>{e.preventDefault();try{const s=await COL.get();const docs={};s.docs.forEach(d=>docs[d.id]=d.data());
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'labelregister',versie:1,gemaakt:new Date().toISOString(),aantal:s.size,docs})],{type:'application/json'}));a.download='labelregister_backup_'+today+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);msg('Back-up gedownload: '+s.size+' documenten.')}catch(err){msg('Back-up mislukt: '+err.message)}};
+$('bkIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='labelregister'||!j.docs)throw new Error('Dit is geen back-up van het Labelregister.');
+ const items=Object.entries(j.docs);if(!confirm(items.length+' documenten uit de back-up van '+(j.gemaakt||'?').slice(0,10)+' terugzetten? Bestaande gegevens worden aangevuld/overschreven, niets wordt verwijderd.'))return;
+ await saveMany(items,null,$('msg'));msg('Back-up teruggezet: '+items.length+' documenten.')}catch(err){msg('Terugzetten mislukt: '+err.message)}};
 
 // ---------- kaart ----------
 const API='https://api.pdok.nl/kadaster/bag/ogc/v2/collections/';
