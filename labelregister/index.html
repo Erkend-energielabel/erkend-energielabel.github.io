@@ -175,6 +175,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
    <div class="logo"><img src="logo.jpg" alt="Erkend-Energielabel.nl"></div>
    <span class="sp"></span>
    <select id="corp" aria-label="Corporatie"></select>
+   <button class="hbtn" id="bNewC" hidden>+ Corporatie</button>
    <button class="hbtn" id="bAcc" hidden>Toegang</button>
    <button class="hbtn" id="bOut" title="Uitloggen">Uitloggen</button>
   </div>
@@ -375,7 +376,7 @@ function applyDocs(docs){cxMeta={};logos={};const meta=docs.find(d=>d.id==='_met
  docs.filter(d=>d.id.startsWith('_cx_')).forEach(d=>{const x=d.data();if(x.corp&&x.cx)cxMeta[x.corp+'|'+x.cx]=x});
  docs.filter(d=>d.id.startsWith('_logo_')).forEach(d=>{const x=d.data();if(x.corp&&x.data)logos[x.corp]=x.data});
  all=docs.filter(d=>!d.id.startsWith('_')).map(d=>prep({...d.data(),id:d.id}));fillCorps();render();if(map)paintAll();buildSel()}
-function applyRole(){const ro=!ME.kantoor;document.body.classList.toggle('ro',ro);document.body.classList.toggle('ext',!ME.kantoor);$('bAcc').hidden=!ME.kantoor}
+function applyRole(){const ro=!ME.kantoor;document.body.classList.toggle('ro',ro);document.body.classList.toggle('ext',!ME.kantoor);$('bAcc').hidden=!ME.kantoor;$('bNewC').hidden=!ME.kantoor;const u=auth.currentUser;$('bOut').textContent='Uitloggen';$('bOut').title='Ingelogd als '+(u&&u.email||'')}
 const dbErr=e=>{$('emp').textContent=e.code==='permission-denied'?'Je hebt (nog) geen toegang tot het labelregister. Vraag Erkend-Energielabel.nl om toegang.':'Laden mislukt: '+e.message};
 let unsubs=[];
 auth.onAuthStateChanged(async u=>{$('login').hidden=!!u;unsubs.forEach(f=>f());unsubs=[];if(unsub){unsub();unsub=null}
@@ -400,6 +401,7 @@ function fillCorps(){const names=[...new Set([...corps,...all.map(o=>o.corp).fil
  $('dlCx').innerHTML=cxs.map(c=>`<option value="${esc(c)}">`).join('')}
 $('corp').onchange=()=>{if($('corp').value==='__new'){$('c_n').value='';$('ovC').classList.add('on');$('c_n').focus();fillCorps();return}curCorp=$('corp').value;try{localStorage.setItem('lr-corp',curCorp)}catch(e){}shown=100;fillCorps();render();if(map)paintAll();buildSel()};
 $('cCan').onclick=()=>$('ovC').classList.remove('on');
+$('bNewC').onclick=()=>{$('c_n').value='';$('ovC').classList.add('on');setTimeout(()=>$('c_n').focus(),50)};
 $('cGo').onclick=async()=>{const n=$('c_n').value.trim();if(!n)return;try{await COL.doc('_meta').set({corps:firebase.firestore.FieldValue.arrayUnion(n)},{merge:true});curCorp=n;try{localStorage.setItem('lr-corp',n)}catch(e){}$('ovC').classList.remove('on');fillCorps();buildSel();mst('Corporatie '+n+' aangemaakt. Tik nu op Toevoegen + labels ophalen.')}catch(e){$('ovC').classList.remove('on');const t=e.code==='permission-denied'?'Geen schrijfrechten: je bent ingelogd als '+(auth.currentUser&&auth.currentUser.email)+'. Alleen @delaatbouwbegeleiding.nl en het kantoor-account mogen opslaan.':'Opslaan mislukt: '+e.message;mst(t);msg(t)}};
 const base=()=>all.filter(o=>o.corp===curCorp);
 const cxId=(c,x)=>'_cx_'+(c+'_'+x).toLowerCase().replace(/[^a-z0-9]+/g,'-');
@@ -469,7 +471,7 @@ function render(){
  if(!view.length)$('emp').textContent=!curCorp?'Maak eerst een corporatie aan (keuzelijst rechtsboven).':b.length?'Geen woningen met deze filters.':'Nog geen woningen bij '+curCorp+'. Klik op "+ Panden selecteren op kaart".';
  $('more').hidden=view.length<=shown;
  $('cnt').textContent=view.length+' van '+b.length+' woningen'+(advF?' · afgemeld door '+advF:'')+(yrF?(yrF==='old'?' · al verlopen':yrF[0]==='v'?' · verlopen in '+yrF.slice(1):' · verloopt in '+yrF):'');
- $('sub').textContent=(curCorp||'')+' · peildatum '+nl(today);
+ $('sub').textContent=(curCorp||'')+' · peildatum '+nl(today)+(auth.currentUser?' · ingelogd als '+auth.currentUser.email+(ME.kantoor?'':' (alleen bekijken)'):'');
 }
 ['q','fSt','fLb','fCx','srt'].forEach(id=>$(id).addEventListener('input',()=>{shown=100;if(id==='fSt')kpiF='';render()}));
 $('kpis').onclick=e=>{const b=e.target.closest('.kpi');if(!b)return;kpiF=kpiF===b.dataset.f?'':b.dataset.f;$('fSt').value='';shown=100;render()};
