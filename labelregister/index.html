@@ -61,6 +61,7 @@ header select option{color:#13201a}
 .yr .n{color:var(--ink);font-weight:700}
 .yr{cursor:pointer;border-radius:6px;padding-top:4px}.yr:hover{background:var(--soft)}.fold summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}.fold summary::-webkit-details-marker{display:none}.fold summary::before{content:'▸';color:var(--g);font-size:18px;transition:transform .15s}.fold[open] summary::before{transform:rotate(90deg)}.fold summary h2{margin:0}.fold[open] summary{margin-bottom:8px}
 .gk{margin:12px 0 6px;color:var(--g)}.gadr{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 14px}.gadr a{color:var(--ink);text-decoration:none;padding:4px 6px;border-radius:6px;font-size:14px}.gadr a:hover{background:var(--soft)}
+.efg{border-top-color:#e2001a}.efgrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.efgb{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:auto}.efgb b{font-size:30px;line-height:1.1;color:#13201a}.efgb.tot{background:#fde2e0;border-color:#f3b4ad}.efgb.on{outline:3px solid var(--g)}@media(max-width:600px){.efgrow{grid-template-columns:repeat(2,minmax(0,1fr))}}.crp{cursor:pointer}.crp:hover{background:var(--soft)}.crp.sel{background:#dff0e1}
 .sbar{display:flex;height:16px;border-radius:4px;overflow:hidden;min-width:120px;background:var(--soft)}.cxr{cursor:pointer}.cxr:hover{background:var(--soft)}.cxr.sel{background:#dff0e1}
 .av.sel{background:#dff0e1;border-radius:6px}.av:hover{background:var(--soft);border-radius:6px}
 .vy.sel{background:#fde2e0;border-radius:6px}.vy:hover{background:var(--soft);border-radius:6px}
@@ -165,6 +166,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
 <section id="vOverzicht">
  <div class="wrap">
   <div class="kpis" id="kpis"></div>
+  <div class="card efg" style="margin-bottom:16px"><h2>Slechte labels E, F en G · <span id="efgCorp"></span></h2><p class="mut" style="margin:0 0 10px">Woningen met label E, F of G. Tik op een label om die woningen te zien.</p><div class="efgrow" id="efg"></div></div>
+  <div class="card" style="margin-bottom:16px"><h2>Alle corporaties</h2><p class="mut" style="margin:0 0 10px">Energielabels per corporatie, met de nadruk op E, F en G. Tik op een corporatie om die te openen.</p><div class="scroll"><table class="stack"><thead><tr><th>Corporatie</th><th>Woningen</th><th>Labelverdeling</th><th>E</th><th>F</th><th>G</th><th>% E–G</th><th>Geen label</th><th>Verlopen</th></tr></thead><tbody id="crpB"></tbody></table></div></div>
   <div class="grid2">
    <div class="card"><h2>Verloop per jaar</h2><p class="mut" style="margin:0 0 10px">Aantal labels dat per jaar afloopt, 13 jaar vooruit. Rood is al verlopen. Tik op een jaar om die woningen te zien.</p><div class="yrs" id="yrs"></div></div>
    <div class="card"><h2>Labelverdeling</h2><p class="mut" style="margin:0 0 10px">Huidige labelklasse per woning.</p><div id="lbs"></div></div>
@@ -361,6 +364,16 @@ function render(){
  const cols=[['Verl.',old,'r','old']].concat(Array.from({length:13},(_,i)=>["'"+String(y0+i).slice(2),yrs[y0+i]||0,i===0?'w':'',String(y0+i)]));
  const mx=Math.max(1,...cols.map(x=>x[1]));
  $('yrs').innerHTML=cols.map(([l,n,cl,k])=>`<div class="yr${yrF===k?' sel':''}" data-y="${k}" title="${k==='old'?'Al verlopen':'Verloopt in '+k}: ${n} woningen"><span class="n">${n||''}</span><div class="b ${cl}" style="height:${n?Math.max(3,n/mx*120):0}px"></div><span>${l}</span></div>`).join('');
+ // E-F-G huidige corporatie
+ const withL=b.filter(o=>o.label).length;$('efgCorp').textContent=curCorp||'';
+ $('efg').innerHTML=['E','F','G'].map(l=>{const n=b.filter(o=>o.label===l).length;return `<button class="efgb${$('fLb').value===l?' on':''}" data-l="${l}" style="border-left:8px solid ${LC[l]}"><b>${n}</b><span>label ${l}</span><span class="mut">${withL?Math.round(n/withL*100):0}% van gelabeld</span></button>`}).join('')+(()=>{const n=b.filter(o=>['E','F','G'].includes(o.label)).length;return `<button class="efgb tot${$('fLb').value==='w:E'?' on':''}" data-l="w:E"><b>${n}</b><span>totaal E–G</span><span class="mut">${withL?Math.round(n/withL*100):0}% van gelabeld</span></button>`})();
+ // alle corporaties
+ const cn=[...new Set(all.map(o=>o.corp).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'nl'));
+ $('crpB').innerHTML=cn.map(c=>{const ws=all.filter(o=>o.corp===c),n=ws.length,cnt={};ws.forEach(o=>{const l=o.label||'-';cnt[l]=(cnt[l]||0)+1});const gl=n-(cnt['-']||0);
+  const bar=[...LABELS,'-'].filter(l=>cnt[l]).map(l=>`<div title="${l==='-'?'Geen label':l}: ${cnt[l]}" style="width:${cnt[l]/n*100}%;background:${l==='-'?'#c9d1cc':LC[l]}"></div>`).join('');
+  const e=cnt.E||0,f=cnt.F||0,g=cnt.G||0,pct=gl?Math.round((e+f+g)/gl*100):0,verl=ws.filter(o=>o._s==='verlopen').length;
+  const red=v=>v?`<b style="color:#d23a26">${v}</b>`:'0';
+  return `<tr class="crp${c===curCorp?' sel':''}" data-c="${esc(c)}"><td><b>${esc(c)}</b></td><td>${n}</td><td><div class="sbar">${bar}</div></td><td>${red(e)}</td><td>${red(f)}</td><td>${red(g)}</td><td>${pct?`<b style="color:#d23a26">${pct}%</b>`:'0%'}</td><td>${cnt['-']||0}</td><td>${red(verl)}</td></tr>`}).join('')||'<tr><td colspan="9" class="mut">Nog geen corporaties.</td></tr>';
  const cg=new Map();b.forEach(o=>{const k=o.cx||'(geen complex)';if(!cg.has(k))cg.set(k,[]);cg.get(k).push(o)});
  const cks=[...cg.keys()].sort((x,y)=>x==='(geen complex)'?1:y==='(geen complex)'?-1:x.localeCompare(y,'nl',{numeric:true}));
  $('cxB').innerHTML=cks.map(k=>{const ws=cg.get(k),n=ws.length,cnt={};ws.forEach(o=>{const l=o.label||'-';cnt[l]=(cnt[l]||0)+1});
@@ -395,6 +408,8 @@ function render(){
 ['q','fSt','fLb','fCx','srt'].forEach(id=>$(id).addEventListener('input',()=>{shown=100;if(id==='fSt')kpiF='';render()}));
 $('kpis').onclick=e=>{const b=e.target.closest('.kpi');if(!b)return;kpiF=kpiF===b.dataset.f?'':b.dataset.f;$('fSt').value='';shown=100;render()};
 $('more').onclick=()=>{shown+=300;render()};
+$('efg').onclick=e=>{const b=e.target.closest('.efgb');if(!b)return;$('fLb').value=$('fLb').value===b.dataset.l?'':b.dataset.l;shown=100;render();if($('fLb').value)document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
+$('crpB').onclick=e=>{const r=e.target.closest('.crp');if(!r)return;curCorp=r.dataset.c;try{localStorage.setItem('lr-corp',curCorp)}catch(x){}shown=100;fillCorps();render();if(map)paintAll();buildSel();window.scrollTo({top:0,behavior:'smooth'})};
 $('cxB').onclick=e=>{const r=e.target.closest('.cxr');if(!r)return;const k=r.dataset.cx==='(geen complex)'?'':r.dataset.cx;$('fCx').value=$('fCx').value===k?'':k;shown=100;render();if($('fCx').value)document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
 try{$('advFold').open=localStorage.getItem('lr-advopen')==='1'}catch(e){}
 $('advFold').addEventListener('toggle',()=>{try{localStorage.setItem('lr-advopen',$('advFold').open?'1':'0')}catch(e){}});
