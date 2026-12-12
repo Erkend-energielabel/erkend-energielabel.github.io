@@ -205,6 +205,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
   <div class="kpis" id="kpis"></div>
   <div class="card efg" style="margin-bottom:16px"><h2>Slechte labels E, F en G · <span id="efgCorp"></span></h2><p class="mut" style="margin:0 0 10px">Woningen met label E, F of G. Tik op een label om die woningen te zien.</p><div class="efgrow" id="efg"></div></div>
 
+  <div class="card" id="chgCard" hidden style="margin-bottom:16px;border-top-color:#2f80ed"><h2>Gewijzigde labels bij de laatste wekelijkse update <span class="mut" id="chgD"></span></h2><div id="chgL"></div></div>
   <div class="grid2">
    <div class="card"><h2>Verloop per jaar</h2><p class="mut" style="margin:0 0 10px">Aantal labels dat per jaar afloopt, 13 jaar vooruit. Rood is al verlopen. Tik op een jaar om die woningen te zien.</p><div class="yrs" id="yrs"></div></div>
    <div class="card"><h2>Labelverdeling</h2><p class="mut" style="margin:0 0 10px">Huidige labelklasse per woning.</p><div id="lbs"></div></div>
@@ -390,7 +391,7 @@ const docId=r=>r.vbo?'v'+r.vbo:uid();
 firebase.initializeApp(window.FIREBASE_CONFIG);
 const auth=firebase.auth();const fs=firebase.firestore();
 const COL=fs.collection('labelregister');
-let all=[],corps=[],unsub=null,logos={},cxMeta={};
+let all=[],corps=[],unsub=null,logos={},cxMeta={},lblUpd=null;
 const MS=window.APP_MS||{};
 const isKantoor=u=>{const m=String(u.email||'').toLowerCase();return m==='kantoor@gereedmelding.app'||/@delaatbouwbegeleiding\.nl$/.test(m)||(u.providerData||[]).some(x=>/@delaatbouwbegeleiding\.nl$/i.test(x&&x.email||''))};
 const lgErr=t=>{$('lgErr').textContent=t;$('lgErr').hidden=!t};
@@ -411,7 +412,7 @@ $('lgForgot').onclick=ev=>{ev.preventDefault();const mail=$('lgMail').value.trim
  auth.sendPasswordResetEmail(mail).then(()=>lgErr('Er is een mail gestuurd om je wachtwoord opnieuw in te stellen.'),e=>lgErr('Versturen mislukt ('+((e&&e.code)||'onbekend')+').'))};
 $('bOut').onclick=()=>auth.signOut();
 let ME={kantoor:false,rol:'bewerken',corps:null};
-function applyDocs(docs){cxMeta={};logos={};const meta=docs.find(d=>d.id==='_meta');if(ME.kantoor)corps=(meta&&meta.data().corps)||[];else corps=ME.corps.slice();
+function applyDocs(docs){cxMeta={};logos={};const lu=docs.find(d=>d.id==='_labelupdate');lblUpd=lu?lu.data():null;const meta=docs.find(d=>d.id==='_meta');if(ME.kantoor)corps=(meta&&meta.data().corps)||[];else corps=ME.corps.slice();
  docs.filter(d=>d.id.startsWith('_cx_')).forEach(d=>{const x=d.data();if(x.corp&&x.cx)cxMeta[x.corp+'|'+x.cx]=x});
  docs.filter(d=>d.id.startsWith('_logo_')).forEach(d=>{const x=d.data();if(x.corp&&x.data)logos[x.corp]=x.data});
  all=docs.filter(d=>!d.id.startsWith('_')).map(d=>prep({...d.data(),id:d.id}));fillCorps();render();if(map)paintAll();buildSel()}
@@ -483,6 +484,7 @@ function render(){
  // E-F-G huidige corporatie
  $('cName').textContent=curCorp||'Nog geen corporatie';$('cMeta').textContent=curCorp?($('fCx').value?'Complex '+cxLabel($('fCx').value)+' · '+b.length+' woningen':B.length+' woningen · '+[...new Set(B.map(o=>o.cx).filter(Boolean))].length+' complexen'):'';
  const lg=logos[curCorp];$('cLogo').classList.toggle('has',!!lg);$('cLogo').innerHTML=lg?`<img src="${lg.startsWith('data:image/')?lg:''}" alt="Logo ${esc(curCorp)}">`:'Nog geen logo';$('logoBtn').textContent=lg?'Logo wijzigen':'Logo toevoegen';$('logoBtn').hidden=!curCorp;
+ {const ch=lblUpd?(lblUpd.gewijzigd||[]).filter(x=>x.corp===curCorp):[];$('chgCard').hidden=!ch.length;if(ch.length){$('chgD').textContent='('+nl(lblUpd.datum)+')';$('chgL').innerHTML='<div class="scroll"><table><thead><tr><th>Adres</th><th>Was</th><th>Nu</th><th>Geldig tot</th></tr></thead><tbody>'+ch.map(x=>`<tr><td>${esc(x.adres)} <span class="id">${esc(x.pc)}</span></td><td>${x.oud&&x.oud!=='-'?chip(x.oud):'<span class="chip none">–</span>'}</td><td>${chip(x.nieuw)}</td><td>${esc(nl(x.geldigTot))}</td></tr>`).join('')+'</tbody></table></div>'}}
  const withL=b.filter(o=>o.label).length;$('efgCorp').textContent=(curCorp||'')+($('fCx').value?' · complex '+cxLabel($('fCx').value):'');
  $('efg').innerHTML=['E','F','G'].map(l=>{const n=b.filter(o=>o.label===l).length;return `<button class="efgb${$('fLb').value===l?' on':''}" data-l="${l}" style="border-left:8px solid ${LC[l]}"><b>${n}</b><span>label ${l}</span><span class="mut">${withL?Math.round(n/withL*100):0}% van gelabeld</span></button>`}).join('')+(()=>{const n=b.filter(o=>['E','F','G'].includes(o.label)).length;return `<button class="efgb tot${$('fLb').value==='w:E'?' on':''}" data-l="w:E"><b>${n}</b><span>totaal E–G</span><span class="mut">${withL?Math.round(n/withL*100):0}% van gelabeld</span></button>`})();
  // alle corporaties
@@ -526,7 +528,7 @@ function render(){
  if(!view.length)$('emp').textContent=!curCorp?'Maak eerst een corporatie aan (keuzelijst rechtsboven).':b.length?'Geen woningen met deze filters.':'Nog geen woningen bij '+curCorp+'. Klik op "+ Panden selecteren op kaart".';
  $('more').hidden=view.length<=shown;
  $('cnt').textContent=view.length+' van '+b.length+' woningen'+(advF?' · afgemeld door '+advF:'')+(yrF?(yrF==='old'?' · al verlopen':yrF[0]==='v'?' · verlopen in '+yrF.slice(1):' · verloopt in '+yrF):'');
- $('sub').textContent=(curCorp||'')+' · peildatum '+nl(today)+(auth.currentUser?' · ingelogd als '+auth.currentUser.email+(ME.kantoor?'':' (alleen bekijken)'):'');
+ $('sub').textContent=(curCorp||'')+' · peildatum '+nl(today)+(lblUpd?' · labels automatisch bijgewerkt '+nl(lblUpd.datum):'')+(auth.currentUser?' · ingelogd als '+auth.currentUser.email+(ME.kantoor?'':' (alleen bekijken)'):'');
 }
 ['q','fSt','fLb','fCx','srt'].forEach(id=>$(id).addEventListener('input',()=>{shown=100;if(id==='fSt')kpiF='';render()}));
 $('kpis').onclick=e=>{const b=e.target.closest('.kpi');if(!b)return;kpiF=kpiF===b.dataset.f?'':b.dataset.f;$('fSt').value='';shown=100;render()};
