@@ -70,6 +70,14 @@ header select option{color:#13201a}
 .cbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;background:var(--soft);font-weight:500;cursor:pointer}
 .crlogo{height:28px;max-width:90px;object-fit:contain;vertical-align:middle;margin-right:8px}
 .cxe{min-height:28px;padding:0 8px;font-size:13px;margin-left:4px;background:transparent;border:1px solid var(--line)}
+#rap{display:none}
+@media print{@page{size:A4;margin:12mm}body{background:#fff}body>*:not(#rap){display:none!important}#rap{display:block!important;font-size:11pt;color:#13201a}
+#rap .rh{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #7AB648;padding-bottom:8px;margin-bottom:12px}#rap .rh img{max-height:52px;max-width:200px}
+#rap h1{font-size:22pt;margin:8px 0 2px;color:#0B3D2E}#rap h2{font-size:13pt;color:#0B3D2E;margin:16px 0 6px;break-after:avoid}
+#rap .k{display:flex;gap:8px;margin:8px 0}#rap .k div{flex:1;border:1px solid #d6e3d4;border-radius:8px;padding:6px 8px}#rap .k b{display:block;font-size:18pt}
+#rap table{width:100%;border-collapse:collapse;font-size:9.5pt}#rap th,#rap td{border-bottom:1px solid #dde5dc;padding:3px 5px;text-align:left}#rap th{background:#eef5ef}#rap tr{break-inside:avoid}
+#rap .bar{display:flex;height:12px;border-radius:3px;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}#rap *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#rap .ch{display:inline-block;min-width:34px;text-align:center;font-weight:700;border-radius:3px;padding:0 4px}#rap .red{color:#d23a26;font-weight:700}#rap .ft{margin-top:14px;border-top:1px solid #7AB648;padding-top:6px;font-size:8.5pt;color:#5b6a62}}
 .sbar{display:flex;height:16px;border-radius:4px;overflow:hidden;min-width:120px;background:var(--soft)}.cxr{cursor:pointer}.cxr:hover{background:var(--soft)}.cxr.sel{background:#dff0e1}
 .av.sel{background:#dff0e1;border-radius:6px}.av:hover{background:var(--soft);border-radius:6px}
 .vy.sel{background:#fde2e0;border-radius:6px}.vy:hover{background:var(--soft);border-radius:6px}
@@ -176,6 +184,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
   <div class="clogo" id="cLogo"></div>
   <div class="cname"><span class="mut">Corporatie</span><b id="cName">–</b><span class="mut" id="cMeta"></span></div>
   <span class="sp"></span>
+  <button class="pri" id="bRap">Samenvatting (PDF)</button>
+  <button id="bXls">Excel</button>
   <label class="cbtn" for="logoIn" id="logoBtn">Logo toevoegen</label><input type="file" id="logoIn" accept="image/*" hidden>
  </div></div>
  <div class="wrap">
@@ -288,6 +298,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
 </div></div>
 <datalist id="dlCx"></datalist>
 
+<div id="rap"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
@@ -533,6 +544,48 @@ $('bExp').onclick=()=>{const h=['Corporatie','Complex','Complexnaam','Projectnum
  const c=v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  const lines=[h.join(';')].concat(view.map(o=>[c(o.corp),c(o.cx),c(cxInfo(o.cx).naam||''),c(cxInfo(o.cx).project||''),c(o.straat),o.nr,c(o.letter),c(o.toev),o.pc,c(o.pl),o.pand?'="'+o.pand+'"':'',o.vbo?'="'+o.vbo+'"':'',o.label||'',nl(o.reg),nl(o._g),c(o.adviseur||''),nl(o.opname||''),ST[o._s].t,c(o.opm)].join(';')));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv'}));a.download='labelregister_'+(curCorp||'').replace(/[^\w-]+/g,'_')+'_'+today+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
+
+// ---------- samenvatting PDF + Excel ----------
+const efgL=['E','F','G'];
+function corpStats(){const b=base();const c={geen:0,verlopen:0,j1:0,j2:0,geldig:0};b.forEach(o=>c[o._s]++);const lc={};b.forEach(o=>{const l=o.label||'-';lc[l]=(lc[l]||0)+1});
+ const y0=+today.slice(0,4),yrs={};let old=0;b.forEach(o=>{if(!o._g)return;if(o._g<today){old++;return}const y=+o._g.slice(0,4);if(y<=y0+12)yrs[y]=(yrs[y]||0)+1});
+ const cg=new Map();b.forEach(o=>{const k=o.cx||'';if(!cg.has(k))cg.set(k,[]);cg.get(k).push(o)});
+ const cxs=[...cg.keys()].sort((x,y)=>!x?1:!y?-1:x.localeCompare(y,'nl',{numeric:true})).map(k=>{const ws=cg.get(k),cnt={};ws.forEach(o=>{const l=o.label||'-';cnt[l]=(cnt[l]||0)+1});const m=k?cxInfo(k):{};
+  return {cx:k||'(geen)',naam:m.naam||'',project:m.project||'',n:ws.length,cnt,E:cnt.E||0,F:cnt.F||0,G:cnt.G||0,geen:cnt['-']||0,verl:ws.filter(o=>o._s==='verlopen').length,j1:ws.filter(o=>o._s==='j1').length,eerst:ws.map(o=>o._g).filter(g=>g&&g>=today).sort()[0]||''}});
+ const byA=(a,b2)=>(a.cx||'').localeCompare(b2.cx||'','nl',{numeric:true})||a._a.localeCompare(b2._a,'nl',{numeric:true});
+ return {b,c,lc,y0,yrs,old,cxs,efg:b.filter(o=>efgL.includes(o.label)).sort((a,b2)=>LABELS.indexOf(b2.label)-LABELS.indexOf(a.label)||byA(a,b2)),geen:b.filter(o=>!o.label).sort(byA),verl:b.filter(o=>o._s==='verlopen').sort((a,b2)=>a._g.localeCompare(b2._g)),j1:b.filter(o=>o._s==='j1').sort((a,b2)=>a._g.localeCompare(b2._g))}}
+const chipP=l=>l?`<span class="ch" style="background:${LC[l]};color:${WHITE(l)?'#fff':'#111'}">${esc(l)}</span>`:'–';
+const rowP=o=>`<tr><td>${esc(o._a)}</td><td>${esc(o.pc)} ${esc(o.pl)}</td><td>${esc(cxLabel(o.cx))}</td><td>${chipP(o.label)}</td><td>${esc(nl(o._g))}</td><td>${esc(o.adviseur||'')}</td></tr>`;
+const tblP=(rows)=>rows.length?`<table><thead><tr><th>Adres</th><th>Postcode / plaats</th><th>Complex</th><th>Label</th><th>Geldig tot</th><th>Afgemeld door</th></tr></thead><tbody>${rows.map(rowP).join('')}</tbody></table>`:'<p>Geen.</p>';
+$('bRap').onclick=()=>{if(!curCorp)return;const S=corpStats(),n=S.b.length,gl=n-(S.lc['-']||0),efgN=S.efg.length;
+ const lg=logos[curCorp];
+ const bar=cnt=>{const t=Object.values(cnt).reduce((a,v)=>a+v,0)||1;return `<div class="bar">${[...LABELS,'-'].filter(l=>cnt[l]).map(l=>`<div style="width:${cnt[l]/t*100}%;background:${l==='-'?'#c9d1cc':LC[l]}"></div>`).join('')}</div>`};
+ $('rap').innerHTML=`<div class="rh"><img src="logo.jpg" alt="Erkend-Energielabel.nl">${lg&&lg.startsWith('data:image/')?`<img src="${lg}" alt="">`:''}</div>
+ <div style="color:#5b6a62">Energielabel-overzicht · peildatum ${nl(today)}</div><h1>${esc(curCorp)}</h1>
+ <div class="k"><div><b>${n}</b>woningen</div><div><b>${S.c.geldig+S.c.j2}</b>geldig &gt; 1 jaar</div><div><b>${S.c.j1}</b>verloopt &lt; 1 jaar</div><div><b class="red">${S.c.verlopen}</b>verlopen</div><div><b>${S.c.geen}</b>geen label</div></div>
+ <h2>Slechte labels E, F en G</h2><div class="k">${efgL.map(l=>`<div style="border-left:6px solid ${LC[l]}"><b>${S.lc[l]||0}</b>label ${l}</div>`).join('')}<div style="background:#fde2e0"><b class="red">${efgN}</b>totaal E–G · ${gl?Math.round(efgN/gl*100):0}% van gelabeld</div></div>
+ <h2>Labelverdeling</h2>${bar(S.lc)}<table style="margin-top:6px"><tr>${LABELS.filter(l=>S.lc[l]||!l.includes('+')).map(l=>`<th>${l}</th>`).join('')}<th>Geen</th></tr><tr>${LABELS.filter(l=>S.lc[l]||!l.includes('+')).map(l=>`<td>${S.lc[l]||0}</td>`).join('')}<td>${S.lc['-']||0}</td></tr></table>
+ <h2>Verloop per jaar</h2><table><tr><th>Verlopen</th>${Array.from({length:13},(_,i)=>`<th>${S.y0+i}</th>`).join('')}</tr><tr><td class="red">${S.old}</td>${Array.from({length:13},(_,i)=>`<td>${S.yrs[S.y0+i]||0}</td>`).join('')}</tr></table>
+ <h2>Per complex</h2><table><thead><tr><th>Complex</th><th>Naam</th><th>Project</th><th>Woningen</th><th>Verdeling</th><th>E</th><th>F</th><th>G</th><th>Geen</th><th>Verlopen</th><th>&lt; 1 jr</th></tr></thead><tbody>${S.cxs.map(x=>`<tr><td><b>${esc(x.cx)}</b></td><td>${esc(x.naam)}</td><td>${esc(x.project)}</td><td>${x.n}</td><td style="width:22%">${bar(x.cnt)}</td><td class="${x.E?'red':''}">${x.E}</td><td class="${x.F?'red':''}">${x.F}</td><td class="${x.G?'red':''}">${x.G}</td><td>${x.geen}</td><td class="${x.verl?'red':''}">${x.verl}</td><td>${x.j1}</td></tr>`).join('')}</tbody></table>
+ <h2>Woningen met label E, F of G (${efgN})</h2>${tblP(S.efg)}
+ <h2>Verlopen labels (${S.verl.length})</h2>${tblP(S.verl)}
+ <h2>Verloopt binnen 1 jaar (${S.j1.length})</h2>${tblP(S.j1)}
+ <h2>Zonder geregistreerd label (${S.geen.length})</h2>${tblP(S.geen)}
+ <div class="ft">Erkend-Energielabel.nl · Aelbert Cuyplaan 45, 3343 DA Hendrik-Ido-Ambacht · 06 51 63 08 96 · Info@Erkend-Energielabel.nl<br>Labels: EP-Online (RVO), stand ${nl(today)}. Panden en adressen: BAG / Kadaster.</div>`;
+ const imgs=[...$('rap').querySelectorAll('img')];Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))).then(()=>{document.title='Energielabels '+curCorp+' '+nl(today);window.print();setTimeout(()=>document.title='Labelregister · Erkend-Energielabel.nl',1500)})};
+function loadXlsx(){return new Promise((res,rej)=>{if(window.XLSX)return res();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=res;s.onerror=()=>rej(new Error('Excel-bibliotheek laden mislukt'));document.head.appendChild(s)})}
+$('bXls').onclick=async()=>{if(!curCorp)return;try{await loadXlsx()}catch(e){msg(e.message);return}
+ const S=corpStats(),n=S.b.length,gl=n-(S.lc['-']||0);
+ const woon=o=>({Complex:o.cx||'',Complexnaam:cxInfo(o.cx).naam||'',Projectnummer:cxInfo(o.cx).project||'',Straat:o.straat||'',Huisnummer:o.nr||'',Huisletter:o.letter||'',Toevoeging:o.toev||'',Postcode:o.pc||'',Plaats:o.pl||'',Label:o.label||'',Status:ST[o._s].t,'Geldig tot':nl(o._g),Registratiedatum:nl(o.reg||''),'Afgemeld door':o.adviseur||'','Pand-ID':o.pand||'','VBO-ID':o.vbo||'',Opmerking:o.opm||''});
+ const sam=[['Energielabel-overzicht',curCorp],['Peildatum',nl(today)],[],['Woningen',n],['Geldig (> 1 jaar)',S.c.geldig+S.c.j2],['Verloopt < 1 jaar',S.c.j1],['Verlopen',S.c.verlopen],['Geen label',S.c.geen],[],['Slechte labels','Aantal','% van gelabeld']]
+  .concat(efgL.map(l=>['Label '+l,S.lc[l]||0,gl?Math.round((S.lc[l]||0)/gl*100)/100:0])).concat([['Totaal E–G',S.efg.length,gl?Math.round(S.efg.length/gl*100)/100:0],[],['Labelverdeling','Aantal']])
+  .concat(LABELS.filter(l=>S.lc[l]||!l.includes('+')).map(l=>[l,S.lc[l]||0])).concat([['Geen label',S.lc['-']||0],[],['Verloop per jaar','Aantal'],['Al verlopen',S.old]]).concat(Array.from({length:13},(_,i)=>[String(S.y0+i),S.yrs[S.y0+i]||0]));
+ const wb=XLSX.utils.book_new();
+ const ws1=XLSX.utils.aoa_to_sheet(sam);ws1['!cols']=[{wch:26},{wch:14},{wch:16}];XLSX.utils.book_append_sheet(wb,ws1,'Samenvatting');
+ const ws2=XLSX.utils.json_to_sheet(S.cxs.map(x=>({Complex:x.cx,Naam:x.naam,Projectnummer:x.project,Woningen:x.n,...Object.fromEntries(LABELS.filter(l=>!l.includes('+')||S.lc[l]).map(l=>[l,x.cnt[l]||0])),'Geen label':x.geen,'E–G':x.E+x.F+x.G,Verlopen:x.verl,'Verloopt < 1 jaar':x.j1,'Eerste vervaldatum':nl(x.eerst)})));XLSX.utils.book_append_sheet(wb,ws2,'Per complex');
+ const add=(rows,name)=>{const ws=XLSX.utils.json_to_sheet(rows.length?rows.map(woon):[{Melding:'Geen woningen'}]);ws['!cols']=[{wch:10},{wch:22},{wch:14},{wch:24},{wch:10},{wch:9},{wch:10},{wch:9},{wch:14},{wch:7},{wch:16},{wch:11},{wch:14},{wch:28},{wch:18},{wch:18},{wch:20}];ws['!autofilter']={ref:ws['!ref']};XLSX.utils.book_append_sheet(wb,ws,name)};
+ add(S.b.slice().sort((a,b2)=>(a.cx||'').localeCompare(b2.cx||'','nl',{numeric:true})||a._a.localeCompare(b2._a,'nl',{numeric:true})),'Alle woningen');add(S.efg,'E-F-G');add(S.verl,'Verlopen');add(S.j1,'Verloopt binnen 1 jaar');add(S.geen,'Zonder label');
+ XLSX.writeFile(wb,'Energielabels_'+curCorp.replace(/[^\w-]+/g,'_')+'_'+today+'.xlsx')};
 
 // ---------- kaart ----------
 const API='https://api.pdok.nl/kadaster/bag/ogc/v2/collections/';
