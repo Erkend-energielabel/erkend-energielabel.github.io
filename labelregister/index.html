@@ -59,6 +59,7 @@ header select option{color:#13201a}
 .yr .b{width:100%;max-width:46px;border-radius:6px 6px 0 0;background:var(--acc)}
 .yr .b.w{background:var(--amb)}.yr .b.r{background:var(--red)}
 .yr .n{color:var(--ink);font-weight:700}
+.yr{cursor:pointer;border-radius:6px;padding-top:4px}.yr:hover{background:var(--soft)}.yr.sel{background:#dff0e1;outline:2px solid var(--g)}
 .lb{display:grid;grid-template-columns:58px minmax(0,1fr) 44px;gap:8px;align-items:center;margin:5px 0;font-size:14px}
 .lb .t{height:20px;border-radius:5px;background:var(--soft);overflow:hidden}.lb .t div{height:100%}
 .chip{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:24px;padding:0 14px 0 8px;font-weight:700;font-size:13px;color:#111;clip-path:polygon(0 0,82% 0,100% 50%,82% 100%,0 100%)}
@@ -160,7 +161,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
  <div class="wrap">
   <div class="kpis" id="kpis"></div>
   <div class="grid2">
-   <div class="card"><h2>Verloop per jaar</h2><p class="mut" style="margin:0 0 10px">Aantal labels dat per jaar afloopt. Rood is al verlopen.</p><div class="yrs" id="yrs"></div></div>
+   <div class="card"><h2>Verloop per jaar</h2><p class="mut" style="margin:0 0 10px">Aantal labels dat per jaar afloopt, 13 jaar vooruit. Rood is al verlopen. Tik op een jaar om die woningen te zien.</p><div class="yrs" id="yrs"></div></div>
    <div class="card"><h2>Labelverdeling</h2><p class="mut" style="margin:0 0 10px">Huidige labelklasse per woning.</p><div id="lbs"></div></div>
   </div>
   <div class="card">
@@ -340,36 +341,37 @@ $('bToMap').onclick=()=>show('kaart');
 $('fSt').innerHTML+=Object.entries(ST).map(([k,v])=>`<option value="${k}">${v.t}</option>`).join('');
 $('fLb').innerHTML+='<option value="-">Geen label</option>'+LABELS.map(l=>`<option>${l}</option>`).join('');
 $('e_lab').innerHTML='<option value="">Geen label</option>'+LABELS.map(l=>`<option>${l}</option>`).join('');
-let shown=100,kpiF='',view=[];
+let shown=100,kpiF='',view=[],yrF='';
 function render(){
  const b=base();
  const c={geen:0,verlopen:0,j1:0,j2:0,geldig:0};b.forEach(o=>c[o._s]++);
  const k=[['','Woningen',b.length,''],['geldig','Geldig (> 1 jaar)',c.geldig+c.j2,'#3CB54A'],['j1','Verloopt < 1 jaar',c.j1,'#e8940c'],['verlopen','Verlopen',c.verlopen,'#d23a26'],['geen','Geen label',c.geen,'#6f7b74']];
  $('kpis').innerHTML=k.map(([f,t,n,col])=>`<button class="kpi${kpiF===f&&f?' on':''}" data-f="${f}"><b>${n}</b><span>${col?`<i style="background:${col}"></i>`:''}${t}</span></button>`).join('');
  const y0=+today.slice(0,4);const yrs={};let old=0;
- b.forEach(o=>{if(!o._g)return;const y=+o._g.slice(0,4);if(o._g<today)old++;else if(y<=y0+9)yrs[y]=(yrs[y]||0)+1});
- const cols=[['Verl.',old,'r']].concat(Array.from({length:10},(_,i)=>["'"+String(y0+i).slice(2),yrs[y0+i]||0,i===0?'w':'']));
+ b.forEach(o=>{if(!o._g)return;const y=+o._g.slice(0,4);if(o._g<today)old++;else if(y<=y0+12)yrs[y]=(yrs[y]||0)+1});
+ const cols=[['Verl.',old,'r','old']].concat(Array.from({length:13},(_,i)=>["'"+String(y0+i).slice(2),yrs[y0+i]||0,i===0?'w':'',String(y0+i)]));
  const mx=Math.max(1,...cols.map(x=>x[1]));
- $('yrs').innerHTML=cols.map(([l,n,cl])=>`<div class="yr"><span class="n">${n||''}</span><div class="b ${cl}" style="height:${n?Math.max(3,n/mx*120):0}px"></div><span>${l}</span></div>`).join('');
+ $('yrs').innerHTML=cols.map(([l,n,cl,k])=>`<div class="yr${yrF===k?' sel':''}" data-y="${k}" title="${k==='old'?'Al verlopen':'Verloopt in '+k}: ${n} woningen"><span class="n">${n||''}</span><div class="b ${cl}" style="height:${n?Math.max(3,n/mx*120):0}px"></div><span>${l}</span></div>`).join('');
  const lc={};b.forEach(o=>{const l=o.label||'-';lc[l]=(lc[l]||0)+1});const lm=Math.max(1,...Object.values(lc));
  $('lbs').innerHTML=LABELS.filter(l=>lc[l]||l!=='A+++++').map(l=>`<div class="lb">${chip(l)}<div class="t"><div style="width:${(lc[l]||0)/lm*100}%;background:${LC[l]}"></div></div><span>${lc[l]||0}</span></div>`).join('')+`<div class="lb"><span class="chip none">Geen</span><div class="t"><div style="width:${(lc['-']||0)/lm*100}%;background:#6f7b74"></div></div><span>${lc['-']||0}</span></div>`;
  const q=$('q').value.trim().toLowerCase(),fs2=$('fSt').value,fl=$('fLb').value,fc=$('fCx').value;
  view=b.filter(o=>{
   if(fs2&&o._s!==fs2)return false;
   if(!fs2&&kpiF){if(kpiF==='geldig'){if(o._s!=='geldig'&&o._s!=='j2')return false}else if(o._s!==kpiF)return false}
-  if(fl&&(fl==='-'?o.label:o.label!==fl))return false;if(fc&&o.cx!==fc)return false;if(q&&!o._q.includes(q))return false;return true});
+  if(yrF){if(!o._g)return false;if(yrF==='old'?o._g>=today:(o._g.slice(0,4)!==yrF||o._g<today))return false}if(fl&&(fl==='-'?o.label:o.label!==fl))return false;if(fc&&o.cx!==fc)return false;if(q&&!o._q.includes(q))return false;return true});
  const s=$('srt').value,byA=(a,b)=>a._a.localeCompare(b._a,'nl',{numeric:true});
  view.sort(s==='exp'?(a,b)=>((!a.label?'0':a._g||'9')).localeCompare(!b.label?'0':b._g||'9')||byA(a,b):s==='adr'?byA:s==='lab'?(a,b)=>((a.label?LABELS.indexOf(a.label):99)-(b.label?LABELS.indexOf(b.label):99))||byA(a,b):(a,b)=>(a.cx||'').localeCompare(b.cx||'','nl',{numeric:true})||byA(a,b));
  $('tb').innerHTML=view.slice(0,shown).map(o=>{const st=ST[o._s];return `<tr data-id="${esc(o.id)}"><td><span class="st"><i style="background:${st.c}"></i>${st.t}</span></td><td>${chip(o.label)}</td><td><b>${esc(o._a)}</b><br><span class="id">${esc([o.pc,o.pl].filter(Boolean).join(' '))}</span></td><td>${esc(o.cx)}</td><td>${esc(nl(o._g))}</td><td class="id">${esc(o.pand)}</td><td class="id">${esc(o.vbo)}</td></tr>`}).join('');
  $('emp').hidden=!!view.length;
  if(!view.length)$('emp').textContent=!curCorp?'Maak eerst een corporatie aan (keuzelijst rechtsboven).':b.length?'Geen woningen met deze filters.':'Nog geen woningen bij '+curCorp+'. Klik op "+ Panden selecteren op kaart".';
  $('more').hidden=view.length<=shown;
- $('cnt').textContent=view.length+' van '+b.length+' woningen';
+ $('cnt').textContent=view.length+' van '+b.length+' woningen'+(yrF?(yrF==='old'?' · al verlopen':' · verloopt in '+yrF):'');
  $('sub').textContent=(curCorp||'')+' · peildatum '+nl(today);
 }
 ['q','fSt','fLb','fCx','srt'].forEach(id=>$(id).addEventListener('input',()=>{shown=100;if(id==='fSt')kpiF='';render()}));
 $('kpis').onclick=e=>{const b=e.target.closest('.kpi');if(!b)return;kpiF=kpiF===b.dataset.f?'':b.dataset.f;$('fSt').value='';shown=100;render()};
 $('more').onclick=()=>{shown+=300;render()};
+$('yrs').onclick=e=>{const y=e.target.closest('.yr');if(!y)return;yrF=yrF===y.dataset.y?'':y.dataset.y;shown=100;render();if(yrF)document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
 
 // ---------- opslaan ----------
 async function saveMany(items,prog,out){ // items: [id,data]
