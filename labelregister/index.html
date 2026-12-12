@@ -406,7 +406,7 @@ function applyDocs(docs){cxMeta={};logos={};const meta=docs.find(d=>d.id==='_met
  docs.filter(d=>d.id.startsWith('_logo_')).forEach(d=>{const x=d.data();if(x.corp&&x.data)logos[x.corp]=x.data});
  all=docs.filter(d=>!d.id.startsWith('_')).map(d=>prep({...d.data(),id:d.id}));fillCorps();render();if(map)paintAll();buildSel()}
 function applyRole(){const ro=!ME.kantoor;document.body.classList.toggle('ro',ro);document.body.classList.toggle('ext',!ME.kantoor);$('bAcc').hidden=!ME.kantoor;$('bNewC').hidden=!ME.kantoor;const u=auth.currentUser;$('bOut').textContent='Uitloggen';$('bOut').title='Ingelogd als '+(u&&u.email||'')}
-const dbErr=e=>{$('emp').textContent=e.code==='permission-denied'?'Je hebt (nog) geen toegang tot het labelregister. Vraag Erkend-Energielabel.nl om toegang.':'Laden mislukt: '+e.message};
+const dbErr=e=>{const u=auth.currentUser;$('emp').textContent=e.code==='permission-denied'?'Je hebt (nog) geen toegang tot het labelregister met '+(u&&u.email||'dit account')+'. Vraag Erkend-Energielabel.nl om toegang, of log in met het e-mailadres en wachtwoord dat je hebt gekregen.':'Laden mislukt: '+e.message};
 let unsubs=[];
 auth.onAuthStateChanged(async u=>{$('login').hidden=!!u;unsubs.forEach(f=>f());unsubs=[];if(unsub){unsub();unsub=null}
  if(!u){all=[];return}
@@ -724,19 +724,20 @@ $('bXls').onclick=async()=>{if(!curCorp||!ME.kantoor)return;try{await loadXlsx()
  XLSX.writeFile(wb,'Energielabels_'+curCorp.replace(/[^\w-]+/g,'_')+($('fCx').value?'_complex_'+$('fCx').value.replace(/[^\w-]+/g,'_'):'')+'_'+today+'.xlsx')};
 
 // ---------- toegang ----------
+const EXT_TENANT='delaatbouwbegeleiding329.onmicrosoft.com';const extId=m=>m.replace('@','_')+'#ext#@'+EXT_TENANT;
 const TG=fs.collection('labeltoegang');let tgUnsub=null,tgDocs={};
 const fillAC=(sel)=>{$('a_corps').innerHTML=corps.map(c=>`<label><input type="checkbox" value="${esc(c)}"${(sel||[]).includes(c)?' checked':''}> ${esc(c)}</label>`).join('')||'<span class="mut">Nog geen corporaties.</span>'};
 function openA(){$('aMsg').textContent='';$('a_mail').value='';$('a_pw').value='';fillAC(curCorp?[curCorp]:[]);$('aGo').textContent='Toegang geven';$('ovA').classList.add('on');if(tgUnsub)return;
- tgUnsub=TG.onSnapshot(s=>{tgDocs={};s.docs.forEach(d=>tgDocs[d.id]=d.data());$('aList').innerHTML=s.size?'<table><tbody>'+s.docs.map(d=>{const x=d.data();return `<tr><td><b>${esc(d.id)}</b><br><span class="id">alleen bekijken · ${esc((x.corps||[]).join(', ')||'geen corporaties')}</span></td><td style="text-align:right;white-space:nowrap"><button data-e="${esc(d.id)}" style="min-height:36px">Wijzigen</button> <button class="danger" data-m="${esc(d.id)}" style="min-height:36px">Intrekken</button></td></tr>`}).join('')+'</tbody></table>':'<p class="mut">Nog niemand extra.</p>'},e=>{$('aList').innerHTML='<p class="mut">Lijst laden mislukt ('+esc(e.code||e.message)+'). De Firestore-regel voor labeltoegang ontbreekt nog.</p>'})}
+ tgUnsub=TG.onSnapshot(s=>{tgDocs={};const ds=s.docs.filter(d=>!d.id.includes('#ext#'));s.docs.forEach(d=>tgDocs[d.id]=d.data());$('aList').innerHTML=ds.length?'<table><tbody>'+ds.map(d=>{const x=d.data();return `<tr><td><b>${esc(d.id)}</b><br><span class="id">alleen bekijken · ${esc((x.corps||[]).join(', ')||'geen corporaties')}</span></td><td style="text-align:right;white-space:nowrap"><button data-e="${esc(d.id)}" style="min-height:36px">Wijzigen</button> <button class="danger" data-m="${esc(d.id)}" style="min-height:36px">Intrekken</button></td></tr>`}).join('')+'</tbody></table>':'<p class="mut">Nog niemand extra.</p>'},e=>{$('aList').innerHTML='<p class="mut">Lijst laden mislukt ('+esc(e.code||e.message)+'). De Firestore-regel voor labeltoegang ontbreekt nog.</p>'})}
 $('bAcc').onclick=openA;$('aCan').onclick=()=>$('ovA').classList.remove('on');
-$('aList').onclick=async e=>{const ed=e.target.closest('button[data-e]');if(ed){const x=tgDocs[ed.dataset.e]||{};$('a_mail').value=ed.dataset.e;$('a_pw').value='';fillAC(x.corps||[]);$('aGo').textContent='Wijziging opslaan';$('aMsg').textContent='Pas de corporaties aan en sla op.';return}const b=e.target.closest('button[data-m]');if(!b)return;if(!confirm('Toegang intrekken voor '+b.dataset.m+'?'))return;try{await TG.doc(b.dataset.m).delete()}catch(err){$('aMsg').textContent='Intrekken mislukt: '+err.message}};
+$('aList').onclick=async e=>{const ed=e.target.closest('button[data-e]');if(ed){const x=tgDocs[ed.dataset.e]||{};$('a_mail').value=ed.dataset.e;$('a_pw').value='';fillAC(x.corps||[]);$('aGo').textContent='Wijziging opslaan';$('aMsg').textContent='Pas de corporaties aan en sla op.';return}const b=e.target.closest('button[data-m]');if(!b)return;if(!confirm('Toegang intrekken voor '+b.dataset.m+'?'))return;try{await TG.doc(b.dataset.m).delete();await TG.doc(extId(b.dataset.m)).delete()}catch(err){$('aMsg').textContent='Intrekken mislukt: '+err.message}};
 $('aGo').onclick=async()=>{const mail=$('a_mail').value.trim().toLowerCase(),pw=$('a_pw').value;
  if(!/^[^@\s]+@[^@\s]+[.][^@\s]{2,}$/.test(mail)){$('aMsg').textContent='Vul een geldig e-mailadres in.';return}
  $('aGo').disabled=true;$('aMsg').textContent='Bezig…';
  try{if(pw){if(pw.length<6)throw new Error('Het wachtwoord moet minstens 6 tekens zijn.');let tw;try{tw=firebase.app('tweede')}catch(x){tw=firebase.initializeApp(window.FIREBASE_CONFIG,'tweede')}
    try{await tw.auth().createUserWithEmailAndPassword(mail,pw);await tw.auth().signOut()}catch(err){if(err.code!=='auth/email-already-in-use')throw err;$('aMsg').textContent='Dit adres had al een inlog; het bestaande wachtwoord blijft gelden. '}}
   const sel=[...$('a_corps').querySelectorAll('input:checked')].map(i=>i.value);if(!sel.length)throw new Error('Kies minimaal één corporatie.');
-  await TG.doc(mail).set({sinds:(tgDocs[mail]&&tgDocs[mail].sinds)||today,door:auth.currentUser.email,rol:'lezen',corps:sel});
+  const tdoc={sinds:(tgDocs[mail]&&tgDocs[mail].sinds)||today,door:auth.currentUser.email,rol:'lezen',corps:sel};await TG.doc(mail).set(tdoc);await TG.doc(extId(mail)).set({...tdoc,via:'Microsoft-gastaccount van '+mail});
   $('aMsg').textContent=($('aMsg').textContent.startsWith('Dit')?$('aMsg').textContent:'')+mail+' heeft nu toegang. Stuur de link https://erkend-energielabel.github.io/labelregister/'+(pw?' met het wachtwoord':'')+'.';$('a_mail').value='';$('a_pw').value=''}
  catch(err){$('aMsg').textContent='Mislukt: '+(err.code==='permission-denied'?'geen rechten (Firestore-regel labeltoegang ontbreekt).':err.message)}
  $('aGo').disabled=false};
