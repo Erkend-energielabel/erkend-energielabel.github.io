@@ -73,6 +73,7 @@ header select option{color:#13201a}
 .ckl{display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 0}.ckl label{display:flex;gap:6px;align-items:center;font-size:15px;color:var(--ink)}.ckl input{width:auto;min-height:auto}
 .cxadd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}.cxadd input{width:130px;min-height:38px}.cxadd button{min-height:38px}.ca_del{min-height:30px;padding:0 10px;background:transparent;color:var(--red);border:1px solid #f3b4ad}body.ro .cxadd,body.ro .ca_del,body.ro #xDel{display:none!important}
 .cxd>td{background:#f7faf6;padding:10px 12px}.cxsum{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}.cxsum .cxlist{margin-left:auto;min-height:36px}.cxdt{font-size:14px}.cxdt tr[data-id]{cursor:pointer}.cxdt tr[data-id]:hover{background:#fff}.cxar{color:var(--g);font-weight:700;margin-left:6px}
+.cxm{min-height:28px;padding:0 8px;font-size:13px;margin-left:2px}.cxsum .cxm{min-height:36px;font-size:15px;padding:0 14px}
 .cxe{min-height:28px;padding:0 8px;font-size:13px;margin-left:4px;background:transparent;border:1px solid var(--line)}
 #rap{display:none}
 @media print{@page{size:A4;margin:12mm}body{background:#fff}body>*:not(#rap){display:none!important}#rap{display:block!important;font-size:11pt;color:#13201a}
@@ -444,7 +445,7 @@ async function saveCx(cx,naam,project){if(!cx||!curCorp)return;await COL.doc(cxI
 // ---------- tabs ----------
 function show(v){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('act',b.dataset.v===v));$('vOverzicht').hidden=v!=='overzicht';$('vKaart').hidden=v!=='kaart';
  if(v==='kaart'){document.documentElement.style.setProperty('--hh',$('hdr').offsetHeight+'px');initMap();setTimeout(()=>map.invalidateSize(),60)}}
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='kaart'&&$('fCx').value){showCxOnMap($('fCx').value)}else show(b.dataset.v)});
 $('bToMap').onclick=()=>show('kaart');
 
 // ---------- overzicht ----------
@@ -453,7 +454,7 @@ $('fLb').innerHTML+='<option value="w:E">Slecht: E, F en G</option><option value
 $('e_lab').innerHTML='<option value="">Geen label</option>'+LABELS.map(l=>`<option>${l}</option>`).join('');
 let shown=100,kpiF='',view=[],yrF='',advF='';const cxOpen=new Set();
 function cxDetail(k,ws,cnt){const srt=ws.slice().sort((a,b)=>((a.label?LABELS.indexOf(a.label):99)-(b.label?LABELS.indexOf(b.label):99))*-1||a._a.localeCompare(b._a,'nl',{numeric:true}));
- return `<tr class="cxd"><td colspan="9"><div class="cxsum">${[...LABELS,'-'].filter(l=>cnt[l]).map(l=>`${l==='-'?'<span class="chip none">Geen</span>':chip(l)} <b>${cnt[l]}</b>`).join('&nbsp;&nbsp; ')}<button class="cxlist" data-cx="${esc(k)}">Toon in de lijst</button></div><div class="cxadd"><input class="ca_pc" placeholder="Postcode"><input class="ca_nr" placeholder="Huisnr + toev."><button class="ca_go" data-cx="${esc(k)}">+ Adres toevoegen</button><span class="mut ca_st"></span></div><div class="scroll"><table class="cxdt"><thead><tr><th>Adres</th><th>Label</th><th>Status</th><th>Geldig tot</th><th>Afgemeld door</th><th></th></tr></thead><tbody>${srt.map(o=>`<tr data-id="${esc(o.id)}"><td>${esc(o._a)} <span class="id">${esc(o.pc)}</span></td><td>${chip(o.label)}</td><td><span class="st"><i style="background:${ST[o._s].c}"></i>${ST[o._s].t}</span></td><td>${esc(nl(o._g))}</td><td>${esc(o.adviseur||'')}</td><td style="text-align:right"><button class="ca_del" data-id="${esc(o.id)}" title="Adres verwijderen">✕</button></td></tr>`).join('')}</tbody></table></div></td></tr>`}
+ return `<tr class="cxd"><td colspan="9"><div class="cxsum">${[...LABELS,'-'].filter(l=>cnt[l]).map(l=>`${l==='-'?'<span class="chip none">Geen</span>':chip(l)} <b>${cnt[l]}</b>`).join('&nbsp;&nbsp; ')}<button class="cxlist" data-cx="${esc(k)}">Toon in de lijst</button><button class="cxm pri" data-cx="${esc(k)}">Bekijk op BAG-kaart</button></div><div class="cxadd"><input class="ca_pc" placeholder="Postcode"><input class="ca_nr" placeholder="Huisnr + toev."><button class="ca_go" data-cx="${esc(k)}">+ Adres toevoegen</button><span class="mut ca_st"></span></div><div class="scroll"><table class="cxdt"><thead><tr><th>Adres</th><th>Label</th><th>Status</th><th>Geldig tot</th><th>Afgemeld door</th><th></th></tr></thead><tbody>${srt.map(o=>`<tr data-id="${esc(o.id)}"><td>${esc(o._a)} <span class="id">${esc(o.pc)}</span></td><td>${chip(o.label)}</td><td><span class="st"><i style="background:${ST[o._s].c}"></i>${ST[o._s].t}</span></td><td>${esc(nl(o._g))}</td><td>${esc(o.adviseur||'')}</td><td style="text-align:right"><button class="ca_del" data-id="${esc(o.id)}" title="Adres verwijderen">✕</button></td></tr>`).join('')}</tbody></table></div></td></tr>`}
 function render(){
  const B=base(),b=scope();$('cxSel').value=$('fCx').value;
  const c={geen:0,verlopen:0,j1:0,j2:0,geldig:0};b.forEach(o=>c[o._s]++);
@@ -482,7 +483,7 @@ function render(){
   const bar=[...LABELS,'-'].filter(l=>cnt[l]).map(l=>`<div title="${l==='-'?'Geen label':l}: ${cnt[l]}" style="width:${cnt[l]/n*100}%;background:${l==='-'?'#c9d1cc':LC[l]}"></div>`).join('');
   const slecht=ws.filter(o=>o.label&&LABELS.indexOf(o.label)>=LABELS.indexOf('E')).length,geen=ws.filter(o=>!o.label).length,verl=ws.filter(o=>o._s==='verlopen').length,j1=ws.filter(o=>o._s==='j1').length;
   const eerst=ws.map(o=>o._g).filter(g=>g&&g>=today).sort()[0]||'';
-  const mm=k==='(geen complex)'?{}:cxInfo(k);return `<tr class="cxr${$('fCx').value===k?' sel':''}" data-cx="${esc(k)}"><td><b>${esc(k)}</b>${mm.naam?'<br>'+esc(mm.naam):''} <button class="cxe" data-cx="${esc(k)}" title="Naam en projectnummer">✎</button></td><td>${esc(mm.project||'')}</td><td>${n}</td><td><div class="sbar">${bar}</div></td><td>${slecht?`<b style="color:#d23a26">${slecht}</b>`:'0'}</td><td>${geen}</td><td>${verl?`<b style="color:#d23a26">${verl}</b>`:'0'}</td><td>${j1?`<b style="color:#e8940c">${j1}</b>`:'0'}</td><td>${esc(nl(eerst))} <span class="cxar">${cxOpen.has(k)?'▾':'▸'}</span></td></tr>`+(cxOpen.has(k)?cxDetail(k,ws,cnt):'')}).join('')||'<tr><td colspan="9" class="mut">Nog geen woningen.</td></tr>';
+  const mm=k==='(geen complex)'?{}:cxInfo(k);return `<tr class="cxr${$('fCx').value===k?' sel':''}" data-cx="${esc(k)}"><td><b>${esc(k)}</b>${mm.naam?'<br>'+esc(mm.naam):''} <button class="cxe" data-cx="${esc(k)}" title="Naam en projectnummer">✎</button> <button class="cxm" data-cx="${esc(k)}" title="Bekijk op de BAG-kaart">Kaart</button></td><td>${esc(mm.project||'')}</td><td>${n}</td><td><div class="sbar">${bar}</div></td><td>${slecht?`<b style="color:#d23a26">${slecht}</b>`:'0'}</td><td>${geen}</td><td>${verl?`<b style="color:#d23a26">${verl}</b>`:'0'}</td><td>${j1?`<b style="color:#e8940c">${j1}</b>`:'0'}</td><td>${esc(nl(eerst))} <span class="cxar">${cxOpen.has(k)?'▾':'▸'}</span></td></tr>`+(cxOpen.has(k)?cxDetail(k,ws,cnt):'')}).join('')||'<tr><td colspan="9" class="mut">Nog geen woningen.</td></tr>';
  const gn=b.filter(o=>!o.label);$('geenN').textContent='('+gn.length+')';
  const gg=new Map();gn.forEach(o=>{const k=o.cx||'(geen complex)';if(!gg.has(k))gg.set(k,[]);gg.get(k).push(o)});
  $('geenL').innerHTML=gn.length?[...gg.keys()].sort((x,y)=>x.localeCompare(y,'nl',{numeric:true})).map(k=>{const ws=gg.get(k).sort((a,c)=>a._a.localeCompare(c._a,'nl',{numeric:true}));return `<div class="gk"><b>Complex ${esc(k)}</b> <span class="mut">${ws.length} adressen</span></div><div class="gadr">${ws.map(o=>`<a href="#" data-id="${esc(o.id)}">${esc(o._a)}<span class="mut"> ${esc(o.pc)}${o.labelCheck?'':' · nog niet opgezocht'}</span></a>`).join('')}</div>`}).join(''):'<p class="mut" style="margin:0">Alle adressen hebben een label.</p>';
@@ -554,7 +555,7 @@ async function addAddr(btn){const box=btn.closest('.cxadd'),st=box.querySelector
   const ll=(d.centroide_ll||'').match(/POINT\(([\d.]+) ([\d.]+)\)/);if(ll){const x=+ll[1],y=+ll[2];const pj=await(await fetch(API+'pand/items?f=json&limit=20&bbox='+[x-0.0002,y-0.0002,x+0.0002,y+0.0002].join(','))).json();const hit=(pj.features||[]).find(f=>inPoly([x,y],f.geometry))||(pj.features||[])[0];if(hit)r.pand=hit.properties.identificatie}
   const items=merged([r]);await saveMany(items);st.textContent='Toegevoegd, label ophalen…';
   const pr=document.createElement('progress');await fetchLabels(items.map(([id,dd])=>({...dd,id})),pr,st,null,'');box.querySelector('.ca_pc').value='';box.querySelector('.ca_nr').value=''}catch(err){st.textContent='Mislukt: '+err.message}btn.disabled=false}
-$('cxB').onclick=e=>{const eb=e.target.closest('.cxe');if(eb){e.stopPropagation();openX(eb.dataset.cx==='(geen complex)'?'':eb.dataset.cx);return}
+$('cxB').onclick=e=>{const cm=e.target.closest('.cxm');if(cm){e.stopPropagation();showCxOnMap(cm.dataset.cx==='(geen complex)'?'':cm.dataset.cx);return}const eb=e.target.closest('.cxe');if(eb){e.stopPropagation();openX(eb.dataset.cx==='(geen complex)'?'':eb.dataset.cx);return}
  const tl=e.target.closest('.cxlist');if(tl){const k=tl.dataset.cx==='(geen complex)'?'':tl.dataset.cx;$('fCx').value=k;shown=100;render();document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'});return}
  const cd=e.target.closest('.ca_del');if(cd){const o=all.find(x=>x.id===cd.dataset.id);if(o&&confirm('Weet je zeker dat je '+o._a+' ('+(o.pc||'')+') wilt verwijderen uit het labelregister?'))COL.doc(o.id).delete().then(()=>msg(o._a+' verwijderd.'),err=>alert('Mislukt: '+err.message));return}
  if(e.target.closest('.cxadd input'))return;
@@ -759,7 +760,8 @@ const LSV='https://api.pdok.nl/bzk/locatieserver/search/v3_1';
 let map=null,layers=null,pLayer=null;const panden=new Map(),sel=new Set(),vboCache=new Map();let mrows=[];const MINZ=16;
 const mst=t=>$('mSt').textContent=t;
 function pandStatus(id){let best=null;for(const o of base())if(o.pand===id){if(best===null||RANK[o._s]<RANK[best])best=o._s}return best}
-function styleOf(id){if(sel.has(id))return {color:'#0b3d7a',weight:3,fillColor:'#2f80ed',fillOpacity:.55};const s=pandStatus(id);if(s)return {color:'#24332b',weight:1,fillColor:ST[s].c,fillOpacity:.75};return {color:'#7d8a83',weight:1,fillColor:'#ffffff',fillOpacity:.35}}
+let focusP=new Set();
+function styleOf(id){if(sel.has(id))return {color:'#0b3d7a',weight:3,fillColor:'#2f80ed',fillOpacity:.55};const s=pandStatus(id);if(focusP.has(id))return {color:'#0b0b0b',weight:3.5,fillColor:s?ST[s].c:'#ffffff',fillOpacity:.85,dashArray:null};if(focusP.size&&s)return {color:'#24332b',weight:1,fillColor:ST[s].c,fillOpacity:.25};if(s)return {color:'#24332b',weight:1,fillColor:ST[s].c,fillOpacity:.75};return {color:'#7d8a83',weight:1,fillColor:'#ffffff',fillOpacity:.35}}
 const paintAll=()=>panden.forEach((p,id)=>p.lay.setStyle(styleOf(id)));
 async function getAll(url,max=20){let out=[],n=0;while(url&&n<max){const r=await fetch(url);if(!r.ok)throw new Error('PDOK '+r.status);const j=await r.json();out=out.concat(j.features||[]);const nx=(j.links||[]).find(l=>l.rel==='next');url=nx?nx.href:null;n++}return out}
 const bb=b=>[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(v=>v.toFixed(6)).join(',');
@@ -792,7 +794,7 @@ function buildSel(){if(!$('mNP'))return;const woon=$('mWoon').checked;mrows=[];
 $('mWoon').onchange=buildSel;
 $('mRect').onclick=()=>{rectMode=!rectMode;rS=null;$('mRect').classList.toggle('on',rectMode);mst(rectMode?'Tik op de eerste hoek van het kader…':'')};
 $('mView').onclick=()=>{if(map.getZoom()<MINZ){mst('Zoom eerst verder in.');return}const b=map.getBounds();panden.forEach((p,id)=>{if(b.intersects(p.lay.getBounds()))tog(id,true)})};
-$('mClr').onclick=()=>[...sel].forEach(id=>tog(id,false));
+$('mClr').onclick=()=>{[...sel].forEach(id=>tog(id,false));if(focusP.size){focusP=new Set();paintAll();mst('')}};
 $('mAdd').onclick=async()=>{if(labBusy){labBusy=false;return}if(!curCorp){$('c_n').value='';$('ovC').classList.add('on');$('c_n').focus();return}
  if(!$('mCx').value.trim()||!$('mCxN').value.trim()){const a=await askCx('Je voegt '+mrows.length+' woningen toe aan '+curCorp+'. In welk complex zitten ze?','Toevoegen');if(!a)return;$('mCx').value=a.cx;$('mCxN').value=a.naam;$('mPrj').value=a.project}
  const cx=$('mCx').value.trim();const recs=mrows.map(r=>({...r,cx}));if(cx)await saveCx(cx,$('mCxN').value.trim(),$('mPrj').value.trim());
@@ -800,6 +802,14 @@ $('mAdd').onclick=async()=>{if(labBusy){labBusy=false;return}if(!curCorp){$('c_n
   const list=items.map(([id,d])=>({...(all.find(o=>o.id===id)||{}),...d,id}));
   await fetchLabels(list,$('mProg'),$('mSt'),$('mAdd'),'Toevoegen + labels ophalen');
   [...sel].forEach(id=>tog(id,false));clearCx();paintAll()}catch(e){mst('Mislukt: '+(e.code==='permission-denied'?'geen schrijfrechten. Je bent ingelogd als '+(auth.currentUser&&auth.currentUser.email)+'; alleen @delaatbouwbegeleiding.nl en het kantoor-account mogen opslaan.':e.message))}};
+async function showCxOnMap(k){const ws=base().filter(o=>(o.cx||'')===k);if(!ws.length){msg('Geen woningen in dit complex.');return}
+ focusP=new Set(ws.map(o=>o.pand).filter(Boolean));show('kaart');await new Promise(r=>setTimeout(r,120));
+ mst('Complex '+(k?cxLabel(k):'zonder complex')+' opzoeken op de kaart…');
+ const per=new Map();ws.forEach(o=>{const key=o.pand||o.pc+o.nr;if(!per.has(key))per.set(key,o)});const sample=[...per.values()].slice(0,30);
+ const pts=(await Promise.all(sample.map(async o=>{try{const d=((await(await fetch(LSV+'/free?rows=1&fq=type:adres&q='+encodeURIComponent((o.pc||'').replace(/\s/g,'')+' '+o.nr+(o.letter||'')+(o.toev?' '+o.toev:'')))).json()).response.docs||[])[0];const m=d&&(d.centroide_ll||'').match(/POINT\(([\d.]+) ([\d.]+)\)/);return m?[+m[2],+m[1]]:null}catch(e){return null}}))).filter(Boolean);
+ if(!pts.length){mst('Kon de adressen van dit complex niet op de kaart vinden.');return}
+ const b=L.latLngBounds(pts);map.fitBounds(b.pad(0.25),{maxZoom:18});if(map.getZoom()<MINZ)map.setZoom(MINZ);
+ setTimeout(()=>{paintAll();mst('Complex '+(k?cxLabel(k):'zonder complex')+': '+focusP.size+' panden, '+ws.length+' woningen zwart omlijnd, gekleurd per labelstatus. Tik op Wissen om de markering weg te halen.')},1500)}
 function initMap(){if(map)return;
  map=L.map('map').setView([51.815,4.67],14);
  layers={brt:L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/grijs/EPSG:3857/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'Kadaster / PDOK'}),foto:L.tileLayer('https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg',{maxZoom:20,maxNativeZoom:19,attribution:'Beeldmateriaal NL / PDOK'})};
