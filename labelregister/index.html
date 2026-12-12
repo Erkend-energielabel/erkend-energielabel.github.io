@@ -327,6 +327,13 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
  <p class="mut" id="aMsg" style="margin-top:8px"></p>
  <div class="acts"><span class="sp"></span><button id="aCan">Sluiten</button><button class="pri" id="aGo">Toegang geven</button></div>
 </div></div>
+<div class="ov" id="ovN"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="nT" style="max-width:480px">
+ <h3 id="nT">Welk complex?</h3>
+ <p id="nInfo">Geef de geselecteerde woningen een complex voordat ze worden toegevoegd.</p>
+ <div class="fg"><div><label for="n_nr">Complexnummer</label><input id="n_nr" list="dlCx" placeholder="bijv. 422"></div><div><label for="n_prj">Projectnummer</label><input id="n_prj" placeholder="bijv. EE26-158"></div><div class="w"><label for="n_naam">Complexnaam</label><input id="n_naam" placeholder="bijv. Vorrinklaan e.o."></div></div>
+ <p class="lg-err" id="nErr" hidden></p>
+ <div class="acts"><span class="sp"></span><button id="nCan">Annuleren</button><button class="pri" id="nGo">Toevoegen</button></div>
+</div></div>
 <datalist id="dlCx"></datalist>
 
 <div id="rap"></div>
@@ -510,9 +517,15 @@ $('xGo').onclick=async()=>{const nr=$('x_nr').value.trim();if(!nr){alert('Vul ee
  try{if(nr!==xOld){const ws=base().filter(o=>(o.cx||'')===xOld);await saveMany(ws.map(o=>[o.id,{cx:nr,upd:today}]));if(xOld)await COL.doc(cxId(curCorp,xOld)).delete()}
   await saveCx(nr,$('x_naam').value.trim(),$('x_prj').value.trim());$('ovX').classList.remove('on');if($('fCx').value===xOld)$('fCx').value=nr;msg('Complex opgeslagen.')}catch(e){alert('Opslaan mislukt: '+e.message)}$('xGo').disabled=false};
 $('mCx').addEventListener('change',()=>{const m=cxInfo($('mCx').value.trim());if(m.naam&&!$('mCxN').value)$('mCxN').value=m.naam;if(m.project&&!$('mPrj').value)$('mPrj').value=m.project});
-$('mAssign').onclick=async()=>{const cx=$('mCx').value.trim();if(!cx){mst('Vul eerst een complexnummer in.');return}const have=new Map(base().filter(o=>o.vbo).map(o=>[o.vbo,o]));const ws=mrows.map(r=>have.get(r.vbo)).filter(Boolean);
+let nResolve=null;
+function askCx(info,btn){return new Promise(res=>{nResolve=res;$('nInfo').textContent=info;$('nGo').textContent=btn;$('n_nr').value='';$('n_naam').value='';$('n_prj').value='';$('nErr').hidden=true;$('ovN').classList.add('on');setTimeout(()=>$('n_nr').focus(),50)})}
+$('n_nr').addEventListener('change',()=>{const m=cxInfo($('n_nr').value.trim());if(m.naam)$('n_naam').value=m.naam;if(m.project)$('n_prj').value=m.project});
+$('nCan').onclick=()=>{$('ovN').classList.remove('on');if(nResolve)nResolve(null);nResolve=null};
+$('nGo').onclick=()=>{const nr=$('n_nr').value.trim(),naam=$('n_naam').value.trim();if(!nr||!naam){$('nErr').textContent='Vul een complexnummer én een complexnaam in.';$('nErr').hidden=false;return}$('ovN').classList.remove('on');if(nResolve)nResolve({cx:nr,naam,project:$('n_prj').value.trim()});nResolve=null};
+const clearCx=()=>{$('mCx').value='';$('mCxN').value='';$('mPrj').value=''};
+$('mAssign').onclick=async()=>{if(!$('mCx').value.trim()||!$('mCxN').value.trim()){const a=await askCx('Aan welk complex wil je de '+mrows.length+' geselecteerde woningen toewijzen?','Toewijzen');if(!a)return;$('mCx').value=a.cx;$('mCxN').value=a.naam;$('mPrj').value=a.project}const cx=$('mCx').value.trim();const have=new Map(base().filter(o=>o.vbo).map(o=>[o.vbo,o]));const ws=mrows.map(r=>have.get(r.vbo)).filter(Boolean);
  if(!ws.length){mst('Geen van de geselecteerde woningen staat al in het register. Gebruik Toevoegen + labels ophalen.');return}
- try{await saveMany(ws.map(o=>[o.id,{cx,upd:today}]),$('mProg'),$('mSt'));await saveCx(cx,$('mCxN').value.trim(),$('mPrj').value.trim());mst(ws.length+' woningen toegewezen aan complex '+cx+'.');setTimeout(()=>$('mProg').hidden=true,1200)}catch(e){mst('Mislukt: '+e.message)}};
+ try{await saveMany(ws.map(o=>[o.id,{cx,upd:today}]),$('mProg'),$('mSt'));await saveCx(cx,$('mCxN').value.trim(),$('mPrj').value.trim());mst(ws.length+' woningen toegewezen aan complex '+cx+'.');clearCx();setTimeout(()=>$('mProg').hidden=true,1200)}catch(e){mst('Mislukt: '+e.message)}};
 $('efg').onclick=e=>{const b=e.target.closest('.efgb');if(!b)return;$('fLb').value=$('fLb').value===b.dataset.l?'':b.dataset.l;shown=100;render();if($('fLb').value)document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
 $('crpB').onclick=e=>{const r=e.target.closest('.crp');if(!r)return;curCorp=r.dataset.c;try{localStorage.setItem('lr-corp',curCorp)}catch(x){}shown=100;fillCorps();render();if(map)paintAll();buildSel();window.scrollTo({top:0,behavior:'smooth'})};
 $('cxB').onclick=e=>{const eb=e.target.closest('.cxe');if(eb){e.stopPropagation();openX(eb.dataset.cx==='(geen complex)'?'':eb.dataset.cx);return}const r=e.target.closest('.cxr');if(!r)return;const k=r.dataset.cx==='(geen complex)'?'':r.dataset.cx;$('fCx').value=$('fCx').value===k?'':k;shown=100;render();if($('fCx').value)document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
@@ -743,11 +756,12 @@ $('mRect').onclick=()=>{rectMode=!rectMode;rS=null;$('mRect').classList.toggle('
 $('mView').onclick=()=>{if(map.getZoom()<MINZ){mst('Zoom eerst verder in.');return}const b=map.getBounds();panden.forEach((p,id)=>{if(b.intersects(p.lay.getBounds()))tog(id,true)})};
 $('mClr').onclick=()=>[...sel].forEach(id=>tog(id,false));
 $('mAdd').onclick=async()=>{if(labBusy){labBusy=false;return}if(!curCorp){$('c_n').value='';$('ovC').classList.add('on');$('c_n').focus();return}
+ if(!$('mCx').value.trim()||!$('mCxN').value.trim()){const a=await askCx('Je voegt '+mrows.length+' woningen toe aan '+curCorp+'. In welk complex zitten ze?','Toevoegen');if(!a)return;$('mCx').value=a.cx;$('mCxN').value=a.naam;$('mPrj').value=a.project}
  const cx=$('mCx').value.trim();const recs=mrows.map(r=>({...r,cx}));if(cx)await saveCx(cx,$('mCxN').value.trim(),$('mPrj').value.trim());
  try{const items=merged(recs);await saveMany(items,$('mProg'),$('mSt'));
   const list=items.map(([id,d])=>({...(all.find(o=>o.id===id)||{}),...d,id}));
   await fetchLabels(list,$('mProg'),$('mSt'),$('mAdd'),'Toevoegen + labels ophalen');
-  [...sel].forEach(id=>tog(id,false));paintAll()}catch(e){mst('Mislukt: '+(e.code==='permission-denied'?'geen schrijfrechten. Je bent ingelogd als '+(auth.currentUser&&auth.currentUser.email)+'; alleen @delaatbouwbegeleiding.nl en het kantoor-account mogen opslaan.':e.message))}};
+  [...sel].forEach(id=>tog(id,false));clearCx();paintAll()}catch(e){mst('Mislukt: '+(e.code==='permission-denied'?'geen schrijfrechten. Je bent ingelogd als '+(auth.currentUser&&auth.currentUser.email)+'; alleen @delaatbouwbegeleiding.nl en het kantoor-account mogen opslaan.':e.message))}};
 function initMap(){if(map)return;
  map=L.map('map').setView([51.815,4.67],14);
  layers={brt:L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/grijs/EPSG:3857/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'Kadaster / PDOK'}),foto:L.tileLayer('https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg',{maxZoom:20,maxNativeZoom:19,attribution:'Beeldmateriaal NL / PDOK'})};
