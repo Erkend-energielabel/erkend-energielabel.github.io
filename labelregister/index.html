@@ -246,7 +246,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LABELS=['A+++++','A++++','A+++','A++','A+','A','B','C','D','E','F','G'];
-const LC={'A+++++':'#00843d','A++++':'#00843d','A+++':'#00843d','A++':'#00843d','A+':'#00843d','A':'#009036','B':'#55ab26','C':'#c8d100','D':'#ffed00','E':'#fbba00','F':'#eb6909','G':'#e2001a'};
+const LC={'A+++++':'#005c2a','A++++':'#00662e','A+++':'#007033','A++':'#007a37','A+':'#00843d','A':'#009036','B':'#55ab26','C':'#c8d100','D':'#ffed00','E':'#fbba00','F':'#eb6909','G':'#e2001a'};
 const WHITE=l=>/^(A|B|F|G)/.test(l);
 const ST={geen:{t:'Geen label',c:'#6f7b74'},verlopen:{t:'Verlopen',c:'#d23a26'},j1:{t:'Verloopt < 1 jaar',c:'#e8940c'},j2:{t:'Verloopt 1–2 jaar',c:'#f2c94c'},geldig:{t:'Geldig',c:'#3CB54A'}};
 const RANK={verlopen:0,geen:1,j1:2,j2:3,geldig:4};
@@ -330,7 +330,7 @@ function render(){
  const mx=Math.max(1,...cols.map(x=>x[1]));
  $('yrs').innerHTML=cols.map(([l,n,cl])=>`<div class="yr"><span class="n">${n||''}</span><div class="b ${cl}" style="height:${n?Math.max(3,n/mx*120):0}px"></div><span>${l}</span></div>`).join('');
  const lc={};b.forEach(o=>{const l=o.label||'-';lc[l]=(lc[l]||0)+1});const lm=Math.max(1,...Object.values(lc));
- $('lbs').innerHTML=LABELS.filter(l=>lc[l]||!l.includes('+')).map(l=>`<div class="lb">${chip(l)}<div class="t"><div style="width:${(lc[l]||0)/lm*100}%;background:${LC[l]}"></div></div><span>${lc[l]||0}</span></div>`).join('')+`<div class="lb"><span class="chip none">Geen</span><div class="t"><div style="width:${(lc['-']||0)/lm*100}%;background:#6f7b74"></div></div><span>${lc['-']||0}</span></div>`;
+ $('lbs').innerHTML=LABELS.filter(l=>lc[l]||l!=='A+++++').map(l=>`<div class="lb">${chip(l)}<div class="t"><div style="width:${(lc[l]||0)/lm*100}%;background:${LC[l]}"></div></div><span>${lc[l]||0}</span></div>`).join('')+`<div class="lb"><span class="chip none">Geen</span><div class="t"><div style="width:${(lc['-']||0)/lm*100}%;background:#6f7b74"></div></div><span>${lc['-']||0}</span></div>`;
  const q=$('q').value.trim().toLowerCase(),fs2=$('fSt').value,fl=$('fLb').value,fc=$('fCx').value;
  view=b.filter(o=>{
   if(fs2&&o._s!==fs2)return false;
