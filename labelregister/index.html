@@ -172,7 +172,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
   <p class="lg-err" id="lgErr" hidden></p>
   <button class="lg-btn lg-go" type="submit" id="lgGo">Inloggen</button>
   <p class="lg-note" style="margin-top:6px"><a href="#" id="lgMs2">Microsoft-fout "live.com"? Log hier in met je werkaccount</a></p>
-  <p class="lg-note"><a href="#" id="lgForgot">Wachtwoord vergeten?</a> · Zelfde inlog als Plannen met Jaap.</p>
+  <p class="lg-note"><a href="#" id="lgForgot">Nog geen wachtwoord of vergeten?</a> · Zelfde inlog als Plannen met Jaap.</p>
  </form>
 </div>
 
@@ -390,7 +390,7 @@ const docId=r=>r.vbo?'v'+r.vbo:uid();
 
 // ---------- Firebase ----------
 firebase.initializeApp(window.FIREBASE_CONFIG);
-const auth=firebase.auth();const fs=firebase.firestore();
+const auth=firebase.auth();auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});const fs=firebase.firestore();
 const COL=fs.collection('labelregister');
 let all=[],corps=[],unsub=null,logos={},cxMeta={},lblUpd=null;
 const MS=window.APP_MS||{};
@@ -406,13 +406,14 @@ $('lgMs').onclick=()=>{lgErr('');const b=$('lgMs');b.disabled=true;const t0=Date
   if(c==='auth/popup-closed-by-user'){if(Date.now()-t0>4000)lgErr('Microsoft-inloggen is niet afgerond. Log in met je e-mailadres en wachtwoord.');return}
   if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-environment')return auth.signInWithRedirect(prov);
   lgErr(msFout(e))}).then(()=>b.disabled=false,()=>b.disabled=false)};
+(()=>{const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);if(!ios)return;const f=$('lgForm'),ms=$('lgMs');f.insertBefore(ms,$('lgForgot').closest('p'));ms.textContent='Inloggen met Microsoft (werkt niet als je iPad een persoonlijk Microsoft-account onthoudt)';ms.style.fontSize='13px';ms.style.fontWeight='500';ms.style.marginTop='14px';const m2=$('lgMs2').closest('p');if(m2)m2.hidden=true;const n=document.createElement('p');n.className='lg-intro';n.style.margin='0 0 10px';n.textContent='Log op iPad of iPhone in met je e-mailadres en wachtwoord. Je blijft daarna ingelogd.';f.insertBefore(n,$('lgMail').previousElementSibling)})();
 $('lgMs2').onclick=ev=>{ev.preventDefault();lgErr('');auth.signInWithRedirect(prov2)};
 $('lgForm').addEventListener('submit',ev=>{ev.preventDefault();const mail=$('lgMail').value.trim(),pw=$('lgPw').value;
  if(!/^[^@\s]+@[^@\s]+[.][^@\s]{2,}$/.test(mail)){lgErr('Vul een geldig e-mailadres in.');return}
  if(pw.length<6){lgErr('Het wachtwoord is minimaal 6 tekens.');return}lgErr('');
  auth.signInWithEmailAndPassword(mail,pw).catch(e=>{const c=e&&e.code;lgErr(c==='auth/network-request-failed'?'Geen verbinding. Inloggen kan alleen online.':c==='auth/too-many-requests'?'Te vaak geprobeerd. Wacht even en probeer opnieuw.':'Onjuist e-mailadres of wachtwoord.')})});
 $('lgForgot').onclick=ev=>{ev.preventDefault();const mail=$('lgMail').value.trim();if(!mail){lgErr('Vul eerst je e-mailadres in.');return}
- auth.sendPasswordResetEmail(mail).then(()=>lgErr('Er is een mail gestuurd om je wachtwoord opnieuw in te stellen.'),e=>lgErr('Versturen mislukt ('+((e&&e.code)||'onbekend')+').'))};
+ auth.sendPasswordResetEmail(mail).then(()=>lgErr('Er is een mail naar '+mail+' gestuurd om een wachtwoord in te stellen (kijk ook in spam). Log daarna hier in met e-mail en wachtwoord.'),e=>lgErr('Versturen mislukt ('+((e&&e.code)||'onbekend')+').'))};
 $('bOut').onclick=()=>auth.signOut();
 let ME={kantoor:false,rol:'bewerken',corps:null};
 function applyDocs(docs){cxMeta={};logos={};const lu=docs.find(d=>d.id==='_labelupdate');lblUpd=lu?lu.data():null;const meta=docs.find(d=>d.id==='_meta');if(ME.kantoor)corps=(meta&&meta.data().corps)||[];else corps=ME.corps.slice();
