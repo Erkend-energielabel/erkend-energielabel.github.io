@@ -59,7 +59,8 @@ header select option{color:#13201a}
 .yr .b{width:100%;max-width:46px;border-radius:6px 6px 0 0;background:var(--acc)}
 .yr .b.w{background:var(--amb)}.yr .b.r{background:var(--red)}
 .yr .n{color:var(--ink);font-weight:700}
-.yr{cursor:pointer;border-radius:6px;padding-top:4px}.yr:hover{background:var(--soft)}.av.sel{background:#dff0e1;border-radius:6px}.av:hover{background:var(--soft);border-radius:6px}
+.yr{cursor:pointer;border-radius:6px;padding-top:4px}.yr:hover{background:var(--soft)}.sbar{display:flex;height:16px;border-radius:4px;overflow:hidden;min-width:120px;background:var(--soft)}.cxr{cursor:pointer}.cxr:hover{background:var(--soft)}.cxr.sel{background:#dff0e1}
+.av.sel{background:#dff0e1;border-radius:6px}.av:hover{background:var(--soft);border-radius:6px}
 .vy.sel{background:#fde2e0;border-radius:6px}.vy:hover{background:var(--soft);border-radius:6px}
 .yr.sel{background:#dff0e1;outline:2px solid var(--g)}
 .lb{display:grid;grid-template-columns:58px minmax(0,1fr) 44px;gap:8px;align-items:center;margin:5px 0;font-size:14px}
@@ -71,7 +72,7 @@ header select option{color:#13201a}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th{text-align:left;font-size:13px;color:var(--mut);font-weight:500;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
-#tb tr{cursor:pointer}#tb tr:hover{background:var(--soft)}
+#tb tr{cursor:pointer}#tb tr.gh{cursor:default;background:#eaf3ea}#tb tr.gh td{font-weight:700;color:var(--g);padding-top:14px}#tb tr:hover{background:var(--soft)}
 .st{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px}.st i{width:10px;height:10px;border-radius:50%;flex:none}
 .id{font-variant-numeric:tabular-nums;font-size:13px;color:var(--mut)}
 .empty{padding:40px 10px;text-align:center;color:var(--mut)}
@@ -166,6 +167,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
    <div class="card"><h2>Verloop per jaar</h2><p class="mut" style="margin:0 0 10px">Aantal labels dat per jaar afloopt, 13 jaar vooruit. Rood is al verlopen. Tik op een jaar om die woningen te zien.</p><div class="yrs" id="yrs"></div></div>
    <div class="card"><h2>Labelverdeling</h2><p class="mut" style="margin:0 0 10px">Huidige labelklasse per woning.</p><div id="lbs"></div></div>
   </div>
+  <div class="card" style="margin-bottom:16px"><h2>Per complex</h2><p class="mut" style="margin:0 0 10px">Labelverdeling en verloop per complex. Tik op een complex om de woningen te zien.</p><div class="scroll"><table class="stack" id="cxT"><thead><tr><th>Complex</th><th>Woningen</th><th>Labelverdeling</th><th>Slecht (E–G)</th><th>Geen label</th><th>Verlopen</th><th>&lt; 1 jaar</th><th>Eerste vervaldatum</th></tr></thead><tbody id="cxB"></tbody></table></div></div>
   <div class="card" style="margin-bottom:16px"><h2>Afgemeld door</h2><p class="mut" style="margin:0 0 10px">Welke adviseur of welk bureau de labels heeft geregistreerd. Tik om te filteren.</p><div id="adv"></div></div>
   <div class="card" style="margin-bottom:16px;border-top-color:#d23a26"><h2>Verlopen labels: <span id="vTot">0</span></h2><p class="mut" style="margin:0 0 10px">In welk jaar de labels zijn verlopen. Tik op een jaar om die woningen te zien.</p><div id="vJr"></div></div>
   <div class="card">
@@ -343,7 +345,7 @@ $('bToMap').onclick=()=>show('kaart');
 
 // ---------- overzicht ----------
 $('fSt').innerHTML+=Object.entries(ST).map(([k,v])=>`<option value="${k}">${v.t}</option>`).join('');
-$('fLb').innerHTML+='<option value="-">Geen label</option>'+LABELS.map(l=>`<option>${l}</option>`).join('');
+$('fLb').innerHTML+='<option value="w:E">Slecht: E, F en G</option><option value="w:D">D of slechter</option><option value="w:C">C of slechter</option><option value="-">Geen label</option>'+LABELS.map(l=>`<option>${l}</option>`).join('');
 $('e_lab').innerHTML='<option value="">Geen label</option>'+LABELS.map(l=>`<option>${l}</option>`).join('');
 let shown=100,kpiF='',view=[],yrF='',advF='';
 function render(){
@@ -356,6 +358,13 @@ function render(){
  const cols=[['Verl.',old,'r','old']].concat(Array.from({length:13},(_,i)=>["'"+String(y0+i).slice(2),yrs[y0+i]||0,i===0?'w':'',String(y0+i)]));
  const mx=Math.max(1,...cols.map(x=>x[1]));
  $('yrs').innerHTML=cols.map(([l,n,cl,k])=>`<div class="yr${yrF===k?' sel':''}" data-y="${k}" title="${k==='old'?'Al verlopen':'Verloopt in '+k}: ${n} woningen"><span class="n">${n||''}</span><div class="b ${cl}" style="height:${n?Math.max(3,n/mx*120):0}px"></div><span>${l}</span></div>`).join('');
+ const cg=new Map();b.forEach(o=>{const k=o.cx||'(geen complex)';if(!cg.has(k))cg.set(k,[]);cg.get(k).push(o)});
+ const cks=[...cg.keys()].sort((x,y)=>x==='(geen complex)'?1:y==='(geen complex)'?-1:x.localeCompare(y,'nl',{numeric:true}));
+ $('cxB').innerHTML=cks.map(k=>{const ws=cg.get(k),n=ws.length,cnt={};ws.forEach(o=>{const l=o.label||'-';cnt[l]=(cnt[l]||0)+1});
+  const bar=[...LABELS,'-'].filter(l=>cnt[l]).map(l=>`<div title="${l==='-'?'Geen label':l}: ${cnt[l]}" style="width:${cnt[l]/n*100}%;background:${l==='-'?'#c9d1cc':LC[l]}"></div>`).join('');
+  const slecht=ws.filter(o=>o.label&&LABELS.indexOf(o.label)>=LABELS.indexOf('E')).length,geen=ws.filter(o=>!o.label).length,verl=ws.filter(o=>o._s==='verlopen').length,j1=ws.filter(o=>o._s==='j1').length;
+  const eerst=ws.map(o=>o._g).filter(g=>g&&g>=today).sort()[0]||'';
+  return `<tr class="cxr${$('fCx').value===k?' sel':''}" data-cx="${esc(k)}"><td><b>${esc(k)}</b></td><td>${n}</td><td><div class="sbar">${bar}</div></td><td>${slecht?`<b style="color:#d23a26">${slecht}</b>`:'0'}</td><td>${geen}</td><td>${verl?`<b style="color:#d23a26">${verl}</b>`:'0'}</td><td>${j1?`<b style="color:#e8940c">${j1}</b>`:'0'}</td><td>${esc(nl(eerst))}</td></tr>`}).join('')||'<tr><td colspan="8" class="mut">Nog geen woningen.</td></tr>';
  const ac={};b.forEach(o=>{if(o.label&&o.adviseur)ac[o.adviseur]=(ac[o.adviseur]||0)+1});const ak=Object.keys(ac).sort((x,y)=>ac[y]-ac[x]);const am=Math.max(1,...Object.values(ac));
  $('adv').innerHTML=ak.length?ak.slice(0,15).map(a=>`<div class="lb av${advF===a?' sel':''}" data-a="${esc(a)}" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 44px;cursor:pointer"><span>${esc(a)}</span><div class="t"><div style="width:${ac[a]/am*100}%;background:#0B3D2E"></div></div><span>${ac[a]}</span></div>`).join('')+(ak.length>15?`<p class="mut" style="margin:6px 0 0">en ${ak.length-15} anderen</p>`:''):'<p class="mut" style="margin:0">Nog onbekend. Tik op "Labels bijwerken" om dit uit EP-Online op te halen.</p>';
  const vj={};b.forEach(o=>{if(o._g&&o._g<today){const y=o._g.slice(0,4);vj[y]=(vj[y]||0)+1}});const vk=Object.keys(vj).sort();const vm=Math.max(1,...Object.values(vj));
@@ -367,10 +376,10 @@ function render(){
  view=b.filter(o=>{
   if(fs2&&o._s!==fs2)return false;
   if(!fs2&&kpiF){if(kpiF==='geldig'){if(o._s!=='geldig'&&o._s!=='j2')return false}else if(o._s!==kpiF)return false}
-  if(yrF){if(!o._g)return false;if(yrF==='old'?o._g>=today:yrF[0]==='v'?(o._g>=today||o._g.slice(0,4)!==yrF.slice(1)):(o._g.slice(0,4)!==yrF||o._g<today))return false}if(advF&&o.adviseur!==advF)return false;if(fl&&(fl==='-'?o.label:o.label!==fl))return false;if(fc&&o.cx!==fc)return false;if(q&&!o._q.includes(q))return false;return true});
+  if(yrF){if(!o._g)return false;if(yrF==='old'?o._g>=today:yrF[0]==='v'?(o._g>=today||o._g.slice(0,4)!==yrF.slice(1)):(o._g.slice(0,4)!==yrF||o._g<today))return false}if(advF&&o.adviseur!==advF)return false;if(fl){if(fl.startsWith('w:')){if(!o.label||LABELS.indexOf(o.label)<LABELS.indexOf(fl.slice(2)))return false}else if(fl==='-'?o.label:o.label!==fl)return false}if(fc&&o.cx!==fc)return false;if(q&&!o._q.includes(q))return false;return true});
  const s=$('srt').value,byA=(a,b)=>a._a.localeCompare(b._a,'nl',{numeric:true});
  view.sort(s==='exp'?(a,b)=>((!a.label?'0':a._g||'9')).localeCompare(!b.label?'0':b._g||'9')||byA(a,b):s==='adr'?byA:s==='lab'?(a,b)=>((a.label?LABELS.indexOf(a.label):99)-(b.label?LABELS.indexOf(b.label):99))||byA(a,b):(a,b)=>(a.cx||'').localeCompare(b.cx||'','nl',{numeric:true})||byA(a,b));
- $('tb').innerHTML=view.slice(0,shown).map(o=>{const st=ST[o._s];return `<tr data-id="${esc(o.id)}"><td><span class="st"><i style="background:${st.c}"></i>${st.t}</span></td><td>${chip(o.label)}</td><td><b>${esc(o._a)}</b><br><span class="id">${esc([o.pc,o.pl].filter(Boolean).join(' '))}</span></td><td>${esc(o.cx)}</td><td>${esc(nl(o._g))}</td><td>${esc(o.adviseur||'')}${o.reg?`<br><span class="id">${esc(nl(o.reg))}</span>`:''}</td><td class="id">${esc(o.pand)}</td><td class="id">${esc(o.vbo)}</td></tr>`}).join('');
+ let lastCx=null;$('tb').innerHTML=view.slice(0,shown).map(o=>{const st=ST[o._s];let gh='';if(s==='cx'&&(o.cx||'')!==lastCx){lastCx=o.cx||'';const n=view.filter(x=>(x.cx||'')===lastCx).length;gh=`<tr class="gh"><td colspan="8">Complex ${esc(lastCx||'(geen)')} · ${n} woningen</td></tr>`}return gh+`<tr data-id="${esc(o.id)}"><td><span class="st"><i style="background:${st.c}"></i>${st.t}</span></td><td>${chip(o.label)}</td><td><b>${esc(o._a)}</b><br><span class="id">${esc([o.pc,o.pl].filter(Boolean).join(' '))}</span></td><td>${esc(o.cx)}</td><td>${esc(nl(o._g))}</td><td>${esc(o.adviseur||'')}${o.reg?`<br><span class="id">${esc(nl(o.reg))}</span>`:''}</td><td class="id">${esc(o.pand)}</td><td class="id">${esc(o.vbo)}</td></tr>`}).join('');
  $('emp').hidden=!!view.length;
  if(!view.length)$('emp').textContent=!curCorp?'Maak eerst een corporatie aan (keuzelijst rechtsboven).':b.length?'Geen woningen met deze filters.':'Nog geen woningen bij '+curCorp+'. Klik op "+ Panden selecteren op kaart".';
  $('more').hidden=view.length<=shown;
@@ -380,6 +389,7 @@ function render(){
 ['q','fSt','fLb','fCx','srt'].forEach(id=>$(id).addEventListener('input',()=>{shown=100;if(id==='fSt')kpiF='';render()}));
 $('kpis').onclick=e=>{const b=e.target.closest('.kpi');if(!b)return;kpiF=kpiF===b.dataset.f?'':b.dataset.f;$('fSt').value='';shown=100;render()};
 $('more').onclick=()=>{shown+=300;render()};
+$('cxB').onclick=e=>{const r=e.target.closest('.cxr');if(!r)return;const k=r.dataset.cx==='(geen complex)'?'':r.dataset.cx;$('fCx').value=$('fCx').value===k?'':k;shown=100;render();if($('fCx').value)document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
 $('adv').onclick=e=>{const a=e.target.closest('.av');if(!a)return;advF=advF===a.dataset.a?'':a.dataset.a;shown=100;render();if(advF)document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
 $('vJr').onclick=e=>{const y=e.target.closest('.vy');if(!y)return;yrF=yrF===y.dataset.y?'':y.dataset.y;shown=100;render();if(yrF)document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
 $('yrs').onclick=e=>{const y=e.target.closest('.yr');if(!y)return;yrF=yrF===y.dataset.y?'':y.dataset.y;shown=100;render();if(yrF)document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
@@ -422,7 +432,7 @@ const EF=['cx','straat','nr','pc','pl','pand','vbo','lab','reg','gt','opm'];
 function openE(o){editId=o.id;$('eT').textContent=o._a||'Woning';$('eInfo').textContent=(o.adviseur?'Afgemeld door '+o.adviseur+(o.reg?' op '+nl(o.reg):'')+' · ':'')+(o.labelCheck?'Label laatst opgezocht: '+nl(o.labelCheck):'Label nog niet opgezocht in EP-Online')+' · '+ST[o._s].t;
  const v={cx:o.cx,straat:o.straat,nr:[o.nr,o.letter,o.toev].filter(Boolean).join(' '),pc:o.pc,pl:o.pl,pand:o.pand,vbo:o.vbo,lab:o.label||'',reg:o.reg,gt:o.geldigTot,opm:o.opm};
  EF.forEach(f=>$('e_'+f).value=v[f]||'');$('ovE').classList.add('on')}
-$('tb').onclick=e=>{const tr=e.target.closest('tr');if(!tr)return;const o=all.find(x=>x.id===tr.dataset.id);if(o)openE(o)};
+$('tb').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const o=all.find(x=>x.id===tr.dataset.id);if(o)openE(o)};
 $('eCan').onclick=()=>$('ovE').classList.remove('on');
 $('eSav').onclick=async()=>{const m=$('e_nr').value.trim().match(/^(\d+)\s*(.*)$/);
  const d={cx:$('e_cx').value.trim(),straat:$('e_straat').value.trim(),nr:m?m[1]:$('e_nr').value.trim(),letter:'',toev:m?m[2].trim():'',pc:normPc($('e_pc').value),pl:$('e_pl').value.trim(),pand:normId($('e_pand').value),vbo:normId($('e_vbo').value),label:$('e_lab').value,reg:$('e_reg').value,geldigTot:$('e_gt').value,opm:$('e_opm').value.trim(),upd:today};
