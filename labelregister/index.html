@@ -171,6 +171,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
   <input id="lgPw" type="password" autocomplete="current-password" placeholder="Voer je wachtwoord in" enterkeyhint="go">
   <p class="lg-err" id="lgErr" hidden></p>
   <button class="lg-btn lg-go" type="submit" id="lgGo">Inloggen</button>
+  <p class="lg-note" style="margin-top:6px"><a href="#" id="lgMs2">Microsoft-fout "live.com"? Log hier in met je werkaccount</a></p>
   <p class="lg-note"><a href="#" id="lgForgot">Wachtwoord vergeten?</a> · Zelfde inlog als Plannen met Jaap.</p>
  </form>
 </div>
@@ -396,7 +397,8 @@ const MS=window.APP_MS||{};
 const isKantoor=u=>{const m=String(u.email||'').toLowerCase();return m==='kantoor@gereedmelding.app'||/@delaatbouwbegeleiding\.nl$/.test(m)||(u.providerData||[]).some(x=>/@delaatbouwbegeleiding\.nl$/i.test(x&&x.email||''))};
 const lgErr=t=>{$('lgErr').textContent=t;$('lgErr').hidden=!t};
 const prov=new firebase.auth.OAuthProvider('microsoft.com');
-if(MS.tenant)prov.setCustomParameters({tenant:MS.tenant,prompt:'select_account'});prov.addScope('email');prov.addScope('profile');
+if(MS.tenant)prov.setCustomParameters({tenant:MS.tenant,prompt:'select_account',domain_hint:MS.domein||'organizations'});
+const prov2=new firebase.auth.OAuthProvider('microsoft.com');prov2.setCustomParameters({tenant:MS.tenant,prompt:'login',domain_hint:MS.domein||'organizations'});prov2.addScope('email');prov2.addScope('profile');prov.addScope('email');prov.addScope('profile');
 const msFout=e=>'Microsoft-inloggen mislukt ('+((e&&e.code)||'onbekend')+'). Probeer opnieuw of log in met e-mail en wachtwoord.';
 auth.getRedirectResult().catch(e=>lgErr(msFout(e)));
 $('lgMs').onclick=()=>{lgErr('');const b=$('lgMs');b.disabled=true;const t0=Date.now();
@@ -404,6 +406,7 @@ $('lgMs').onclick=()=>{lgErr('');const b=$('lgMs');b.disabled=true;const t0=Date
   if(c==='auth/popup-closed-by-user'){if(Date.now()-t0>4000)lgErr('Microsoft-inloggen is niet afgerond. Log in met je e-mailadres en wachtwoord.');return}
   if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-environment')return auth.signInWithRedirect(prov);
   lgErr(msFout(e))}).then(()=>b.disabled=false,()=>b.disabled=false)};
+$('lgMs2').onclick=ev=>{ev.preventDefault();lgErr('');auth.signInWithRedirect(prov2)};
 $('lgForm').addEventListener('submit',ev=>{ev.preventDefault();const mail=$('lgMail').value.trim(),pw=$('lgPw').value;
  if(!/^[^@\s]+@[^@\s]+[.][^@\s]{2,}$/.test(mail)){lgErr('Vul een geldig e-mailadres in.');return}
  if(pw.length<6){lgErr('Het wachtwoord is minimaal 6 tekens.');return}lgErr('');
