@@ -79,7 +79,7 @@ header select option{color:#13201a}
 #rap table{width:100%;border-collapse:collapse;font-size:9.5pt}#rap th,#rap td{border-bottom:1px solid #dde5dc;padding:3px 5px;text-align:left}#rap th{background:#eef5ef}#rap tr{break-inside:avoid}
 #rap .bar{display:flex;height:12px;border-radius:3px;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}#rap *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #rap .ch{display:inline-block;min-width:34px;text-align:center;font-weight:700;border-radius:3px;padding:0 4px}#rap .red{color:#d23a26;font-weight:700}#rap .ft{margin-top:14px;border-top:1px solid #7AB648;padding-top:6px;font-size:8.5pt;color:#5b6a62}}
-body.ro #bToMap,body.ro #bLab,body.ro #bImp,body.ro #mAdd,body.ro #mAssign,body.ro #eSav,body.ro #eDel,body.ro .cxe,body.ro #bkIn,body.ro label[for=bkIn]{display:none!important}
+body.ro #bRap,body.ro #bXls,body.ro #bExp,body.ro #bkDl,body.ro #geenExp,body.ro #bToMap,body.ro #bLab,body.ro #bImp,body.ro #mAdd,body.ro #mAssign,body.ro #eSav,body.ro #eDel,body.ro .cxe,body.ro #bkIn,body.ro label[for=bkIn]{display:none!important}
 body.ext #logoBtn,body.ext label[for=bkIn]{display:none!important}
 .sbar{display:flex;height:16px;border-radius:4px;overflow:hidden;min-width:120px;background:var(--soft)}.cxr{cursor:pointer}.cxr:hover{background:var(--soft)}.cxr.sel{background:#dff0e1}
 .av.sel{background:#dff0e1;border-radius:6px}.av:hover{background:var(--soft);border-radius:6px}
@@ -302,7 +302,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
 </div></div>
 <div class="ov" id="ovA"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="aT" style="max-width:560px">
  <h3 id="aT">Toegang</h3>
- <p>Bepaal per persoon welke corporaties hij of zij mag zien. Extra personen kunnen alleen kijken en exporteren: geen woningen of complexen toevoegen, wijzigen of verwijderen. Alleen @delaatbouwbegeleiding.nl en het kantoor-account kunnen bewerken.</p>
+ <p>Bepaal per persoon welke corporaties hij of zij mag zien. Extra personen kunnen alleen kijken: geen PDF, Excel of CSV maken en geen woningen of complexen toevoegen, wijzigen of verwijderen. Alleen @delaatbouwbegeleiding.nl en het kantoor-account kunnen bewerken.</p>
  <div id="aList"></div>
  <h3 style="font-size:17px;margin-top:16px">Persoon toevoegen</h3>
  <div class="fg"><div class="w"><label for="a_mail">E-mailadres</label><input id="a_mail" type="email" placeholder="john@visserinspecties.nl"></div>
@@ -498,7 +498,7 @@ try{$('geenFold').open=localStorage.getItem('lr-geenopen')==='1'}catch(e){}
 $('geenFold').addEventListener('toggle',()=>{try{localStorage.setItem('lr-geenopen',$('geenFold').open?'1':'0')}catch(e){}});
 $('geenL').onclick=e=>{const a=e.target.closest('a[data-id]');if(!a)return;e.preventDefault();const o=all.find(x=>x.id===a.dataset.id);if(o)openE(o)};
 $('geenLijst').onclick=()=>{kpiF='geen';$('fSt').value='';$('fLb').value='';$('fCx').value='';yrF='';advF='';$('q').value='';shown=100;render();document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
-$('geenExp').onclick=()=>{const rows=base().filter(o=>!o.label);const lines=['Complex;Straat;Huisnummer;Huisletter;Toevoeging;Postcode;Plaats;VBO-ID;Opgezocht in EP-Online'].concat(rows.map(o=>[o.cx||'',o.straat||'',o.nr||'',o.letter||'',o.toev||'',o.pc||'',o.pl||'',o.vbo?'="'+o.vbo+'"':'',o.labelCheck?nl(o.labelCheck):'nee'].join(';')));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv'}));a.download='zonder_label_'+(curCorp||'').replace(/[^\w-]+/g,'_')+'_'+today+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
+$('geenExp').onclick=()=>{if(!ME.kantoor)return;const rows=base().filter(o=>!o.label);const lines=['Complex;Straat;Huisnummer;Huisletter;Toevoeging;Postcode;Plaats;VBO-ID;Opgezocht in EP-Online'].concat(rows.map(o=>[o.cx||'',o.straat||'',o.nr||'',o.letter||'',o.toev||'',o.pc||'',o.pl||'',o.vbo?'="'+o.vbo+'"':'',o.labelCheck?nl(o.labelCheck):'nee'].join(';')));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv'}));a.download='zonder_label_'+(curCorp||'').replace(/[^\w-]+/g,'_')+'_'+today+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
 $('adv').onclick=e=>{const a=e.target.closest('.av');if(!a)return;advF=advF===a.dataset.a?'':a.dataset.a;shown=100;render();if(advF)document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
 $('vJr').onclick=e=>{const y=e.target.closest('.vy');if(!y)return;yrF=yrF===y.dataset.y?'':y.dataset.y;shown=100;render();if(yrF)document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
 $('yrs').onclick=e=>{const y=e.target.closest('.yr');if(!y)return;yrF=yrF===y.dataset.y?'':y.dataset.y;shown=100;render();if(yrF)document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
@@ -565,7 +565,7 @@ $('iCan').onclick=()=>$('ovI').classList.remove('on');
 $('i_txt').addEventListener('input',()=>analyse($('i_txt').value));
 $('i_file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const buf=await f.arrayBuffer();let t=new TextDecoder('utf-8').decode(buf);if(t.includes(String.fromCharCode(65533)))t=new TextDecoder('windows-1252').decode(buf);analyse(t)};
 $('iGo').onclick=async()=>{if(!parsed)return;$('iGo').disabled=true;try{await saveMany(merged(parsed),null,$('iPrev'));$('iPrev').textContent='Klaar.';parsed=null}catch(e){$('iPrev').textContent='Mislukt: '+e.message}};
-$('bExp').onclick=()=>{const h=['Corporatie','Complex','Complexnaam','Projectnummer','Straat','Huisnummer','Huisletter','Toevoeging','Postcode','Plaats','Pand-ID','VBO-ID','Label','Registratiedatum','Geldig tot','Afgemeld door','Opnamedatum','Status','Opmerking'];
+$('bExp').onclick=()=>{if(!ME.kantoor)return;const h=['Corporatie','Complex','Complexnaam','Projectnummer','Straat','Huisnummer','Huisletter','Toevoeging','Postcode','Plaats','Pand-ID','VBO-ID','Label','Registratiedatum','Geldig tot','Afgemeld door','Opnamedatum','Status','Opmerking'];
  const c=v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  const lines=[h.join(';')].concat(view.map(o=>[c(o.corp),c(o.cx),c(cxInfo(o.cx).naam||''),c(cxInfo(o.cx).project||''),c(o.straat),o.nr,c(o.letter),c(o.toev),o.pc,c(o.pl),o.pand?'="'+o.pand+'"':'',o.vbo?'="'+o.vbo+'"':'',o.label||'',nl(o.reg),nl(o._g),c(o.adviseur||''),nl(o.opname||''),ST[o._s].t,c(o.opm)].join(';')));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv'}));a.download='labelregister_'+(curCorp||'').replace(/[^\w-]+/g,'_')+'_'+today+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
@@ -582,7 +582,7 @@ function corpStats(){const b=base();const c={geen:0,verlopen:0,j1:0,j2:0,geldig:
 const chipP=l=>l?`<span class="ch" style="background:${LC[l]};color:${WHITE(l)?'#fff':'#111'}">${esc(l)}</span>`:'–';
 const rowP=o=>`<tr><td>${esc(o._a)}</td><td>${esc(o.pc)} ${esc(o.pl)}</td><td>${esc(cxLabel(o.cx))}</td><td>${chipP(o.label)}</td><td>${esc(nl(o._g))}</td><td>${esc(o.adviseur||'')}</td></tr>`;
 const tblP=(rows)=>rows.length?`<table><thead><tr><th>Adres</th><th>Postcode / plaats</th><th>Complex</th><th>Label</th><th>Geldig tot</th><th>Afgemeld door</th></tr></thead><tbody>${rows.map(rowP).join('')}</tbody></table>`:'<p>Geen.</p>';
-$('bRap').onclick=()=>{if(!curCorp)return;const S=corpStats(),n=S.b.length,gl=n-(S.lc['-']||0),efgN=S.efg.length;
+$('bRap').onclick=()=>{if(!curCorp||!ME.kantoor)return;const S=corpStats(),n=S.b.length,gl=n-(S.lc['-']||0),efgN=S.efg.length;
  const lg=logos[curCorp];
  const bar=cnt=>{const t=Object.values(cnt).reduce((a,v)=>a+v,0)||1;return `<div class="bar">${[...LABELS,'-'].filter(l=>cnt[l]).map(l=>`<div style="width:${cnt[l]/t*100}%;background:${l==='-'?'#c9d1cc':LC[l]}"></div>`).join('')}</div>`};
  $('rap').innerHTML=`<div class="rh"><img src="logo.jpg" alt="Erkend-Energielabel.nl">${lg&&lg.startsWith('data:image/')?`<img src="${lg}" alt="">`:''}</div>
@@ -599,7 +599,7 @@ $('bRap').onclick=()=>{if(!curCorp)return;const S=corpStats(),n=S.b.length,gl=n-
  <div class="ft">Erkend-Energielabel.nl · Aelbert Cuyplaan 45, 3343 DA Hendrik-Ido-Ambacht · 06 51 63 08 96 · Info@Erkend-Energielabel.nl<br>Labels: EP-Online (RVO), stand ${nl(today)}. Panden en adressen: BAG / Kadaster.</div>`;
  const imgs=[...$('rap').querySelectorAll('img')];Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))).then(()=>{document.title='Energielabels '+curCorp+' '+nl(today);window.print();setTimeout(()=>document.title='Labelregister · Erkend-Energielabel.nl',1500)})};
 function loadXlsx(){return new Promise((res,rej)=>{if(window.XLSX)return res();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=res;s.onerror=()=>rej(new Error('Excel-bibliotheek laden mislukt'));document.head.appendChild(s)})}
-$('bXls').onclick=async()=>{if(!curCorp)return;try{await loadXlsx()}catch(e){msg(e.message);return}
+$('bXls').onclick=async()=>{if(!curCorp||!ME.kantoor)return;try{await loadXlsx()}catch(e){msg(e.message);return}
  const S=corpStats(),n=S.b.length,gl=n-(S.lc['-']||0);
  const woon=o=>({Complex:o.cx||'',Complexnaam:cxInfo(o.cx).naam||'',Projectnummer:cxInfo(o.cx).project||'',Straat:o.straat||'',Huisnummer:o.nr||'',Huisletter:o.letter||'',Toevoeging:o.toev||'',Postcode:o.pc||'',Plaats:o.pl||'',Label:o.label||'',Status:ST[o._s].t,'Geldig tot':nl(o._g),Registratiedatum:nl(o.reg||''),'Afgemeld door':o.adviseur||'','Pand-ID':o.pand||'','VBO-ID':o.vbo||'',Opmerking:o.opm||''});
  const sam=[['Energielabel-overzicht',curCorp],['Peildatum',nl(today)],[],['Woningen',n],['Geldig (> 1 jaar)',S.c.geldig+S.c.j2],['Verloopt < 1 jaar',S.c.j1],['Verlopen',S.c.verlopen],['Geen label',S.c.geen],[],['Slechte labels','Aantal','% van gelabeld']]
@@ -631,7 +631,7 @@ $('aGo').onclick=async()=>{const mail=$('a_mail').value.trim().toLowerCase(),pw=
  $('aGo').disabled=false};
 
 // ---------- back-up ----------
-$('bkDl').onclick=async e=>{e.preventDefault();try{const s=await COL.get();const docs={};s.docs.forEach(d=>docs[d.id]=d.data());
+$('bkDl').onclick=async e=>{e.preventDefault();if(!ME.kantoor)return;try{const s=await COL.get();const docs={};s.docs.forEach(d=>docs[d.id]=d.data());
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'labelregister',versie:1,gemaakt:new Date().toISOString(),aantal:s.size,docs})],{type:'application/json'}));a.download='labelregister_backup_'+today+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);msg('Back-up gedownload: '+s.size+' documenten.')}catch(err){msg('Back-up mislukt: '+err.message)}};
 $('bkIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='labelregister'||!j.docs)throw new Error('Dit is geen back-up van het Labelregister.');
  const items=Object.entries(j.docs);if(!confirm(items.length+' documenten uit de back-up van '+(j.gemaakt||'?').slice(0,10)+' terugzetten? Bestaande gegevens worden aangevuld/overschreven, niets wordt verwijderd.'))return;
