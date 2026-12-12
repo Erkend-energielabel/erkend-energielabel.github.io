@@ -327,7 +327,7 @@ function fillCorps(){const names=[...new Set([...corps,...all.map(o=>o.corp).fil
  $('dlCx').innerHTML=cxs.map(c=>`<option value="${esc(c)}">`).join('')}
 $('corp').onchange=()=>{if($('corp').value==='__new'){$('c_n').value='';$('ovC').classList.add('on');$('c_n').focus();fillCorps();return}curCorp=$('corp').value;try{localStorage.setItem('lr-corp',curCorp)}catch(e){}shown=100;fillCorps();render();if(map)paintAll();buildSel()};
 $('cCan').onclick=()=>$('ovC').classList.remove('on');
-$('cGo').onclick=async()=>{const n=$('c_n').value.trim();if(!n)return;try{await COL.doc('_meta').set({corps:firebase.firestore.FieldValue.arrayUnion(n)},{merge:true});curCorp=n;try{localStorage.setItem('lr-corp',n)}catch(e){}$('ovC').classList.remove('on')}catch(e){alert('Opslaan mislukt: '+e.message)}};
+$('cGo').onclick=async()=>{const n=$('c_n').value.trim();if(!n)return;try{await COL.doc('_meta').set({corps:firebase.firestore.FieldValue.arrayUnion(n)},{merge:true});curCorp=n;try{localStorage.setItem('lr-corp',n)}catch(e){}$('ovC').classList.remove('on');fillCorps();buildSel();mst('Corporatie '+n+' aangemaakt. Tik nu op Toevoegen + labels ophalen.')}catch(e){$('ovC').classList.remove('on');const t=e.code==='permission-denied'?'Geen schrijfrechten: je bent ingelogd als '+(auth.currentUser&&auth.currentUser.email)+'. Alleen @delaatbouwbegeleiding.nl en het kantoor-account mogen opslaan.':'Opslaan mislukt: '+e.message;mst(t);msg(t)}};
 const base=()=>all.filter(o=>o.corp===curCorp);
 
 // ---------- tabs ----------
@@ -472,18 +472,18 @@ function buildSel(){if(!$('mNP'))return;const woon=$('mWoon').checked;mrows=[];
  for(const id of sel)for(const v of (vboCache.get(id)||[])){if(woon&&!/woon/i.test(v.gebruiksdoel||''))continue;mrows.push({pand:id,vbo:v.identificatie,straat:v.openbare_ruimte_naam||'',nr:String(v.huisnummer??''),letter:v.huisletter||'',toev:v.toevoeging||'',pc:normPc(v.postcode||''),pl:v.woonplaats_naam||''})}
  mrows.sort((a,b)=>(a.pc+a.straat).localeCompare(b.pc+b.straat)||(+a.nr-+b.nr)||(a.letter+a.toev).localeCompare(b.letter+b.toev));
  const have=new Map(base().filter(o=>o.vbo).map(o=>[o.vbo,o]));const nNew=mrows.filter(r=>!have.has(r.vbo)).length;
- $('mNP').textContent=sel.size;$('mNV').textContent=mrows.length;$('mNN').textContent=nNew;$('mAdd').disabled=(!mrows.length||!curCorp)&&!labBusy;
+ $('mNP').textContent=sel.size;$('mNV').textContent=mrows.length;$('mNN').textContent=nNew;$('mAdd').disabled=!mrows.length&&!labBusy;if(!curCorp&&mrows.length)mst('Maak eerst een corporatie aan: tik op de knop hieronder of kies rechtsboven + Nieuwe corporatie.');
  $('mlist').innerHTML=mrows.length?'<table><tbody>'+mrows.slice(0,800).map(r=>{const o=have.get(r.vbo);return `<tr><td>${esc(r.straat)} ${esc(r.nr)}${esc(r.letter)}${r.toev?' '+esc(r.toev):''}<br><span class="mut" style="font-size:12px">${esc(r.pc)} ${esc(r.pl)}</span></td><td style="text-align:right">${o?chip(o.label)+'<br><span class="mut" style="font-size:12px">'+esc(o._g?nl(o._g):(o.labelCheck?'geen label':'nog opzoeken'))+'</span>':'<span class="mut">nieuw</span>'}</td></tr>`}).join('')+'</tbody></table>':'<p class="mut">Nog geen panden geselecteerd.</p>'}
 $('mWoon').onchange=buildSel;
 $('mRect').onclick=()=>{rectMode=!rectMode;rS=null;$('mRect').classList.toggle('on',rectMode);mst(rectMode?'Tik op de eerste hoek van het kader…':'')};
 $('mView').onclick=()=>{if(map.getZoom()<MINZ){mst('Zoom eerst verder in.');return}const b=map.getBounds();panden.forEach((p,id)=>{if(b.intersects(p.lay.getBounds()))tog(id,true)})};
 $('mClr').onclick=()=>[...sel].forEach(id=>tog(id,false));
-$('mAdd').onclick=async()=>{if(labBusy){labBusy=false;return}if(!curCorp){mst('Kies of maak eerst een corporatie.');return}
+$('mAdd').onclick=async()=>{if(labBusy){labBusy=false;return}if(!curCorp){$('c_n').value='';$('ovC').classList.add('on');$('c_n').focus();return}
  const cx=$('mCx').value.trim();const recs=mrows.map(r=>({...r,cx}));
  try{const items=merged(recs);await saveMany(items,$('mProg'),$('mSt'));
   const list=items.map(([id,d])=>({...(all.find(o=>o.id===id)||{}),...d,id}));
   await fetchLabels(list,$('mProg'),$('mSt'),$('mAdd'),'Toevoegen + labels ophalen');
-  [...sel].forEach(id=>tog(id,false));paintAll()}catch(e){mst('Mislukt: '+(e.code==='permission-denied'?'geen schrijfrechten (Firestore-regel).':e.message))}};
+  [...sel].forEach(id=>tog(id,false));paintAll()}catch(e){mst('Mislukt: '+(e.code==='permission-denied'?'geen schrijfrechten. Je bent ingelogd als '+(auth.currentUser&&auth.currentUser.email)+'; alleen @delaatbouwbegeleiding.nl en het kantoor-account mogen opslaan.':e.message))}};
 function initMap(){if(map)return;
  map=L.map('map').setView([51.815,4.67],14);
  layers={brt:L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/grijs/EPSG:3857/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'Kadaster / PDOK'}),foto:L.tileLayer('https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg',{maxZoom:20,maxNativeZoom:19,attribution:'Beeldmateriaal NL / PDOK'})};
