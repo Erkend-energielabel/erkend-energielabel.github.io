@@ -172,6 +172,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
    <div class="logo"><img src="logo.jpg" alt="Erkend-Energielabel.nl"></div>
    <span class="sp"></span>
    <select id="corp" aria-label="Corporatie"></select>
+   <button class="hbtn" id="bAcc" hidden>Toegang</button>
    <button class="hbtn" id="bOut" title="Uitloggen">Uitloggen</button>
   </div>
   <div class="ttl"><h1>Labelregister</h1><span class="sub" id="sub"></span></div>
@@ -296,6 +297,16 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
  <div class="fg"><div><label for="x_nr">Complexnummer</label><input id="x_nr"></div><div><label for="x_prj">Projectnummer</label><input id="x_prj" placeholder="EE26-158"></div><div class="w"><label for="x_naam">Complexnaam</label><input id="x_naam" placeholder="Vorrinklaan e.o."></div></div>
  <div class="acts"><span class="sp"></span><button id="xCan">Annuleren</button><button class="pri" id="xGo">Opslaan</button></div>
 </div></div>
+<div class="ov" id="ovA"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="aT" style="max-width:560px">
+ <h3 id="aT">Toegang</h3>
+ <p>Collega's of partners (bijv. John) die het labelregister mogen openen en bewerken. Iedereen met een @delaatbouwbegeleiding.nl-adres heeft altijd toegang.</p>
+ <div id="aList"></div>
+ <h3 style="font-size:17px;margin-top:16px">Persoon toevoegen</h3>
+ <div class="fg"><div class="w"><label for="a_mail">E-mailadres</label><input id="a_mail" type="email" placeholder="john@visserinspecties.nl"></div>
+ <div class="w"><label for="a_pw">Wachtwoord voor nieuwe inlog (minimaal 6 tekens)</label><input id="a_pw" type="text" placeholder="Leeg laten als hij al een inlog heeft (bijv. van Plannen met Jaap)"></div></div>
+ <p class="mut" id="aMsg" style="margin-top:8px"></p>
+ <div class="acts"><span class="sp"></span><button id="aCan">Sluiten</button><button class="pri" id="aGo">Toegang geven</button></div>
+</div></div>
 <datalist id="dlCx"></datalist>
 
 <div id="rap"></div>
@@ -336,6 +347,7 @@ const auth=firebase.auth();const fs=firebase.firestore();
 const COL=fs.collection('labelregister');
 let all=[],corps=[],unsub=null,logos={},cxMeta={};
 const MS=window.APP_MS||{};
+const isKantoor=u=>{const m=String(u.email||'').toLowerCase();return m==='kantoor@gereedmelding.app'||/@delaatbouwbegeleiding\.nl$/.test(m)||(u.providerData||[]).some(x=>/@delaatbouwbegeleiding\.nl$/i.test(x&&x.email||''))};
 const lgErr=t=>{$('lgErr').textContent=t;$('lgErr').hidden=!t};
 const prov=new firebase.auth.OAuthProvider('microsoft.com');
 if(MS.tenant)prov.setCustomParameters({tenant:MS.tenant,prompt:'select_account'});prov.addScope('email');prov.addScope('profile');
@@ -353,7 +365,7 @@ $('lgForm').addEventListener('submit',ev=>{ev.preventDefault();const mail=$('lgM
 $('lgForgot').onclick=ev=>{ev.preventDefault();const mail=$('lgMail').value.trim();if(!mail){lgErr('Vul eerst je e-mailadres in.');return}
  auth.sendPasswordResetEmail(mail).then(()=>lgErr('Er is een mail gestuurd om je wachtwoord opnieuw in te stellen.'),e=>lgErr('Versturen mislukt ('+((e&&e.code)||'onbekend')+').'))};
 $('bOut').onclick=()=>auth.signOut();
-auth.onAuthStateChanged(u=>{$('login').hidden=!!u;if(unsub){unsub();unsub=null}
+auth.onAuthStateChanged(u=>{$('login').hidden=!!u;$('bAcc').hidden=!(u&&isKantoor(u));if(unsub){unsub();unsub=null}
  if(!u){all=[];return}
  $('emp').textContent='Laden…';
  unsub=COL.onSnapshot(s=>{const meta=s.docs.find(d=>d.id==='_meta');corps=(meta&&meta.data().corps)||[];
@@ -586,6 +598,22 @@ $('bXls').onclick=async()=>{if(!curCorp)return;try{await loadXlsx()}catch(e){msg
  const add=(rows,name)=>{const ws=XLSX.utils.json_to_sheet(rows.length?rows.map(woon):[{Melding:'Geen woningen'}]);ws['!cols']=[{wch:10},{wch:22},{wch:14},{wch:24},{wch:10},{wch:9},{wch:10},{wch:9},{wch:14},{wch:7},{wch:16},{wch:11},{wch:14},{wch:28},{wch:18},{wch:18},{wch:20}];ws['!autofilter']={ref:ws['!ref']};XLSX.utils.book_append_sheet(wb,ws,name)};
  add(S.b.slice().sort((a,b2)=>(a.cx||'').localeCompare(b2.cx||'','nl',{numeric:true})||a._a.localeCompare(b2._a,'nl',{numeric:true})),'Alle woningen');add(S.efg,'E-F-G');add(S.verl,'Verlopen');add(S.j1,'Verloopt binnen 1 jaar');add(S.geen,'Zonder label');
  XLSX.writeFile(wb,'Energielabels_'+curCorp.replace(/[^\w-]+/g,'_')+'_'+today+'.xlsx')};
+
+// ---------- toegang ----------
+const TG=fs.collection('labeltoegang');let tgUnsub=null;
+function openA(){$('aMsg').textContent='';$('a_mail').value='';$('a_pw').value='';$('ovA').classList.add('on');if(tgUnsub)return;
+ tgUnsub=TG.onSnapshot(s=>{$('aList').innerHTML=s.size?'<table><tbody>'+s.docs.map(d=>`<tr><td><b>${esc(d.id)}</b><br><span class="id">toegevoegd ${esc(nl(d.data().sinds||''))}</span></td><td style="text-align:right"><button class="danger" data-m="${esc(d.id)}" style="min-height:36px">Intrekken</button></td></tr>`).join('')+'</tbody></table>':'<p class="mut">Nog niemand extra.</p>'},e=>{$('aList').innerHTML='<p class="mut">Lijst laden mislukt ('+esc(e.code||e.message)+'). De Firestore-regel voor labeltoegang ontbreekt nog.</p>'})}
+$('bAcc').onclick=openA;$('aCan').onclick=()=>$('ovA').classList.remove('on');
+$('aList').onclick=async e=>{const b=e.target.closest('button[data-m]');if(!b)return;if(!confirm('Toegang intrekken voor '+b.dataset.m+'?'))return;try{await TG.doc(b.dataset.m).delete()}catch(err){$('aMsg').textContent='Intrekken mislukt: '+err.message}};
+$('aGo').onclick=async()=>{const mail=$('a_mail').value.trim().toLowerCase(),pw=$('a_pw').value;
+ if(!/^[^@\s]+@[^@\s]+[.][^@\s]{2,}$/.test(mail)){$('aMsg').textContent='Vul een geldig e-mailadres in.';return}
+ $('aGo').disabled=true;$('aMsg').textContent='Bezig…';
+ try{if(pw){if(pw.length<6)throw new Error('Het wachtwoord moet minstens 6 tekens zijn.');let tw;try{tw=firebase.app('tweede')}catch(x){tw=firebase.initializeApp(window.FIREBASE_CONFIG,'tweede')}
+   try{await tw.auth().createUserWithEmailAndPassword(mail,pw);await tw.auth().signOut()}catch(err){if(err.code!=='auth/email-already-in-use')throw err;$('aMsg').textContent='Dit adres had al een inlog; het bestaande wachtwoord blijft gelden. '}}
+  await TG.doc(mail).set({sinds:today,door:auth.currentUser.email});
+  $('aMsg').textContent=($('aMsg').textContent.startsWith('Dit')?$('aMsg').textContent:'')+mail+' heeft nu toegang. Stuur de link https://erkend-energielabel.github.io/labelregister/'+(pw?' met het wachtwoord':'')+'.';$('a_mail').value='';$('a_pw').value=''}
+ catch(err){$('aMsg').textContent='Mislukt: '+(err.code==='permission-denied'?'geen rechten (Firestore-regel labeltoegang ontbreekt).':err.message)}
+ $('aGo').disabled=false};
 
 // ---------- back-up ----------
 $('bkDl').onclick=async e=>{e.preventDefault();try{const s=await COL.get();const docs={};s.docs.forEach(d=>docs[d.id]=d.data());
