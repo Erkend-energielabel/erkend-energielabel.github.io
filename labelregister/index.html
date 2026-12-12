@@ -182,6 +182,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
    <select id="corp" aria-label="Corporatie"></select>
    <button class="hbtn" id="bNewC" hidden>+ Corporatie</button>
    <button class="hbtn" id="bAcc" hidden>Toegang</button>
+   <button class="hbtn" id="bLog" hidden>Logboek</button>
    <button class="hbtn" id="bOut" title="Uitloggen">Uitloggen</button>
   </div>
   <div class="ttl"><h1>Labelregister</h1><span class="sub" id="sub"></span></div>
@@ -343,6 +344,13 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
  <p class="lg-err" id="nErr" hidden></p>
  <div class="acts"><span class="sp"></span><button id="nCan">Annuleren</button><button class="pri" id="nGo">Toevoegen</button></div>
 </div></div>
+<div class="ov" id="ovL"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="lT" style="max-width:720px">
+ <h3 id="lT">Logboek</h3>
+ <p>Wie wanneer heeft ingelogd of de app heeft geopend, de laatste 300 keer.</p>
+ <div class="bar"><select id="lFlt" style="width:auto"><option value="">Iedereen</option><option value="ext">Alleen externe personen</option></select><span class="sp"></span><span class="id" id="lCnt"></span></div>
+ <div class="scroll" style="max-height:60vh;overflow:auto"><table><thead><tr><th>Wanneer</th><th>Wie</th><th>Hoe</th><th>Apparaat</th></tr></thead><tbody id="lBody"></tbody></table></div>
+ <div class="acts"><span class="sp"></span><button id="lCan">Sluiten</button></div>
+</div></div>
 <datalist id="dlCx"></datalist>
 
 <div id="rap"></div>
@@ -406,14 +414,19 @@ function applyDocs(docs){cxMeta={};logos={};const meta=docs.find(d=>d.id==='_met
  docs.filter(d=>d.id.startsWith('_cx_')).forEach(d=>{const x=d.data();if(x.corp&&x.cx)cxMeta[x.corp+'|'+x.cx]=x});
  docs.filter(d=>d.id.startsWith('_logo_')).forEach(d=>{const x=d.data();if(x.corp&&x.data)logos[x.corp]=x.data});
  all=docs.filter(d=>!d.id.startsWith('_')).map(d=>prep({...d.data(),id:d.id}));fillCorps();render();if(map)paintAll();buildSel()}
-function applyRole(){const ro=!ME.kantoor;document.body.classList.toggle('ro',ro);document.body.classList.toggle('ext',!ME.kantoor);$('bAcc').hidden=!ME.kantoor;$('bNewC').hidden=!ME.kantoor;const u=auth.currentUser;$('bOut').textContent='Uitloggen';$('bOut').title='Ingelogd als '+(u&&u.email||'')}
+function applyRole(){const ro=!ME.kantoor;document.body.classList.toggle('ro',ro);document.body.classList.toggle('ext',!ME.kantoor);$('bAcc').hidden=!ME.kantoor;$('bLog').hidden=!ME.kantoor;$('bNewC').hidden=!ME.kantoor;const u=auth.currentUser;$('bOut').textContent='Uitloggen';$('bOut').title='Ingelogd als '+(u&&u.email||'')}
 const dbErr=e=>{const u=auth.currentUser;$('emp').textContent=e.code==='permission-denied'?'Je hebt (nog) geen toegang tot het labelregister met '+(u&&u.email||'dit account')+'. Vraag Erkend-Energielabel.nl om toegang, of log in met het e-mailadres en wachtwoord dat je hebt gekregen.':'Laden mislukt: '+e.message};
 let unsubs=[];
+function logVisit(u){try{const k='lr-log-'+u.uid;const last=+sessionStorage.getItem(k)||0;if(Date.now()-last<30*60*1000)return;sessionStorage.setItem(k,Date.now());
+ const ua=navigator.userAgent,dev=/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'iPad':/iPhone/.test(ua)?'iPhone':/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows':/Mac/.test(ua)?'Mac':'Overig';
+ const br=/Edg\//.test(ua)?'Edge':/CriOS|Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':/Firefox|FxiOS/.test(ua)?'Firefox':'';
+ const prov=(u.providerData||[]).map(x=>x&&x.providerId).join(',');
+ fs.collection('labellog').add({mail:u.email||'',tijd:firebase.firestore.FieldValue.serverTimestamp(),lokaal:new Date().toISOString(),hoe:prov.includes('microsoft')?'Microsoft':prov.includes('password')?'e-mail + wachtwoord':prov||'?',apparaat:dev+(br?' · '+br:''),extern:!ME.kantoor}).catch(()=>{})}catch(e){}}
 auth.onAuthStateChanged(async u=>{$('login').hidden=!!u;unsubs.forEach(f=>f());unsubs=[];if(unsub){unsub();unsub=null}
  if(!u){all=[];return}
  $('emp').textContent='Laden…';ME={kantoor:isKantoor(u),rol:'bewerken',corps:null};
  if(!ME.kantoor){try{const t=await fs.collection('labeltoegang').doc(String(u.email||'').toLowerCase()).get();if(!t.exists)throw {code:'permission-denied'};const d=t.data();ME.rol=d.rol||'lezen';ME.corps=(d.corps||[]).filter(Boolean)}catch(e){applyRole();dbErr({code:'permission-denied',message:''});all=[];corps=[];fillCorps();render();return}}
- applyRole();
+ applyRole();logVisit(u);
  if(ME.kantoor){unsub=COL.onSnapshot(s=>applyDocs(s.docs),dbErr);return}
  if(!ME.corps.length){dbErr({code:'permission-denied'});return}
  const parts={};ME.corps.forEach(c=>{unsubs.push(COL.where('corp','==',c).onSnapshot(s=>{parts[c]=s.docs;applyDocs([].concat(...Object.values(parts)))},dbErr))})});
@@ -746,6 +759,15 @@ $('aGo').onclick=async()=>{const mail=$('a_mail').value.trim().toLowerCase(),pw=
   $('aMsg').textContent=($('aMsg').textContent.startsWith('Dit')?$('aMsg').textContent:'')+mail+' heeft nu toegang. Stuur de link https://erkend-energielabel.github.io/labelregister/'+(pw?' met het wachtwoord':'')+'.';$('a_mail').value='';$('a_pw').value=''}
  catch(err){$('aMsg').textContent='Mislukt: '+(err.code==='permission-denied'?'geen rechten (Firestore-regel labeltoegang ontbreekt).':err.message)}
  $('aGo').disabled=false};
+
+// ---------- logboek ----------
+let logRows=[];
+$('bLog').onclick=async()=>{$('ovL').classList.add('on');$('lBody').innerHTML='<tr><td colspan="4" class="mut">Laden…</td></tr>';
+ try{const s=await fs.collection('labellog').orderBy('tijd','desc').limit(300).get();logRows=s.docs.map(d=>d.data());drawLog()}catch(e){$('lBody').innerHTML='<tr><td colspan="4" class="mut">Logboek laden mislukt ('+esc(e.code||e.message)+').</td></tr>'}};
+function drawLog(){const f=$('lFlt').value;const rows=logRows.filter(r=>!f||r.extern);$('lCnt').textContent=rows.length+' keer';
+ const fmt=r=>{const d=r.tijd&&r.tijd.toDate?r.tijd.toDate():new Date(r.lokaal);return d.toLocaleString('nl-NL',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})};
+ $('lBody').innerHTML=rows.map(r=>`<tr><td style="white-space:nowrap">${esc(fmt(r))}</td><td><b>${esc(String(r.mail||'').replace(/_([^_#]+)#ext#@.*$/,'@$1'))}</b>${r.extern?' <span class="id">(extern)</span>':''}</td><td>${esc(r.hoe||'')}</td><td>${esc(r.apparaat||'')}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">Nog niets gelogd.</td></tr>'}
+$('lFlt').onchange=drawLog;$('lCan').onclick=()=>$('ovL').classList.remove('on');
 
 // ---------- back-up ----------
 $('bkDl').onclick=async e=>{e.preventDefault();if(!ME.kantoor)return;try{const s=await COL.get();const docs={};s.docs.forEach(d=>docs[d.id]=d.data());
