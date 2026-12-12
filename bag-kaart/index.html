@@ -37,6 +37,7 @@ aside{border-left:1px solid var(--line);display:flex;flex-direction:column;min-h
 #list{overflow:auto;flex:1;padding:0 14px 14px}
 #list table{width:100%;border-collapse:collapse;font-size:13px}
 #list td{padding:5px 4px;border-bottom:1px solid var(--line)}
+.chip{display:inline-block;min-width:34px;text-align:center;padding:1px 6px;border-radius:4px;font-weight:700;font-size:12px;color:#111}
 #list td.id{color:var(--mut);font-variant-numeric:tabular-nums}
 label.ck{display:flex;gap:6px;align-items:center;font-size:14px}
 #st{font-size:13px;color:var(--mut);margin-top:6px;min-height:18px}
@@ -63,6 +64,8 @@ label.ck{display:flex;gap:6px;align-items:center;font-size:14px}
   <div class="box">
    <div style="display:flex;gap:16px;align-items:flex-end"><div><div class="big" id="nP">0</div><div class="mut">panden</div></div><div><div class="big" id="nV">0</div><div class="mut">woningen</div></div></div>
    <div class="row"><input id="cx" placeholder="Complexnummer (optioneel)"><input id="corp" placeholder="Corporatie (optioneel)"></div>
+   <div class="row"><button id="bLab" disabled>Labels ophalen (EP-Online)</button></div>
+   <div id="labsum" class="mut" style="margin-top:6px"></div>
    <div class="row"><button class="pri" id="bCopy" disabled>Kopieer voor Labelregister</button><button id="bCsv" disabled>CSV</button></div>
    <div id="st"></div>
   </div>
@@ -123,7 +126,9 @@ function inPoly(pt,geom){const polys=geom.type==='Polygon'?[geom.coordinates]:ge
  for(const poly of polys){let ins=false;const ring=poly[0];for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];if(((yi>pt[1])!==(yj>pt[1]))&&(pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi))ins=!ins}if(ins)return true}return false}
 
 let schT=null;function schedule(){clearTimeout(schT);schT=setTimeout(fetchVbos,350)}
-let rows=[];
+let rows=[];const LAPI='https://ep-label.long-rain-6721.workers.dev/';const labCache=new Map();const LC={'A+++++':'#00843d','A++++':'#00843d','A+++':'#00843d','A++':'#00843d','A+':'#00843d','A':'#009036','B':'#55ab26','C':'#c8d100','D':'#ffed00','E':'#fbba00','F':'#eb6909','G':'#e2001a'};
+const chip=l=>l===undefined?'':l===null?'<span class="chip" style="background:#e3e7e4;color:#5b6a62">geen</span>':l.fout?'<span class="chip" style="background:#fde2e0">?</span>':`<span class="chip" style="background:${LC[l.klasse]||'#ccc'};${/^(A|B|F|G)/.test(l.klasse)?'color:#fff':''}">${esc(l.klasse)}</span>`;
+const zoek=r=>`${r.pc} ${r.nr}${r.letter||''}${r.toev?'-'+r.toev:''}`.trim();
 async function fetchVbos(){
  const need=[...sel].filter(id=>!vboCache.has(id));
  if(need.length){st('Woningen ophalen uit BAG…');
@@ -145,13 +150,18 @@ function build(){
   rows.push({pand:id,vbo:v.identificatie,straat:v.openbare_ruimte_naam||'',nr:v.huisnummer??'',letter:v.huisletter||'',toev:v.toevoeging||'',pc:v.postcode||'',pl:v.woonplaats_naam||'',doel:v.gebruiksdoel||'',opp:v.oppervlakte??''})}}
  rows.sort((a,b)=>(a.pc+a.straat).localeCompare(b.pc+b.straat)||(+a.nr-+b.nr)||(a.letter+a.toev).localeCompare(b.letter+b.toev));
  $('nP').textContent=sel.size;$('nV').textContent=rows.length;
- $('bCopy').disabled=$('bCsv').disabled=!rows.length;
- $('list').innerHTML=rows.length?`<table><tbody>${rows.slice(0,1000).map(r=>`<tr><td>${esc(r.straat)} ${esc(r.nr)}${esc(r.letter)}${r.toev?' '+esc(r.toev):''}<br><span class="mut">${esc(r.pc)} ${esc(r.pl)} · ${esc(r.opp)} m²</span></td><td class="id">${esc(r.vbo)}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Nog geen woningen geselecteerd.</p>'}
+ $('bCopy').disabled=$('bCsv').disabled=$('bLab').disabled=!rows.length;labSum();
+ $('list').innerHTML=rows.length?`<table><tbody>${rows.slice(0,1000).map(r=>`<tr><td>${esc(r.straat)} ${esc(r.nr)}${esc(r.letter)}${r.toev?' '+esc(r.toev):''}<br><span class="mut">${esc(r.pc)} ${esc(r.pl)} · ${esc(r.opp)} m²</span></td><td class="id">${chip(labCache.get(r.vbo))}<br>${esc(r.vbo)}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Nog geen woningen geselecteerd.</p>'}
 $('woon').onchange=build;
 
-function table(sep){const h=['Pand-ID','VBO-ID','Straat','Huisnummer','Huisletter','Toevoeging','Postcode','Plaats','Complex','Corporatie'];
+function labSum(){const ls=rows.map(r=>labCache.get(r.vbo));const done=ls.filter(l=>l!==undefined).length;if(!done){$('labsum').textContent='';return}const c={};let geen=0,verl=0;const t=new Date();ls.forEach(l=>{if(l===null)geen++;else if(l&&l.klasse){c[l.klasse]=(c[l.klasse]||0)+1;const m=/(\d{2})-(\d{2})-(\d{4})/.exec(l.geldigTot||'');if(m&&new Date(+m[3],m[2]-1,+m[1])<t)verl++}});$('labsum').innerHTML=`Labels: ${done} van ${rows.length} opgezocht · <b>${geen}</b> zonder label · <b>${verl}</b> verlopen<br>`+Object.keys(LC).filter(k=>c[k]).map(k=>`${chip({klasse:k})} ${c[k]}`).join(' ')}
+let labBusy=false;
+$('bLab').onclick=async()=>{if(labBusy){labBusy=false;return}labBusy=true;$('bLab').textContent='Stoppen';const todo=rows.filter(r=>!labCache.has(r.vbo)||labCache.get(r.vbo)?.fout);let i=0,n=0;
+ const w=async()=>{while(labBusy&&i<todo.length){const r=todo[i++];try{const c=new AbortController();const to=setTimeout(()=>c.abort(),20000);const res=await fetch(LAPI+'?q='+encodeURIComponent(zoek(r))+'&vbo='+encodeURIComponent(r.vbo),{signal:c.signal});clearTimeout(to);const j=await res.json();if(!res.ok)throw new Error(j.fout||res.status);labCache.set(r.vbo,j.label||null)}catch(e){labCache.set(r.vbo,{fout:String(e.message||e)})}n++;st(`Labels ophalen: ${n} van ${todo.length}…`);if(n%8===0)build()}};
+ await Promise.all(Array.from({length:8},w));labBusy=false;$('bLab').textContent='Labels ophalen (EP-Online)';st(n?'Labels opgehaald. Kopieer nu voor het Labelregister.':'Alle labels zijn al opgehaald.');build()};
+function table(sep){const h=['Pand-ID','VBO-ID','Straat','Huisnummer','Huisletter','Toevoeging','Postcode','Plaats','Complex','Corporatie','Label','Registratiedatum','Geldig tot'];
  const cx=$('cx').value.trim(),corp=$('corp').value.trim();
- return [h.join(sep)].concat(rows.map(r=>[r.pand,r.vbo,r.straat,r.nr,r.letter,r.toev,r.pc,r.pl,cx,corp].join(sep))).join('\r\n')}
+ return [h.join(sep)].concat(rows.map(r=>{const l=labCache.get(r.vbo);const ok=l&&!l.fout;return [r.pand,r.vbo,r.straat,r.nr,r.letter,r.toev,r.pc,r.pl,cx,corp,ok?l.klasse:'',ok?l.registratiedatum||'':'',ok?l.geldigTot||'':''].join(sep)})).join('\r\n')}
 $('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(table('\t'));st('Gekopieerd: '+rows.length+' woningen. Plak ze in het Labelregister bij Importeren.')}catch(e){st('Kopiëren lukte niet; gebruik CSV.')}};
 $('bCsv').onclick=()=>{const blob=new Blob(['﻿'+table(';')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='bag_selectie_'+($('cx').value.trim()||'complex')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
 
