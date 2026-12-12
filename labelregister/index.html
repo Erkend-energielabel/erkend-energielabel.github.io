@@ -267,7 +267,9 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
  <h3 id="eT">Woning</h3>
  <p id="eInfo"></p>
  <div class="fg">
-  <div><label for="e_cx">Complex</label><input id="e_cx" list="dlCx"></div>
+  <div><label for="e_cx">Complexnummer</label><input id="e_cx" list="dlCx"></div>
+  <div><label for="e_cxn">Complexnaam</label><input id="e_cxn" placeholder="geldt voor het hele complex"></div>
+  <div class="w"><label class="mut" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="e_pall" checked style="width:auto;min-height:auto"> Complex ook aanpassen voor alle woningen in hetzelfde pand (<span id="e_pn">0</span>)</label></div>
   <div><label for="e_lab">Label</label><select id="e_lab"></select></div>
   <div><label for="e_straat">Straat</label><input id="e_straat"></div>
   <div><label for="e_nr">Huisnummer + toevoeging</label><input id="e_nr"></div>
@@ -562,12 +564,15 @@ let editId=null;
 const EF=['cx','straat','nr','pc','pl','pand','vbo','lab','reg','gt','opm'];
 function openE(o){editId=o.id;$('eT').textContent=o._a||'Woning';$('eInfo').textContent=(o.adviseur?'Afgemeld door '+o.adviseur+(o.reg?' op '+nl(o.reg):'')+' · ':'')+(o.labelCheck?'Label laatst opgezocht: '+nl(o.labelCheck):'Label nog niet opgezocht in EP-Online')+' · '+ST[o._s].t;
  const v={cx:o.cx,straat:o.straat,nr:[o.nr,o.letter,o.toev].filter(Boolean).join(' '),pc:o.pc,pl:o.pl,pand:o.pand,vbo:o.vbo,lab:o.label||'',reg:o.reg,gt:o.geldigTot,opm:o.opm};
- EF.forEach(f=>$('e_'+f).value=v[f]||'');$('ovE').classList.add('on')}
+ EF.forEach(f=>$('e_'+f).value=v[f]||'');$('e_cxn').value=cxInfo(o.cx).naam||'';const pn=o.pand?base().filter(x=>x.pand===o.pand).length:0;$('e_pn').textContent=pn;$('e_pall').closest('div').hidden=pn<2;$('e_pall').checked=true;$('ovE').classList.add('on')}
 $('tb').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const o=all.find(x=>x.id===tr.dataset.id);if(o)openE(o)};
 $('eCan').onclick=()=>$('ovE').classList.remove('on');
 $('eSav').onclick=async()=>{const m=$('e_nr').value.trim().match(/^(\d+)\s*(.*)$/);
  const d={cx:$('e_cx').value.trim(),straat:$('e_straat').value.trim(),nr:m?m[1]:$('e_nr').value.trim(),letter:'',toev:m?m[2].trim():'',pc:normPc($('e_pc').value),pl:$('e_pl').value.trim(),pand:normId($('e_pand').value),vbo:normId($('e_vbo').value),label:$('e_lab').value,reg:$('e_reg').value,geldigTot:$('e_gt').value,opm:$('e_opm').value.trim(),upd:today};
- try{await COL.doc(editId).set(d,{merge:true});$('ovE').classList.remove('on')}catch(e){alert('Opslaan mislukt: '+e.message)}};
+ try{const o=all.find(x=>x.id===editId)||{};await COL.doc(editId).set(d,{merge:true});
+  if(d.cx){const n=$('e_cxn').value.trim();if(n!==(cxInfo(d.cx).naam||''))await saveCx(d.cx,n,cxInfo(d.cx).project||'');}
+  let extra=0;if(o.pand&&$('e_pall').checked&&(d.cx||'')!==(o.cx||'')){const ws=base().filter(x=>x.pand===o.pand&&x.id!==editId&&(x.cx||'')!==(d.cx||''));extra=ws.length;if(ws.length)await saveMany(ws.map(x=>[x.id,{cx:d.cx,upd:today}]))}
+  $('ovE').classList.remove('on');msg('Opgeslagen'+(extra?' · complex ook aangepast voor '+extra+' andere woningen in pand '+o.pand:'')+'.')}catch(e){alert('Opslaan mislukt: '+e.message)}};
 let delArm=false;
 $('eDel').onclick=async()=>{if(!delArm){delArm=true;$('eDel').textContent='Zeker? Klik nogmaals';setTimeout(()=>{delArm=false;$('eDel').textContent='Verwijderen'},4000);return}
  delArm=false;$('eDel').textContent='Verwijderen';try{await COL.doc(editId).delete();$('ovE').classList.remove('on')}catch(e){alert('Verwijderen mislukt: '+e.message)}};
