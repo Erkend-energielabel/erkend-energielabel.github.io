@@ -106,11 +106,19 @@ textarea{min-height:150px;font-family:ui-monospace,monospace;font-size:13px}
 .danger{background:transparent;color:var(--red);border:1px solid var(--red)}
 a.lnk{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;color:var(--g);font-weight:700;text-decoration:none}
 /* login */
-#login{position:fixed;inset:0;background:linear-gradient(120deg,#0B3D2E,#3CB54A);display:flex;align-items:center;justify-content:center;z-index:3000;padding:16px}
-#login .dlg{max-width:420px;text-align:center}
-#login img{max-width:280px;width:100%;margin:6px auto 10px;display:block}
-#login .or{margin:14px 0 8px;color:var(--mut);font-size:13px}
-#lgErr{color:var(--red);font-size:14px;min-height:20px;margin-top:8px}
+#login{position:fixed;inset:0;background:linear-gradient(120deg,#0B3D2E,#3CB54A);display:flex;align-items:center;justify-content:center;z-index:3000;padding:20px;overflow:auto}
+.lg-card{background:#fff;color:#13201a;border-radius:14px;padding:24px;width:min(380px,100%);box-shadow:0 1px 3px rgba(0,0,0,.13)}
+.lg-card img{display:block;max-width:230px;width:100%;margin:0 auto 12px}
+.lg-sub{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#717171;font-weight:600}
+.lg-card h2{margin:6px 0;font-size:22px;color:#0B3D2E}
+.lg-intro{margin:0 0 16px;font-size:15px;color:#6B7280}
+.lg-card label{display:block;font-size:12.5px;font-weight:600;margin-bottom:4px}
+.lg-card input{font-size:18px;padding:12px;border-radius:6px;background:#f7faf6}
+.lg-btn{width:100%;margin-top:14px;min-height:48px;font-size:16px;font-weight:700;border-radius:10px}
+.lg-ms{background:#fff;color:#13201a;border:1px solid #13201a;margin-bottom:6px}
+.lg-go{background:#0B3D2E;color:#fff}
+.lg-err{color:#B42318;font-size:13px;margin:8px 0 0}
+.lg-note{color:#717171;font-size:12px;margin:12px 0 0;text-align:center}.lg-note a{color:#0B3D2E;font-weight:600;text-decoration:none}
 footer{border-top:3px solid var(--lg);background:#fff;font-size:13px;color:var(--mut);padding:14px 0;margin-top:30px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
 </style>
@@ -118,17 +126,22 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
 </head>
 <body>
 
-<div id="login"><div class="dlg">
- <img src="logo.jpg" alt="Erkend-Energielabel.nl">
- <h3>Labelregister</h3>
- <p>Energielabels per corporatie: welke woningen een label hebben en wanneer het verloopt.</p>
- <button class="pri" id="lgMs" style="width:100%">Inloggen met Microsoft</button>
- <div class="or">of met e-mail en wachtwoord</div>
- <input id="lgMail" type="email" placeholder="E-mail" autocomplete="username">
- <input id="lgPw" type="password" placeholder="Wachtwoord" autocomplete="current-password" style="margin-top:8px">
- <button id="lgGo" style="width:100%;margin-top:8px">Inloggen</button>
- <div id="lgErr"></div>
-</div></div>
+<div id="login">
+ <form class="lg-card" id="lgForm" autocomplete="off">
+  <img src="logo.jpg" alt="Erkend-Energielabel.nl">
+  <div class="lg-sub">Erkend-Energielabel.nl</div>
+  <h2>Labelregister</h2>
+  <p class="lg-intro">Log in om het labelregister te openen.</p>
+  <button class="lg-btn lg-ms" type="button" id="lgMs">Inloggen met Microsoft</button>
+  <label for="lgMail">E-mailadres</label>
+  <input id="lgMail" type="email" autocomplete="username" inputmode="email" placeholder="naam@bedrijf.nl" enterkeyhint="next">
+  <label for="lgPw" style="margin-top:10px">Wachtwoord</label>
+  <input id="lgPw" type="password" autocomplete="current-password" placeholder="Voer je wachtwoord in" enterkeyhint="go">
+  <p class="lg-err" id="lgErr" hidden></p>
+  <button class="lg-btn lg-go" type="submit" id="lgGo">Inloggen</button>
+  <p class="lg-note"><a href="#" id="lgForgot">Wachtwoord vergeten?</a> · Zelfde inlog als Plannen met Jaap.</p>
+ </form>
+</div>
 
 <header id="hdr">
  <div class="wrap">
@@ -277,13 +290,22 @@ const auth=firebase.auth();const fs=firebase.firestore();
 const COL=fs.collection('labelregister');
 let all=[],corps=[],unsub=null;
 const MS=window.APP_MS||{};
+const lgErr=t=>{$('lgErr').textContent=t;$('lgErr').hidden=!t};
 const prov=new firebase.auth.OAuthProvider('microsoft.com');
-if(MS.tenant)prov.setCustomParameters({tenant:MS.tenant,prompt:'login',domain_hint:MS.domein||'organizations'});
-const lgErr=t=>$('lgErr').textContent=t;
-auth.getRedirectResult().catch(e=>lgErr('Microsoft-inloggen mislukt ('+(e.code||'onbekend')+'). Kies bij Microsoft je werk- of schoolaccount, niet je persoonlijke account.'));
-$('lgMs').onclick=()=>{lgErr('');auth.signInWithPopup(prov).catch(e=>{if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-environment')return auth.signInWithRedirect(prov);if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')lgErr('Microsoft-inloggen mislukt ('+(e.code||'onbekend')+').')})};
-$('lgGo').onclick=()=>{lgErr('');auth.signInWithEmailAndPassword($('lgMail').value.trim(),$('lgPw').value).catch(e=>lgErr(e.code==='auth/network-request-failed'?'Geen verbinding.':'Onjuist e-mailadres of wachtwoord.'))};
-$('lgPw').addEventListener('keydown',e=>{if(e.key==='Enter')$('lgGo').click()});
+if(MS.tenant)prov.setCustomParameters({tenant:MS.tenant,prompt:'select_account'});prov.addScope('email');prov.addScope('profile');
+const msFout=e=>'Microsoft-inloggen mislukt ('+((e&&e.code)||'onbekend')+'). Probeer opnieuw of log in met e-mail en wachtwoord.';
+auth.getRedirectResult().catch(e=>lgErr(msFout(e)));
+$('lgMs').onclick=()=>{lgErr('');const b=$('lgMs');b.disabled=true;const t0=Date.now();
+ auth.signInWithPopup(prov).catch(e=>{const c=e&&e.code;if(c==='auth/cancelled-popup-request')return;
+  if(c==='auth/popup-closed-by-user'){if(Date.now()-t0>4000)lgErr('Microsoft-inloggen is niet afgerond. Log in met je e-mailadres en wachtwoord.');return}
+  if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-environment')return auth.signInWithRedirect(prov);
+  lgErr(msFout(e))}).then(()=>b.disabled=false,()=>b.disabled=false)};
+$('lgForm').addEventListener('submit',ev=>{ev.preventDefault();const mail=$('lgMail').value.trim(),pw=$('lgPw').value;
+ if(!/^[^@\s]+@[^@\s]+[.][^@\s]{2,}$/.test(mail)){lgErr('Vul een geldig e-mailadres in.');return}
+ if(pw.length<6){lgErr('Het wachtwoord is minimaal 6 tekens.');return}lgErr('');
+ auth.signInWithEmailAndPassword(mail,pw).catch(e=>{const c=e&&e.code;lgErr(c==='auth/network-request-failed'?'Geen verbinding. Inloggen kan alleen online.':c==='auth/too-many-requests'?'Te vaak geprobeerd. Wacht even en probeer opnieuw.':'Onjuist e-mailadres of wachtwoord.')})});
+$('lgForgot').onclick=ev=>{ev.preventDefault();const mail=$('lgMail').value.trim();if(!mail){lgErr('Vul eerst je e-mailadres in.');return}
+ auth.sendPasswordResetEmail(mail).then(()=>lgErr('Er is een mail gestuurd om je wachtwoord opnieuw in te stellen.'),e=>lgErr('Versturen mislukt ('+((e&&e.code)||'onbekend')+').'))};
 $('bOut').onclick=()=>auth.signOut();
 auth.onAuthStateChanged(u=>{$('login').hidden=!!u;if(unsub){unsub();unsub=null}
  if(!u){all=[];return}
