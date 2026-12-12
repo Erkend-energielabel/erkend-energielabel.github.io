@@ -278,7 +278,7 @@ const COL=fs.collection('labelregister');
 let all=[],corps=[],unsub=null;
 const MS=window.APP_MS||{};
 const prov=new firebase.auth.OAuthProvider('microsoft.com');
-if(MS.tenant)prov.setCustomParameters({tenant:MS.tenant,prompt:'select_account',domain_hint:MS.domein||'organizations'});
+if(MS.tenant)prov.setCustomParameters({tenant:MS.tenant,prompt:'login',domain_hint:MS.domein||'organizations'});
 const lgErr=t=>$('lgErr').textContent=t;
 auth.getRedirectResult().catch(e=>lgErr('Microsoft-inloggen mislukt ('+(e.code||'onbekend')+'). Kies bij Microsoft je werk- of schoolaccount, niet je persoonlijke account.'));
 $('lgMs').onclick=()=>{lgErr('');auth.signInWithPopup(prov).catch(e=>{if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-environment')return auth.signInWithRedirect(prov);if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')lgErr('Microsoft-inloggen mislukt ('+(e.code||'onbekend')+').')})};
