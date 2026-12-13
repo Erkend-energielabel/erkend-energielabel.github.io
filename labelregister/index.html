@@ -412,7 +412,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
 <div class="ov" id="ovL"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="lT" style="max-width:720px">
  <h3 id="lT">Logboek</h3>
  <p>Wie wanneer heeft ingelogd of de app heeft geopend, de laatste 300 keer.</p>
- <div class="bar"><select id="lFlt" style="width:auto"><option value="">Iedereen</option><option value="ext">Alleen externe personen</option></select><span class="sp"></span><span class="id" id="lCnt"></span></div>
+ <div class="bar"><select id="lFlt" style="width:auto"><option value="">Iedereen</option><option value="ext">Alleen externe personen</option></select><span class="sp"></span><span class="id" id="lCnt"></span><button id="lWis" class="danger" style="min-height:34px;font-size:13px" title="Alle logregels verwijderen">Logboek wissen</button></div>
  <div class="scroll" style="max-height:60vh;overflow:auto"><table><thead><tr><th>Wanneer</th><th>Wie</th><th>Hoe</th><th>Apparaat</th></tr></thead><tbody id="lBody"></tbody></table></div>
  <div class="acts"><span class="sp"></span><button id="lCan">Sluiten</button></div>
 </div></div>
@@ -1017,6 +1017,8 @@ $('aGo').onclick=async()=>{const mail=$('a_mail').value.trim().toLowerCase(),pw=
 
 // ---------- logboek ----------
 let logRows=[];
+$('lWis').onclick=async()=>{if(!ME.kantoor)return;if(!confirm('Het hele logboek wissen? Dit kan niet ongedaan worden gemaakt.'))return;
+ $('lCnt').textContent='Wissen…';try{for(let k=0;k<50;k++){const s=await fs.collection('labellog').limit(400).get();if(s.empty)break;const bt=fs.batch();s.docs.forEach(d=>bt.delete(d.ref));await bt.commit()}logRows=[];drawLog()}catch(e){$('lCnt').textContent='';alert('Wissen mislukt: '+(e.code==='permission-denied'?'de Firestore-regel voor het logboek staat nog niet toe om te wissen.':e.message))}};
 $('bLog').onclick=async()=>{try{localStorage.setItem('lr-logseen',new Date().toISOString())}catch(e){}$('logBadge').hidden=true;$('ovL').classList.add('on');$('lBody').innerHTML='<tr><td colspan="4" class="mut">Laden…</td></tr>';
  try{const s=await fs.collection('labellog').orderBy('tijd','desc').limit(300).get();logRows=s.docs.map(d=>d.data());drawLog()}catch(e){$('lBody').innerHTML='<tr><td colspan="4" class="mut">Logboek laden mislukt ('+esc(e.code||e.message)+').</td></tr>'}};
 function drawLog(){const f=$('lFlt').value;const rows=logRows.filter(r=>!f||r.extern);$('lCnt').textContent=rows.length+' keer';
