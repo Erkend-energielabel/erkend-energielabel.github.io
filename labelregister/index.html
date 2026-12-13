@@ -305,6 +305,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
     <div style="display:flex;gap:18px"><div><div class="mbig" id="mNP">0</div><div class="mut">panden</div></div><div><div class="mbig" id="mNV">0</div><div class="mut">woningen</div></div><div><div class="mbig" id="mNN">0</div><div class="mut">nieuw</div></div></div>
     <div class="mrow"><input id="mCx" list="dlCx" placeholder="Complexnummer, bijv. 422"></div>
     <div class="mrow"><input id="mCxN" list="dlCxN" autocomplete="off" placeholder="Complexnaam, bijv. Vorrinklaan e.o."><input id="mPrj" placeholder="Projectnummer, bijv. EE26-158"></div>
+    <div id="mNear" hidden class="mut" style="margin:6px 0;padding:10px;border:1px solid #bfe5c4;background:#f1faf3;border-radius:10px;color:#13201a"></div>
     <div class="mrow"><button class="pri" id="mAdd" disabled>Toevoegen + labels ophalen</button></div>
     <div class="mrow"><button class="danger" id="mDel" hidden>Geselecteerde uit register verwijderen</button></div>
     <div class="mrow"><button id="mAssign" disabled title="Alleen complexgegevens aanpassen voor woningen die al in het register staan">Alleen complex toewijzen</button></div>
@@ -1096,7 +1097,19 @@ function pandPop(id,ll){const ws=base().filter(o=>o.pand===id).sort((a,b)=>(a.st
  let t;if(!ws.length)t='<div class="mut">Dit pand staat niet in het register van '+esc(curCorp)+'.</div>';
  else{const cx=[...new Set(ws.map(o=>o.cx).filter(Boolean))].map(cxLabel);t='<b>'+esc(cx.join(', ')||'Zonder complex')+'</b><div class="mut">'+ws.length+' woning'+(ws.length>1?'en':'')+'</div><div style="max-height:220px;overflow:auto;margin-top:6px">'+ws.map(o=>{const l=o.label||'';return '<div style="display:flex;gap:8px;align-items:center;padding:2px 0">'+'<span style="min-width:46px">'+(l?chip(l):'<span class="mut">geen</span>')+'</span>'+'<span>'+esc((o.straat||'')+' '+(o.nr||'')+(o.letter||'')+(o.toev?'-'+o.toev:''))+'</span>'+(o._g?'<span class="mut" style="margin-left:auto">t/m '+esc(nl(o._g))+'</span>':'')+'</div>'}).join('')+'</div>'}
  L.popup({maxWidth:340}).setLatLng(ll).setContent(t).openOn(map)}
-function tog(id,force){const on=force===undefined?!sel.has(id):force;if(on)sel.add(id);else sel.delete(id);const p=panden.get(id);if(p)p.lay.setStyle(styleOf(id));sch()}
+function tog(id,force){const on=force===undefined?!sel.has(id):force;if(on)sel.add(id);else sel.delete(id);const p=panden.get(id);if(p)p.lay.setStyle(styleOf(id));sch();nearHint()}
+function nearHint(){const box=$('mNear');if(!box)return;
+ const reg=new Set(base().map(o=>o.pand).filter(Boolean));const nw=[...sel].filter(id=>!reg.has(id));
+ if(!nw.length){box.hidden=true;return}
+ const cnt=new Map();
+ nw.forEach(id=>{const p=panden.get(id);if(!p||!p.lay)return;const b=p.lay.getBounds().pad(0.0002);
+  panden.forEach((q,qid)=>{if(qid===id||!q.lay||sel.has(qid)||!reg.has(qid))return;if(!b.intersects(q.lay.getBounds()))return;
+   base().filter(o=>o.pand===qid&&o.cx).forEach(o=>{if(!cnt.has(o.cx))cnt.set(o.cx,new Set());cnt.get(o.cx).add(id)})})});
+ if(!cnt.size){box.hidden=true;return}
+ const [cx,ids]=[...cnt.entries()].sort((a,b)=>b[1].size-a[1].size)[0];const m=cxInfo(cx);
+ box.hidden=false;box.innerHTML='<b>Grenst aan complex '+esc(cxLabel(cx))+'</b><br>'+ids.size+' van de '+nw.length+' geselecteerde nieuwe panden liggen direct naast dit complex.<div class="mrow" style="margin-top:6px"><button class="pri" id="mNearBtn" data-cx="'+esc(cx)+'">Toevoegen aan complex '+esc(cxLabel(cx))+'</button></div>';
+ box.dataset.naam=m.naam||'';box.dataset.prj=m.project||''}
+$('mNear').onclick=e=>{const b=e.target.closest('#mNearBtn');if(!b)return;const box=$('mNear');$('mCx').value=b.dataset.cx;$('mCxN').value=box.dataset.naam||'';$('mPrj').value=box.dataset.prj||'';$('mAdd').click()};
 let rectMode=false,rS=null,rL=null;
 function rectClick(ll){if(!rS){rS=ll;mst('Tik op de tegenoverliggende hoek…');rL=L.rectangle([rS,rS],{color:'#0B3D2E',dashArray:'4',weight:2,fill:false}).addTo(map);return}
  const b=L.latLngBounds(rS,ll);map.removeLayer(rL);rS=null;rectMode=false;$('mRect').classList.remove('on');panden.forEach((p,id)=>{if(b.contains(p.lay.getBounds().getCenter()))tog(id,true)});mst('')}
