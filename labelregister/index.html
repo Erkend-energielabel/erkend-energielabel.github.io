@@ -180,6 +180,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
  </form>
 </div>
 
+<div id="pvBar" hidden style="position:sticky;top:0;z-index:1500;background:#2f80ed;color:#fff;padding:8px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-weight:600"><span id="pvTxt"></span><span style="flex:1"></span><button id="pvStop" style="min-height:36px;background:#fff;color:#0b3d7a">Stoppen met meekijken</button></div>
 <header id="hdr">
  <div class="wrap">
   <div class="top">
@@ -358,7 +359,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
  
  <div class="w"><label>Welke corporaties mag deze persoon zien?</label><div id="a_corps" class="ckl"></div></div></div>
  <p class="mut" id="aMsg" style="margin-top:8px"></p>
- <div class="acts"><span class="sp"></span><button id="aCan">Sluiten</button><button class="pri" id="aGo">Toegang geven</button></div>
+ <div class="acts"><button id="aGast" title="Bekijk de app met de aangevinkte corporaties zoals een gast hem ziet">Bekijk als gast</button><span class="sp"></span><button id="aCan">Sluiten</button><button class="pri" id="aGo">Toegang geven</button></div>
 </div></div>
 <div class="ov" id="ovN"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="nT" style="max-width:480px">
  <h3 id="nT">Welk complex?</h3>
@@ -466,10 +467,11 @@ async function runFixes(docs){runFixes2(docs);if(!ME.kantoor||fixBusy)return;if(
   await COL.doc('_cx_woonzorg-complex-678').set({naam:'Churchillsingel Vlaardingen'},{merge:true});
   await COL.doc('_fix_20261213').set({gedaan:new Date().toISOString(),admiraalsplein:a.length,zuiderhof:z.length});
   if(items.length)msg('Hersteld: '+a.length+' woningen Admiraalsplein naar Complex 345 (Admiraalsflat) en '+z.length+' woningen Zuiderhof naar een eigen complex "Zuiderhof".')}catch(e){console.warn(e)}fixBusy=false}
-function applyDocs(docs){runFixes(docs);cxMeta={};logos={};const lu=docs.find(d=>d.id==='_labelupdate');lblUpd=lu?lu.data():null;const meta=docs.find(d=>d.id==='_meta');if(ME.kantoor)corps=(meta&&meta.data().corps)||[];else corps=ME.corps.slice();
+let lastDocs=[],PV=null;
+function applyDocs(docs){lastDocs=docs;if(!PV)runFixes(docs);cxMeta={};logos={};const lu=docs.find(d=>d.id==='_labelupdate');lblUpd=lu?lu.data():null;const meta=docs.find(d=>d.id==='_meta');if(ME.kantoor)corps=(meta&&meta.data().corps)||[];else corps=(ME.corps||[]).slice();
  docs.filter(d=>d.id.startsWith('_cx_')).forEach(d=>{const x=d.data();if(x.corp&&x.cx&&!x.verwijderd)cxMeta[x.corp+'|'+x.cx]=x});
  docs.filter(d=>d.id.startsWith('_logo_')).forEach(d=>{const x=d.data();if(x.corp&&x.data)logos[x.corp]=x.data});
- const raw=docs.filter(d=>!d.id.startsWith('_')).map(d=>({...d.data(),id:d.id}));trash=raw.filter(o=>o.verwijderd);all=raw.filter(o=>!o.verwijderd).map(prep);fillCorps();render();if(map)paintAll();buildSel()}
+ const raw=docs.filter(d=>!d.id.startsWith('_')).map(d=>({...d.data(),id:d.id}));trash=raw.filter(o=>o.verwijderd);all=raw.filter(o=>!o.verwijderd&&(!PV||PV.corps.includes(o.corp))).map(prep);if(PV){Object.keys(logos).forEach(k=>{if(!PV.corps.includes(k))delete logos[k]})}fillCorps();render();if(map)paintAll();buildSel()}
 function applyRole(){const ro=!ME.kantoor;if(ro&&!$('vKaart').hidden)show('overzicht');document.body.classList.toggle('ro',ro);document.body.classList.toggle('ext',!ME.kantoor);$('bAcc').hidden=!ME.kantoor;$('bLog').hidden=!ME.kantoor;$('bTrash').hidden=!ME.kantoor;if(ME.kantoor)logBadge();$('bNewC').hidden=!ME.kantoor;const u=auth.currentUser;$('bOut').textContent='Uitloggen';$('bOut').title='Ingelogd als '+(u&&u.email||'')}
 const dbErr=e=>{const u=auth.currentUser;$('emp').textContent=e.code==='permission-denied'?'Je hebt (nog) geen toegang tot het labelregister met '+(u&&u.email||'dit account')+'. Vraag Erkend-Energielabel.nl om toegang, of log in met het e-mailadres en wachtwoord dat je hebt gekregen.':'Laden mislukt: '+e.message};
 let unsubs=[];
@@ -595,7 +597,7 @@ function render(){
  if(!view.length)$('emp').textContent=!curCorp?'Maak eerst een corporatie aan (keuzelijst rechtsboven).':b.length?'Geen woningen met deze filters.':'Nog geen woningen bij '+curCorp+'. Klik op "+ Panden selecteren op kaart".';
  $('more').hidden=view.length<=shown;
  $('cnt').textContent=view.length+' van '+b.length+' woningen'+(advF?' · afgemeld door '+advF:'')+(yrF?(yrF==='old'?' · al verlopen':yrF[0]==='v'?' · verlopen in '+yrF.slice(1):' · verloopt in '+yrF):'');
- $('sub').textContent=(curCorp||'')+' · peildatum '+nl(today)+(lblUpd?' · labels automatisch bijgewerkt '+nl(lblUpd.datum):'')+(auth.currentUser?' · ingelogd als '+auth.currentUser.email+(ME.kantoor?'':' (alleen bekijken)'):'');
+ $('sub').textContent=(curCorp||'')+' · peildatum '+nl(today)+(lblUpd?' · labels automatisch bijgewerkt '+nl(lblUpd.datum):'')+(PV?' · gastweergave':auth.currentUser?' · ingelogd als '+auth.currentUser.email+(ME.kantoor?'':' (alleen bekijken)'):'');
 }
 ['q','fSt','fLb','fCx','srt'].forEach(id=>$(id).addEventListener('input',()=>{shown=100;if(id==='fSt')kpiF='';render()}));
 $('kpis').onclick=e=>{const b=e.target.closest('.kpi');if(!b)return;kpiF=kpiF===b.dataset.f?'':b.dataset.f;$('fSt').value='';shown=100;render()};
@@ -862,9 +864,9 @@ const EXT_TENANT='delaatbouwbegeleiding329.onmicrosoft.com';const extId=m=>m.rep
 const TG=fs.collection('labeltoegang');let tgUnsub=null,tgDocs={};
 const fillAC=(sel)=>{$('a_corps').innerHTML=corps.map(c=>`<label><input type="checkbox" value="${esc(c)}"${(sel||[]).includes(c)?' checked':''}> ${esc(c)}</label>`).join('')||'<span class="mut">Nog geen corporaties.</span>'};
 function openA(){$('aMsg').textContent='';$('a_mail').value='';$('a_pw').value='';fillAC(curCorp?[curCorp]:[]);$('aGo').textContent='Toegang geven';$('ovA').classList.add('on');if(tgUnsub)return;
- tgUnsub=TG.onSnapshot(s=>{tgDocs={};const ds=s.docs.filter(d=>!d.id.includes('#ext#'));s.docs.forEach(d=>tgDocs[d.id]=d.data());$('aList').innerHTML=ds.length?'<table><tbody>'+ds.map(d=>{const x=d.data();return `<tr><td><b>${esc(d.id)}</b><br><span class="id">alleen bekijken · ${esc((x.corps||[]).join(', ')||'geen corporaties')}</span></td><td style="text-align:right;white-space:nowrap"><button data-e="${esc(d.id)}" style="min-height:36px">Wijzigen</button> <button class="danger" data-m="${esc(d.id)}" style="min-height:36px">Intrekken</button></td></tr>`}).join('')+'</tbody></table>':'<p class="mut">Nog niemand extra.</p>'},e=>{$('aList').innerHTML='<p class="mut">Lijst laden mislukt ('+esc(e.code||e.message)+'). De Firestore-regel voor labeltoegang ontbreekt nog.</p>'})}
+ tgUnsub=TG.onSnapshot(s=>{tgDocs={};const ds=s.docs.filter(d=>!d.id.includes('#ext#'));s.docs.forEach(d=>tgDocs[d.id]=d.data());$('aList').innerHTML=ds.length?'<table><tbody>'+ds.map(d=>{const x=d.data();return `<tr><td><b>${esc(d.id)}</b><br><span class="id">alleen bekijken · ${esc((x.corps||[]).join(', ')||'geen corporaties')}</span></td><td style="text-align:right;white-space:nowrap"><button data-pv="${esc(d.id)}" style="min-height:36px">Bekijk als</button> <button data-e="${esc(d.id)}" style="min-height:36px">Wijzigen</button> <button class="danger" data-m="${esc(d.id)}" style="min-height:36px">Intrekken</button></td></tr>`}).join('')+'</tbody></table>':'<p class="mut">Nog niemand extra.</p>'},e=>{$('aList').innerHTML='<p class="mut">Lijst laden mislukt ('+esc(e.code||e.message)+'). De Firestore-regel voor labeltoegang ontbreekt nog.</p>'})}
 $('bAcc').onclick=openA;$('aCan').onclick=()=>$('ovA').classList.remove('on');
-$('aList').onclick=async e=>{const ed=e.target.closest('button[data-e]');if(ed){const x=tgDocs[ed.dataset.e]||{};$('a_mail').value=ed.dataset.e;$('a_pw').value='';fillAC(x.corps||[]);$('aGo').textContent='Wijziging opslaan';$('aMsg').textContent='Pas de corporaties aan en sla op.';return}const b=e.target.closest('button[data-m]');if(!b)return;if(!confirm('Toegang intrekken voor '+b.dataset.m+'?'))return;try{await TG.doc(b.dataset.m).delete();await TG.doc(extId(b.dataset.m)).delete()}catch(err){$('aMsg').textContent='Intrekken mislukt: '+err.message}};
+$('aList').onclick=async e=>{const pv=e.target.closest('button[data-pv]');if(pv){const x=tgDocs[pv.dataset.pv]||{};startPV(pv.dataset.pv,x.corps||[]);$('ovA').classList.remove('on');return}const ed=e.target.closest('button[data-e]');if(ed){const x=tgDocs[ed.dataset.e]||{};$('a_mail').value=ed.dataset.e;$('a_pw').value='';fillAC(x.corps||[]);$('aGo').textContent='Wijziging opslaan';$('aMsg').textContent='Pas de corporaties aan en sla op.';return}const b=e.target.closest('button[data-m]');if(!b)return;if(!confirm('Toegang intrekken voor '+b.dataset.m+'?'))return;try{await TG.doc(b.dataset.m).delete();await TG.doc(extId(b.dataset.m)).delete()}catch(err){$('aMsg').textContent='Intrekken mislukt: '+err.message}};
 $('aGo').onclick=async()=>{const mail=$('a_mail').value.trim().toLowerCase(),pw=$('a_pw').value;
  if(!/^[^@\s]+@[^@\s]+[.][^@\s]{2,}$/.test(mail)){$('aMsg').textContent='Vul een geldig e-mailadres in.';return}
  $('aGo').disabled=true;$('aMsg').textContent='Bezig…';
@@ -895,6 +897,13 @@ $('tBody').onclick=async e=>{const r=e.target.closest('[data-r]'),x=e.target.clo
 $('tAll').onclick=async()=>{const t=trash.filter(o=>o.corp===curCorp);if(!t.length||!confirm(t.length+' woningen terugzetten?'))return;try{await saveMany(t.map(o=>[o.id,undel]));for(const c of new Set(t.map(o=>o.cx).filter(Boolean)))await saveCx(c,cxInfo(c).naam||'',cxInfo(c).project||'',{verwijderd:firebase.firestore.FieldValue.delete()})}catch(err){alert('Mislukt: '+err.message)}setTimeout(drawTrash,500)};
 // ---------- logboek-badge ----------
 async function logBadge(){try{let seen='';try{seen=localStorage.getItem('lr-logseen')||''}catch(e){}const s=await fs.collection('labellog').orderBy('tijd','desc').limit(100).get();const n=s.docs.map(d=>d.data()).filter(r=>r.extern&&r.lokaal>seen).length;$('logBadge').textContent=n;$('logBadge').hidden=!n}catch(e){}}
+
+// ---------- meekijken als gast ----------
+function startPV(mail,cs){if(!ME.kantoor&&!PV)return;PV={mail,corps:cs.slice()};ME={kantoor:false,rol:'lezen',corps:cs.slice()};
+ $('pvTxt').textContent='Je bekijkt de app zoals '+mail.replace(/_([^_#]+)#ext#@.*$/,'@$1')+' hem ziet ('+(cs.join(', ')||'geen corporaties')+'). Je kunt niets wijzigen.';$('pvBar').hidden=false;
+ if(!cs.includes(curCorp))curCorp=cs[0]||'';applyRole();show('overzicht');applyDocs(lastDocs);window.scrollTo(0,0)}
+$('pvStop').onclick=()=>{PV=null;ME={kantoor:true,rol:'bewerken',corps:null};$('pvBar').hidden=true;applyRole();applyDocs(lastDocs)};
+$('aGast').onclick=()=>{const cs=[...$('a_corps').querySelectorAll('input:checked')].map(i=>i.value);if(!cs.length){$('aMsg').textContent='Vink eerst aan welke corporaties de gast mag zien.';return}startPV('een gast',cs);$('ovA').classList.remove('on')};
 
 // ---------- back-up ----------
 $('bkDl').onclick=async e=>{e.preventDefault();if(!ME.kantoor)return;try{const s=await COL.get();const docs={};s.docs.forEach(d=>docs[d.id]=d.data());
