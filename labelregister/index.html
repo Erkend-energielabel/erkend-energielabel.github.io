@@ -231,8 +231,9 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
   <div class="card" style="margin-bottom:16px"><h2>Per complex</h2><p class="mut" style="margin:0 0 10px">Labelverdeling en verloop per complex. Tik op een complex om alle woningen met hun labels te zien.</p><div class="scroll"><table class="stack" id="cxT"><thead><tr><th>Complex</th><th>Project</th><th>Woningen</th><th>Labelverdeling</th><th>Slecht (E–G)</th><th>Geen label</th><th>Verlopen</th><th>&lt; 1 jaar</th><th>Eerste vervaldatum</th></tr></thead><tbody id="cxB"></tbody></table></div></div>
   <details class="card fold" id="geenFold" style="margin-bottom:16px;border-top-color:#6f7b74"><summary><h2>Zonder label <span class="mut" id="geenN"></span></h2></summary><p class="mut" style="margin:0 0 10px">Alle adressen van deze corporatie waarvoor geen geregistreerd label is gevonden, per complex. Tik op een adres om het te openen.</p><div class="bar"><button id="geenLijst">Toon in de lijst</button><button id="geenExp">Exporteer deze adressen (CSV)</button></div><div id="geenL"></div></details>
   <details class="card fold" id="advFold" style="margin-bottom:16px"><summary><h2>Afgemeld door <span class="mut" id="advN"></span></h2></summary><p class="mut" style="margin:0 0 10px">Welke adviseur of welk bureau de labels van deze corporatie heeft geregistreerd. Tik op een naam om die woningen te zien.</p><div id="adv"></div></details>
-  <div class="card" style="margin-bottom:16px;border-top-color:#d23a26"><h2>Verlopen labels: <span id="vTot">0</span></h2><p class="mut" style="margin:0 0 10px">In welk jaar de labels zijn verlopen. Tik op een jaar om die woningen te zien.</p><div id="vJr"></div></div>
-  <div class="card">
+  <details class="card fold" id="vFold" style="margin-bottom:16px;border-top-color:#d23a26"><summary><h2>Verlopen labels: <span id="vTot">0</span></h2></summary><p class="mut" style="margin:0 0 10px">In welk jaar de labels zijn verlopen. Tik op een jaar om die woningen te zien.</p><div id="vJr"></div></details>
+  <details class="card fold" id="lstFold" open>
+   <summary><h2>Woningen <span class="mut" id="lstN"></span></h2></summary>
    <div class="bar">
     <input id="q" type="search" placeholder="Zoek op adres, postcode, pand-ID, VBO-ID of complex">
     <select id="fSt" aria-label="Status"><option value="">Alle statussen</option></select>
@@ -252,7 +253,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
    <div class="scroll"><table class="stack"><thead><tr><th>Status</th><th>Label</th><th>Adres</th><th>Complex</th><th>Geldig tot</th><th class="advcol">Afgemeld door</th><th>Pand-ID</th><th>VBO-ID</th></tr></thead><tbody id="tb"></tbody></table></div>
    <div id="emp" class="empty">Laden…</div>
    <button id="more" hidden style="display:block;margin:14px auto 0">Meer tonen</button>
-  </div>
+  </details>
  </div>
  <footer><div class="wrap"><b>Erkend-Energielabel.nl</b><span>Aelbert Cuyplaan 45, 3343 DA Hendrik-Ido-Ambacht</span><span>06 51 63 08 96</span><span>Info@Erkend-Energielabel.nl</span><span>Labels: EP-Online · panden: BAG / PDOK</span><span class="sp" style="flex:1"></span><a href="#" id="bkDl" style="color:var(--g);font-weight:700">Back-up downloaden</a><label for="bkIn" style="color:var(--g);font-weight:700;cursor:pointer">Back-up terugzetten</label><input type="file" id="bkIn" accept=".json" hidden></div></footer>
 </section>
@@ -607,7 +608,7 @@ function render(){
  $('emp').hidden=!!view.length;
  if(!view.length)$('emp').textContent=!curCorp?'Maak eerst een corporatie aan (keuzelijst rechtsboven).':b.length?'Geen woningen met deze filters.':'Nog geen woningen bij '+curCorp+'. Klik op "+ Panden selecteren op kaart".';
  $('more').hidden=view.length<=shown;
- $('cnt').textContent=view.length+' van '+b.length+' woningen'+(advF?' · afgemeld door '+advF:'')+(yrF?(yrF==='old'?' · al verlopen':yrF[0]==='v'?' · verlopen in '+yrF.slice(1):' · verloopt in '+yrF):'');
+ $('lstN').textContent='('+view.length+' van '+b.length+')';$('cnt').textContent=view.length+' van '+b.length+' woningen'+(advF?' · afgemeld door '+advF:'')+(yrF?(yrF==='old'?' · al verlopen':yrF[0]==='v'?' · verlopen in '+yrF.slice(1):' · verloopt in '+yrF):'');
  $('sub').textContent=(curCorp||'')+' · peildatum '+nl(today)+(lblUpd?' · labels automatisch bijgewerkt '+nl(lblUpd.datum):'')+(PV?' · gastweergave':auth.currentUser?' · ingelogd als '+auth.currentUser.email+(ME.kantoor?'':' (alleen bekijken)'):'');
 }
 ['q','fSt','fLb','fCx','srt'].forEach(id=>$(id).addEventListener('input',()=>{shown=100;if(id==='fSt')kpiF='';render()}));
@@ -681,7 +682,9 @@ $('planXls').onclick=async()=>{if(!ME.kantoor)return;try{await loadXlsx()}catch(
  const rows=planRows.slice().sort((a,c)=>(a.cx||'').localeCompare(c.cx||'','nl',{numeric:true})||rank[a._s]-rank[c._s]||a._a.localeCompare(c._a,'nl',{numeric:true})).map(o=>({Complex:o.cx||'',Complexnaam:cxInfo(o.cx).naam||'',Straat:o.straat||'',Huisnummer:o.nr||'',Toevoeging:[o.letter,o.toev].filter(Boolean).join(' '),Postcode:o.pc||'',Plaats:o.pl||'',Reden:ST[o._s].t,'Huidig label':o.label||'','Geldig tot':nl(o._g),'VBO-ID':o.vbo||'','Gepland op':'',Opmerking:''}));
  const wb=XLSX.utils.book_new(),ws=XLSX.utils.json_to_sheet(rows.length?rows:[{Melding:'Niets te plannen'}]);ws['!cols']=[{wch:10},{wch:24},{wch:24},{wch:10},{wch:10},{wch:9},{wch:14},{wch:18},{wch:12},{wch:11},{wch:18},{wch:12},{wch:30}];ws['!autofilter']={ref:ws['!ref']};XLSX.utils.book_append_sheet(wb,ws,'Opnameplanning');
  XLSX.writeFile(wb,'Opnameplanning_'+curCorp.replace(/[^\w-]+/g,'_')+'_'+today+'.xlsx')};
-$('efg').onclick=e=>{const b=e.target.closest('.efgb');if(!b)return;$('fLb').value=$('fLb').value===b.dataset.l?'':b.dataset.l;shown=100;render();if($('fLb').value)document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
+function openList(){$('lstFold').open=true}
+['vFold','lstFold'].forEach(id=>{try{const v=localStorage.getItem('lr-f-'+id);if(v!==null)$(id).open=v==='1'}catch(e){}$(id).addEventListener('toggle',()=>{try{localStorage.setItem('lr-f-'+id,$(id).open?'1':'0')}catch(e){}})});
+$('efg').onclick=e=>{const b=e.target.closest('.efgb');if(!b)return;$('fLb').value=$('fLb').value===b.dataset.l?'':b.dataset.l;shown=100;render();if($('fLb').value)openList();document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
 if($('crpB'))$('crpB').onclick=e=>{const r=e.target.closest('.crp');if(!r)return;curCorp=r.dataset.c;try{localStorage.setItem('lr-corp',curCorp)}catch(x){}shown=100;fillCorps();render();if(map)paintAll();buildSel();window.scrollTo({top:0,behavior:'smooth'})};
 async function addAddr(btn){const box=btn.closest('.cxadd'),st=box.querySelector('.ca_st');const pc=normPc(box.querySelector('.ca_pc').value),raw=box.querySelector('.ca_nr').value.trim();const m=raw.match(/^(\d+)\s*[-\s]?\s*(.*)$/);
  if(!/^\d{4} [A-Z]{2}$/.test(pc)||!m){st.textContent='Vul een geldige postcode en huisnummer in.';return}
@@ -693,23 +696,23 @@ async function addAddr(btn){const box=btn.closest('.cxadd'),st=box.querySelector
   const items=merged([r]);await saveMany(items);st.textContent='Toegevoegd, label ophalen…';
   const pr=document.createElement('progress');await fetchLabels(items.map(([id,dd])=>({...dd,id})),pr,st,null,'');box.querySelector('.ca_pc').value='';box.querySelector('.ca_nr').value=''}catch(err){st.textContent='Mislukt: '+err.message}btn.disabled=false}
 $('cxB').onclick=e=>{const cm=e.target.closest('.cxm');if(cm){e.stopPropagation();showCxOnMap(cm.dataset.cx==='(geen complex)'?'':cm.dataset.cx);return}const eb=e.target.closest('.cxe');if(eb){e.stopPropagation();openX(eb.dataset.cx==='(geen complex)'?'':eb.dataset.cx);return}
- const tl=e.target.closest('.cxlist');if(tl){const k=tl.dataset.cx==='(geen complex)'?'':tl.dataset.cx;$('fCx').value=k;shown=100;render();document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'});return}
+ const tl=e.target.closest('.cxlist');if(tl){const k=tl.dataset.cx==='(geen complex)'?'':tl.dataset.cx;$('fCx').value=k;shown=100;render();openList();document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'});return}
  const cd=e.target.closest('.ca_del');if(cd){const o=all.find(x=>x.id===cd.dataset.id);if(o&&confirm('Weet je zeker dat je '+o._a+' ('+(o.pc||'')+') wilt verwijderen uit het labelregister?'))softDel([o.id]).then(()=>msg(o._a+' staat in de prullenbak.'),err=>alert('Mislukt: '+err.message));return}
  if(e.target.closest('.cxadd input'))return;
  const cg2=e.target.closest('.ca_go');if(cg2){addAddr(cg2);return}
  const dr=e.target.closest('.cxd tr[data-id]');if(dr){const o=all.find(x=>x.id===dr.dataset.id);if(o)openE(o);return}
  const rr=e.target.closest('.cxr');if(rr){const k=rr.dataset.cx;if(cxOpen.has(k))cxOpen.delete(k);else cxOpen.add(k);render();return}
- const r=null;if(!r)return;const k=r.dataset.cx==='(geen complex)'?'':r.dataset.cx;$('fCx').value=$('fCx').value===k?'':k;shown=100;render();if($('fCx').value)document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
+ const r=null;if(!r)return;const k=r.dataset.cx==='(geen complex)'?'':r.dataset.cx;$('fCx').value=$('fCx').value===k?'':k;shown=100;render();if($('fCx').value)openList();document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
 try{$('advFold').open=localStorage.getItem('lr-advopen')==='1'}catch(e){}
 $('advFold').addEventListener('toggle',()=>{try{localStorage.setItem('lr-advopen',$('advFold').open?'1':'0')}catch(e){}});
 try{$('geenFold').open=localStorage.getItem('lr-geenopen')==='1'}catch(e){}
 $('geenFold').addEventListener('toggle',()=>{try{localStorage.setItem('lr-geenopen',$('geenFold').open?'1':'0')}catch(e){}});
 $('geenL').onclick=e=>{const a=e.target.closest('a[data-id]');if(!a)return;e.preventDefault();const o=all.find(x=>x.id===a.dataset.id);if(o)openE(o)};
-$('geenLijst').onclick=()=>{kpiF='geen';$('fSt').value='';$('fLb').value='';$('fCx').value='';yrF='';advF='';$('q').value='';shown=100;render();document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
+$('geenLijst').onclick=()=>{kpiF='geen';$('fSt').value='';$('fLb').value='';$('fCx').value='';yrF='';advF='';$('q').value='';shown=100;render();openList();document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
 $('geenExp').onclick=()=>{if(!ME.kantoor)return;const rows=base().filter(o=>!o.label);const lines=['Complex;Straat;Huisnummer;Huisletter;Toevoeging;Postcode;Plaats;VBO-ID;Opgezocht in EP-Online'].concat(rows.map(o=>[o.cx||'',o.straat||'',o.nr||'',o.letter||'',o.toev||'',o.pc||'',o.pl||'',o.vbo?'="'+o.vbo+'"':'',o.labelCheck?nl(o.labelCheck):'nee'].join(';')));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv'}));a.download='zonder_label_'+(curCorp||'').replace(/[^\w-]+/g,'_')+'_'+today+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
-$('adv').onclick=e=>{const a=e.target.closest('.av');if(!a)return;advF=advF===a.dataset.a?'':a.dataset.a;shown=100;render();if(advF)document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
-$('vJr').onclick=e=>{const y=e.target.closest('.vy');if(!y)return;yrF=yrF===y.dataset.y?'':y.dataset.y;shown=100;render();if(yrF)document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
-$('yrs').onclick=e=>{const y=e.target.closest('.yr');if(!y)return;yrF=yrF===y.dataset.y?'':y.dataset.y;shown=100;render();if(yrF)document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
+$('adv').onclick=e=>{const a=e.target.closest('.av');if(!a)return;advF=advF===a.dataset.a?'':a.dataset.a;shown=100;render();if(advF)openList();document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
+$('vJr').onclick=e=>{const y=e.target.closest('.vy');if(!y)return;yrF=yrF===y.dataset.y?'':y.dataset.y;shown=100;render();if(yrF)openList();document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
+$('yrs').onclick=e=>{const y=e.target.closest('.yr');if(!y)return;yrF=yrF===y.dataset.y?'':y.dataset.y;shown=100;render();if(yrF)openList();document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
 
 // ---------- opslaan ----------
 async function saveMany(items,prog,out){ // items: [id,data]
