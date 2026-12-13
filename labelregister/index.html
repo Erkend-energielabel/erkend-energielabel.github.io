@@ -205,8 +205,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
   <div class="top">
    <div class="logo"><img src="logo.jpg" alt="Erkend-Energielabel.nl"></div>
    <span class="sp"></span>
-   <select id="corp" aria-label="Corporatie"></select>
-   <button class="hbtn" id="bNewC" hidden>+ Corporatie</button>
+   <select id="corp" aria-label="Opdrachtgever"></select>
+   <button class="hbtn" id="bNewC" hidden>+ Opdrachtgever</button>
    <button class="hbtn" id="bAcc" hidden>Toegang</button>
    <button class="hbtn" id="bLog" hidden>Logboek <span id="logBadge" class="lbadge" hidden></span></button>
    <button class="hbtn" id="bTrash" hidden>Prullenbak</button>
@@ -220,7 +220,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
 <section id="vOverzicht">
  <div class="cband"><div class="wrap cbin">
   <div class="clogo" id="cLogo"></div>
-  <div class="cname"><span class="mut">Corporatie</span><b id="cName">–</b><span class="mut" id="cMeta"></span></div>
+  <div class="cname"><span class="mut">Opdrachtgever</span><b id="cName">–</b><span class="mut" id="cMeta"></span></div>
   <div class="cxpick" style="flex:0 1 220px"><span class="mut">Plaats</span><select id="plSel"><option value="">Alle plaatsen</option></select></div>
   <div class="cxpick"><span class="mut">Complex</span><select id="cxSel"><option value="">Alle complexen</option></select></div>
   <span class="sp"></span>
@@ -251,8 +251,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
    <div class="card"><h2>Labelverdeling</h2><p class="mut" style="margin:0 0 10px">Huidige labelklasse per woning.</p><div id="lbs"></div></div>
   </div>
   <div class="card" style="margin-bottom:16px"><h2>Per complex <button id="bNewCx" style="margin-left:8px;font-size:14px;min-height:34px">+ Nieuw complex</button> <label class="mut" style="font-size:14px;font-weight:400;margin-left:10px;cursor:pointer"><input type="checkbox" id="favOnly" style="width:auto;min-height:auto;vertical-align:-2px"> alleen ★ favorieten</label></h2><p class="mut" style="margin:0 0 10px">Labelverdeling en verloop per complex. Tik op een complex om alle woningen met hun labels te zien.</p><div class="scroll"><table class="stack" id="cxT"><thead><tr><th>Complex</th><th>Project</th><th>Op orde</th><th>Woningen</th><th>Labelverdeling</th><th>Slecht (E–G)</th><th title="Ter info, telt niet mee bij slecht">D-labels</th><th>Geen label</th><th>Verlopen</th><th>&lt; 1 jaar</th><th>Eerste vervaldatum</th></tr></thead><tbody id="cxB"></tbody></table></div></div>
-  <details class="card fold" id="geenFold" style="margin-bottom:16px;border-top-color:#6f7b74"><summary><h2>Zonder label <span class="mut" id="geenN"></span></h2></summary><p class="mut" style="margin:0 0 10px">Alle adressen van deze corporatie waarvoor geen geregistreerd label is gevonden, per complex. Tik op een adres om het te openen.</p><div class="bar"><button id="geenLijst">Toon in de lijst</button><button id="geenExp">Exporteer deze adressen (CSV)</button></div><div id="geenL"></div></details>
-  <details class="card fold" id="advFold" style="margin-bottom:16px"><summary><h2>Afgemeld door <span class="mut" id="advN"></span></h2></summary><p class="mut" style="margin:0 0 10px">Welke adviseur of welk bureau de labels van deze corporatie heeft geregistreerd. Tik op een naam om die woningen te zien.</p><div id="adv"></div></details>
+  <details class="card fold" id="geenFold" style="margin-bottom:16px;border-top-color:#6f7b74"><summary><h2>Zonder label <span class="mut" id="geenN"></span></h2></summary><p class="mut" style="margin:0 0 10px">Alle adressen van deze opdrachtgever waarvoor geen geregistreerd label is gevonden, per complex. Tik op een adres om het te openen.</p><div class="bar"><button id="geenLijst">Toon in de lijst</button><button id="geenExp">Exporteer deze adressen (CSV)</button></div><div id="geenL"></div></details>
+  <details class="card fold" id="advFold" style="margin-bottom:16px"><summary><h2>Afgemeld door <span class="mut" id="advN"></span></h2></summary><p class="mut" style="margin:0 0 10px">Welke adviseur of welk bureau de labels van deze opdrachtgever heeft geregistreerd. Tik op een naam om die woningen te zien.</p><div id="adv"></div></details>
   <details class="card fold" id="vFold" style="margin-bottom:16px;border-top-color:#d23a26"><summary><h2>Verlopen labels: <span id="vTot">0</span></h2></summary><p class="mut" style="margin:0 0 10px">In welk jaar de labels zijn verlopen. Tik op een jaar om die woningen te zien.</p><div id="vJr"></div></details>
   <details class="card fold" id="lstFold">
    <summary><h2>Woningen <span class="mut" id="lstN"></span></h2></summary>
@@ -301,7 +301,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
     <div class="mrow"><label class="mut" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="mWoon" checked style="width:auto;min-height:auto"> Alleen woningen</label><label class="mut" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="mNr" checked style="width:auto;min-height:auto"> Huisnummers tonen</label><select id="mBg" style="flex:0 1 130px"><option value="brt">Kaart</option><option value="foto">Luchtfoto</option></select></div>
    </div>
    <div class="mbox" id="mBoxAdd">
-    <h3>2. Toevoegen aan <span id="mCorpN">corporatie</span></h3>
+    <h3>2. Toevoegen aan <span id="mCorpN">opdrachtgever</span></h3>
     <div style="display:flex;gap:18px"><div><div class="mbig" id="mNP">0</div><div class="mut">panden</div></div><div><div class="mbig" id="mNV">0</div><div class="mut">woningen</div></div><div><div class="mbig" id="mNN">0</div><div class="mut">nieuw</div></div></div>
     <div class="mrow"><input id="mCx" list="dlCx" placeholder="Complexnummer, bijv. 422"></div>
     <div class="mrow"><input id="mCxN" list="dlCxN" autocomplete="off" placeholder="Complexnaam, bijv. Vorrinklaan e.o."><input id="mPrj" placeholder="Projectnummer, bijv. EE26-158"></div>
@@ -347,7 +347,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
 
 <div class="ov" id="ovI"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="iT">
  <h3 id="iT">Complexen inlezen</h3>
- <p>Kies het Excel- of CSV-bestand van de corporatie, of plak de rijen met kopregel. Herkende kolommen: complex(nummer), complexnaam, projectnummer, VHE/eenheidnummer, adres óf straat + huisnummer + toevoeging, postcode, plaats, pand-ID, VBO-ID, label, registratiedatum, geldig tot. Alles komt bij de gekozen corporatie; bestaande woningen worden bijgewerkt (match op VBO-ID, VHE-nummer of postcode + huisnummer).</p>
+ <p>Kies het Excel- of CSV-bestand van de opdrachtgever, of plak de rijen met kopregel. Herkende kolommen: complex(nummer), complexnaam, projectnummer, VHE/eenheidnummer, adres óf straat + huisnummer + toevoeging, postcode, plaats, pand-ID, VBO-ID, label, registratiedatum, geldig tot. Alles komt bij de gekozen opdrachtgever; bestaande woningen worden bijgewerkt (match op VBO-ID, VHE-nummer of postcode + huisnummer).</p>
  <div class="fg">
   <div class="w"><input id="i_file" type="file" accept=".xlsx,.xls,.csv,.txt,.tsv"></div>
   <div class="w" id="i_sheetW" hidden><label for="i_sheet">Tabblad</label><select id="i_sheet"></select></div>
@@ -365,9 +365,9 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
 </div></div>
 
 <div class="ov" id="ovC"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="cT" style="max-width:440px">
- <h3 id="cT">Nieuwe corporatie</h3>
+ <h3 id="cT">Nieuwe opdrachtgever</h3>
  <p>Naam zoals je hem wilt zien, bijvoorbeeld Trivire of Woonbron.</p>
- <input id="c_n" placeholder="Naam corporatie">
+ <input id="c_n" placeholder="Naam opdrachtgever">
  <div class="acts"><span class="sp"></span><button id="cCan">Annuleren</button><button class="pri" id="cGo">Toevoegen</button></div>
 </div></div>
 <div class="ov" id="ovX"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="xT" style="max-width:480px">
@@ -394,10 +394,10 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
    <h4 id="aFT">Persoon toevoegen</h4>
    <label for="a_mail">E-mailadres</label><input id="a_mail" type="email" placeholder="naam@bedrijf.nl">
    <label for="a_pw" style="margin-top:10px">Wachtwoord voor nieuwe inlog <span class="mut">(min. 6 tekens)</span></label><input id="a_pw" type="text" placeholder="Leeg laten als hij al een inlog heeft">
-   <label style="margin-top:10px">Welke corporaties mag deze persoon zien?</label><div id="a_corps" class="ckl acorps"></div>
+   <label style="margin-top:10px">Welke opdrachtgevers mag deze persoon zien?</label><div id="a_corps" class="ckl acorps"></div>
    <p class="mut" id="aMsg" style="margin:8px 0 0"></p>
    <textarea id="aMailTxt" hidden readonly style="width:100%;min-height:230px;margin-top:8px;font:inherit;font-size:14px;line-height:1.5;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff"></textarea>
-   <div class="acts"><button id="aMailBtn" class="pri" hidden title="Zet de standaardmail klaar om te kopiëren">📋 Mailtekst kopiëren</button><button id="aGast" title="Bekijk de app met de aangevinkte corporaties zoals een gast hem ziet">👁 Bekijk als gast</button><span class="sp"></span><button id="aNew" hidden>Nieuw</button><button class="pri" id="aGo">Toegang geven</button></div>
+   <div class="acts"><button id="aMailBtn" class="pri" hidden title="Zet de standaardmail klaar om te kopiëren">📋 Mailtekst kopiëren</button><button id="aGast" title="Bekijk de app met de aangevinkte opdrachtgevers zoals een gast hem ziet">👁 Bekijk als gast</button><span class="sp"></span><button id="aNew" hidden>Nieuw</button><button class="pri" id="aGo">Toegang geven</button></div>
   </div>
  </div>
 </div></div>
@@ -422,7 +422,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
  <div class="acts"><button id="wCan">Annuleren</button><span class="sp"></span><button id="wGo">Toch zo doorgaan</button></div>
 </div></div>
 <div class="ov" id="ovT"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="tT" style="max-width:640px">
- <h3 id="tT">Prullenbak</h3><p>Verwijderde woningen van de gekozen corporatie. Na 30 dagen worden ze definitief verwijderd.</p>
+ <h3 id="tT">Prullenbak</h3><p>Verwijderde woningen van de gekozen opdrachtgever. Na 30 dagen worden ze definitief verwijderd.</p>
  <div class="bar"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="tSelAll" style="width:20px;height:20px;min-height:auto"> alles</label><button id="tRestSel" hidden>Selectie terugzetten</button><button class="danger" id="tDelSel" hidden>Selectie definitief verwijderen</button><span class="sp"></span><button id="tAll">Alles terugzetten</button><button class="danger" id="tEmpty">Prullenbak leegmaken</button></div><p class="id" id="tCnt" style="margin:0 0 6px"></p>
  <div class="scroll" style="max-height:55vh;overflow:auto"><table><tbody id="tBody"></tbody></table></div>
  <div class="acts"><span class="sp"></span><button id="tCan">Sluiten</button></div>
@@ -559,12 +559,12 @@ auth.onAuthStateChanged(async u=>{$('login').hidden=!!u;unsubs.forEach(f=>f());u
 
 function prep(o){o._s=status(o);o._g=o.label?geldig(o):'';o._a=adres(o);o._q=[o._a,o.pc,o.pl,o.pand,o.vbo,o.cx,o.opm,ME.kantoor?o.adviseur:'',o.vhe].join(' ').toLowerCase();return o}
 
-// ---------- corporatie ----------
+// ---------- opdrachtgever ----------
 let curCorp='';try{curCorp=localStorage.getItem('lr-corp')||''}catch(e){}
 function fillCorps(){const names=[...new Set([...corps,...all.map(o=>o.corp).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'nl'));
  if(!curCorp||!names.includes(curCorp))curCorp=names[0]||'';
- $('corp').innerHTML=(names.length?names.map(c=>`<option${c===curCorp?' selected':''}>${esc(c)}</option>`).join(''):'<option value="">Nog geen corporatie</option>')+(ME.kantoor?'<option value="__new">+ Nieuwe corporatie…</option>':'');
- $('mCorpN').textContent=curCorp||'corporatie';
+ $('corp').innerHTML=(names.length?names.map(c=>`<option${c===curCorp?' selected':''}>${esc(c)}</option>`).join(''):'<option value="">Nog geen opdrachtgever</option>')+(ME.kantoor?'<option value="__new">+ Nieuwe opdrachtgever…</option>':'');
+ $('mCorpN').textContent=curCorp||'opdrachtgever';
  const pls=[...new Set(base().map(o=>o.pl).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'nl'));const pc0=$('plSel').value;$('plSel').innerHTML='<option value="">Alle plaatsen</option>'+pls.map(p=>`<option${p===pc0?' selected':''}>${esc(p)}</option>`).join('');if(pc0&&!pls.includes(pc0))$('plSel').value='';
  const cxs=[...new Set([...base().filter(plOk).map(o=>o.cx),...Object.values(cxMeta).filter(m=>m.corp===curCorp&&!m.verwijderd).map(m=>m.cx)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'nl',{numeric:true}));
  const cc=$('fCx').value;cxs.sort((a,b)=>(isFav(b)-isFav(a))||a.localeCompare(b,'nl',{numeric:true}));$('fCx').innerHTML='<option value="">Alle complexen</option>'+cxs.map(c=>`<option value="${esc(c)}"${c===cc?' selected':''}>${isFav(c)?'★ ':''}${esc(cxLabel(c))}</option>`).join('');$('cxSel').innerHTML=$('fCx').innerHTML;$('cxSel').value=$('fCx').value;
@@ -572,7 +572,7 @@ function fillCorps(){const names=[...new Set([...corps,...all.map(o=>o.corp).fil
 $('corp').onchange=()=>{$('plSel').value='';$('fCx').value='';if($('corp').value==='__new'){$('c_n').value='';$('ovC').classList.add('on');$('c_n').focus();fillCorps();return}curCorp=$('corp').value;try{localStorage.setItem('lr-corp',curCorp)}catch(e){}shown=100;fillCorps();render();if(map)paintAll();buildSel()};
 $('cCan').onclick=()=>$('ovC').classList.remove('on');
 $('bNewC').onclick=()=>{$('c_n').value='';$('ovC').classList.add('on');setTimeout(()=>$('c_n').focus(),50)};
-$('cGo').onclick=async()=>{const n=$('c_n').value.trim();if(!n)return;try{await COL.doc('_meta').set({corps:firebase.firestore.FieldValue.arrayUnion(n)},{merge:true});curCorp=n;try{localStorage.setItem('lr-corp',n)}catch(e){}$('ovC').classList.remove('on');fillCorps();buildSel();mst('Corporatie '+n+' aangemaakt. Tik nu op Toevoegen + labels ophalen.')}catch(e){$('ovC').classList.remove('on');const t=e.code==='permission-denied'?'Geen schrijfrechten: je bent ingelogd als '+(auth.currentUser&&auth.currentUser.email)+'. Alleen @delaatbouwbegeleiding.nl en het kantoor-account mogen opslaan.':'Opslaan mislukt: '+e.message;mst(t);msg(t)}};
+$('cGo').onclick=async()=>{const n=$('c_n').value.trim();if(!n)return;try{await COL.doc('_meta').set({corps:firebase.firestore.FieldValue.arrayUnion(n)},{merge:true});curCorp=n;try{localStorage.setItem('lr-corp',n)}catch(e){}$('ovC').classList.remove('on');fillCorps();buildSel();mst('Opdrachtgever '+n+' aangemaakt. Tik nu op Toevoegen + labels ophalen.')}catch(e){$('ovC').classList.remove('on');const t=e.code==='permission-denied'?'Geen schrijfrechten: je bent ingelogd als '+(auth.currentUser&&auth.currentUser.email)+'. Alleen @delaatbouwbegeleiding.nl en het kantoor-account mogen opslaan.':'Opslaan mislukt: '+e.message;mst(t);msg(t)}};
 const base=()=>all.filter(o=>o.corp===curCorp);
 const plOk=o=>{const p=$('plSel').value;return !p||(o.pl||'')===p};
 const scope=()=>{const c=$('fCx').value;return base().filter(o=>plOk(o)&&(!c||(o.cx||'')===c))};
@@ -619,8 +619,8 @@ function render(){
  const cols=[['Verl.',old,'r','old']].concat(Array.from({length:15},(_,i)=>["'"+String(y0+i).slice(2),yrs[y0+i]||0,i===0?'w':'',String(y0+i)]));
  const mx=Math.max(1,...cols.map(x=>x[1]));
  $('yrs').innerHTML=cols.map(([l,n,cl,k])=>`<div class="yr${yrF===k?' sel':''}" data-y="${k}" title="${k==='old'?'Al verlopen':'Verloopt in '+k}: ${n} woningen"><span class="n">${n||''}</span><div class="b ${cl}" style="height:${n?Math.max(3,n/mx*120):0}px"></div><span>${l}</span></div>`).join('');
- // E-F-G huidige corporatie
- $('cName').textContent=curCorp||'Nog geen corporatie';$('cMeta').textContent=curCorp?($('plSel').value&&!$('fCx').value?$('plSel').value+' · '+b.length+' woningen · '+[...new Set(b.map(o=>o.cx).filter(Boolean))].length+' complexen':$('fCx').value?'Complex '+cxLabel($('fCx').value)+' · '+b.length+' woningen':B.length+' woningen · '+[...new Set(B.map(o=>o.cx).filter(Boolean))].length+' complexen'):'';
+ // E-F-G huidige opdrachtgever
+ $('cName').textContent=curCorp||'Nog geen opdrachtgever';$('cMeta').textContent=curCorp?($('plSel').value&&!$('fCx').value?$('plSel').value+' · '+b.length+' woningen · '+[...new Set(b.map(o=>o.cx).filter(Boolean))].length+' complexen':$('fCx').value?'Complex '+cxLabel($('fCx').value)+' · '+b.length+' woningen':B.length+' woningen · '+[...new Set(B.map(o=>o.cx).filter(Boolean))].length+' complexen'):'';
  const lg=logos[curCorp];$('cLogo').classList.toggle('has',!!lg);$('cLogo').innerHTML=lg?`<img src="${lg.startsWith('data:image/')?lg:''}" alt="Logo ${esc(curCorp)}">`:'Nog geen logo';$('logoBtn').textContent=lg?'Logo wijzigen':'Logo toevoegen';$('logoBtn').hidden=!curCorp;
  {const ch=lblUpd?(lblUpd.gewijzigd||[]).filter(x=>x.corp===curCorp):[];$('chgCard').hidden=!ch.length;if(ch.length){$('chgD').textContent='('+nl(lblUpd.datum)+')';$('chgL').innerHTML='<div class="scroll"><table><thead><tr><th>Adres</th><th>Was</th><th>Nu</th><th>Geldig tot</th></tr></thead><tbody>'+ch.map(x=>`<tr><td>${esc(x.adres)} <span class="id">${esc(x.pc)}</span></td><td>${x.oud&&x.oud!=='-'?chip(x.oud):'<span class="chip none">–</span>'}</td><td>${chip(x.nieuw)}</td><td>${esc(nl(x.geldigTot))}</td></tr>`).join('')+'</tbody></table></div>'}}
  {const EFG=['E','F','G'];const rest=b.filter(o=>EFG.includes(o.label)&&!o.uitz),uit=b.filter(o=>EFG.includes(o.label)&&o.uitz);
@@ -644,13 +644,13 @@ function render(){
   $('ordBars').innerHTML=[['Op orde (geldig label én geen E/F/G)',ok],['Heeft een geldig label',gl],['Geen E, F of G',ge],['Label nog minstens 1 jaar geldig',lang]].map(([t,v])=>`<div class="obar"><span><b>${P(v)}%</b> ${t} <span class="id">(${v} van ${b.length})</span></span><div class="t"><div style="width:${P(v)}%"></div></div></div>`).join('')}
  const withL=b.filter(o=>o.label).length;$('efgCorp').textContent=(curCorp||'')+($('fCx').value?' · complex '+cxLabel($('fCx').value):'');
  $('efg').innerHTML=['E','F','G'].map(l=>{const n=b.filter(o=>o.label===l).length;return `<button class="efgb${$('fLb').value===l?' on':''}" data-l="${l}" style="border-left:8px solid ${LC[l]}"><b>${n}</b><span>label ${l}</span><span class="mut">${withL?Math.round(n/withL*100):0}% van gelabeld</span></button>`}).join('')+(()=>{const n=b.filter(o=>['E','F','G'].includes(o.label)).length;return `<button class="efgb tot${$('fLb').value==='w:E'?' on':''}" data-l="w:E"><b>${n}</b><span>totaal E–G</span><span class="mut">${withL?Math.round(n/withL*100):0}% van gelabeld</span></button>`})();
- // alle corporaties
+ // alle opdrachtgevers
  const cn=[...new Set(all.map(o=>o.corp).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'nl'));
  if(0)$('crpB').innerHTML=cn.map(c=>{const ws=all.filter(o=>o.corp===c),n=ws.length,cnt={};ws.forEach(o=>{const l=o.label||'-';cnt[l]=(cnt[l]||0)+1});const gl=n-(cnt['-']||0);
   const bar=[...LABELS,'-'].filter(l=>cnt[l]).map(l=>`<div title="${l==='-'?'Geen label':l}: ${cnt[l]}" style="width:${cnt[l]/n*100}%;background:${l==='-'?'#c9d1cc':LC[l]}"></div>`).join('');
   const e=cnt.E||0,f=cnt.F||0,g=cnt.G||0,pct=gl?Math.round((e+f+g)/gl*100):0,verl=ws.filter(o=>o._s==='verlopen').length;
   const red=v=>v?`<b style="color:#d23a26">${v}</b>`:'0';
-  return `<tr class="crp${c===curCorp?' sel':''}" data-c="${esc(c)}"><td>${logos[c]&&logos[c].startsWith('data:image/')?`<img class="crlogo" src="${logos[c]}" alt="">`:''}<b>${esc(c)}</b></td><td>${n}</td><td><div class="sbar">${bar}</div></td><td>${red(e)}</td><td>${red(f)}</td><td>${red(g)}</td><td>${pct?`<b style="color:#d23a26">${pct}%</b>`:'0%'}</td><td>${cnt['-']||0}</td><td>${red(verl)}</td></tr>`}).join('')||'<tr><td colspan="9" class="mut">Nog geen corporaties.</td></tr>';
+  return `<tr class="crp${c===curCorp?' sel':''}" data-c="${esc(c)}"><td>${logos[c]&&logos[c].startsWith('data:image/')?`<img class="crlogo" src="${logos[c]}" alt="">`:''}<b>${esc(c)}</b></td><td>${n}</td><td><div class="sbar">${bar}</div></td><td>${red(e)}</td><td>${red(f)}</td><td>${red(g)}</td><td>${pct?`<b style="color:#d23a26">${pct}%</b>`:'0%'}</td><td>${cnt['-']||0}</td><td>${red(verl)}</td></tr>`}).join('')||'<tr><td colspan="9" class="mut">Nog geen opdrachtgevers.</td></tr>';
  const cg=new Map();B.filter(plOk).forEach(o=>{const k=o.cx||'(geen complex)';if(!cg.has(k))cg.set(k,[]);cg.get(k).push(o)});
  Object.values(cxMeta).filter(m=>m.corp===curCorp&&m.cx&&!m.verwijderd&&!cg.has(m.cx)).forEach(m=>cg.set(m.cx,[]));
  const cks=[...cg.keys()].filter(k=>!favOnly||isFav(k)).sort((x,y)=>(isFav(y)-isFav(x))||(x==='(geen complex)'?1:y==='(geen complex)'?-1:x.localeCompare(y,'nl',{numeric:true})));
@@ -684,7 +684,7 @@ function render(){
   else hit.innerHTML='';hit.hidden=!hit.innerHTML}else hit.hidden=true}
  {const vis=new Set(view.map(o=>o.id));[...lsel].forEach(id=>{if(!all.some(o=>o.id===id))lsel.delete(id)});$('selN').textContent=lsel.size;$('bDelSel').hidden=!lsel.size;$('selAll').checked=view.length&&view.every(o=>lsel.has(o.id));}
  $('emp').hidden=!!view.length;
- if(!view.length)$('emp').textContent=!curCorp?'Maak eerst een corporatie aan (keuzelijst rechtsboven).':b.length?'Geen woningen met deze filters.':'Nog geen woningen bij '+curCorp+'. Klik op "+ Panden selecteren op kaart".';
+ if(!view.length)$('emp').textContent=!curCorp?'Maak eerst een opdrachtgever aan (keuzelijst rechtsboven).':b.length?'Geen woningen met deze filters.':'Nog geen woningen bij '+curCorp+'. Klik op "+ Panden selecteren op kaart".';
  $('more').hidden=view.length<=shown;
  $('lstN').textContent='('+view.length+' van '+b.length+')';$('cnt').textContent=view.length+' van '+b.length+' woningen'+(advF?' · afgemeld door '+advF:'')+(yrF?(yrF==='old'?' · al verlopen':yrF[0]==='v'?' · verlopen in '+yrF.slice(1):' · verloopt in '+yrF):'');
  $('sub').textContent=(curCorp||'')+' · peildatum '+nl(today)+(lblUpd?' · labels automatisch bijgewerkt '+nl(lblUpd.datum):'')+(PV?' · gastweergave':auth.currentUser?' · ingelogd als '+auth.currentUser.email+(ME.kantoor?'':' (alleen bekijken)'):'');
@@ -729,9 +729,9 @@ const top=(arr,f)=>{const c={};arr.forEach(x=>{const v=f(x);if(v)c[v]=(c[v]||0)+
 async function slimCheck(recs,cx,naam,project){if(!recs.length||!cx)return {cx,naam,project};
  const issues=[],opts=[];const pls=top(recs,r=>r.pl),strs=top(recs,r=>r.straat),pand=new Set(recs.map(r=>r.pand).filter(Boolean)),vbos=new Set(recs.map(r=>r.vbo).filter(Boolean));
  const B=base(),inCx=B.filter(o=>(o.cx||'')===cx);
- // 1. al bij andere corporatie
- const elders=all.filter(o=>o.corp!==curCorp&&o.vbo&&vbos.has(o.vbo));if(elders.length){const cs=top(elders,o=>o.corp);issues.push(`<b>${elders.length}</b> van deze woningen staan al bij corporatie <b>${esc(cs.join(', '))}</b>.`)}
- // 2. al in ander complex (zelfde corporatie)
+ // 1. al bij andere opdrachtgever
+ const elders=all.filter(o=>o.corp!==curCorp&&o.vbo&&vbos.has(o.vbo));if(elders.length){const cs=top(elders,o=>o.corp);issues.push(`<b>${elders.length}</b> van deze woningen staan al bij opdrachtgever <b>${esc(cs.join(', '))}</b>.`)}
+ // 2. al in ander complex (zelfde opdrachtgever)
  const ander=B.filter(o=>o.vbo&&vbos.has(o.vbo)&&o.cx&&o.cx!==cx);const anderCx=top(ander,o=>o.cx);
  if(ander.length){issues.push(`<b>${ander.length}</b> van deze woningen zitten nu in complex <b>${esc(anderCx.map(cxLabel).join(', '))}</b>.`);anderCx.slice(0,2).forEach(c=>{const m=cxInfo(c);opts.push({titel:'Bij complex '+cxLabel(c)+' houden',uitleg:'Daar zitten ze nu al in.',cx:c,naam:m.naam||'',project:m.project||''})})}
  // 3. complex ligt in andere plaats / straat
@@ -880,7 +880,7 @@ function analyseRows(rows){rows=rows.filter(r=>r&&r.some(x=>String(x??'').trim()
  $('iGo').disabled=!parsed.length||!curCorp}
 function analyse(t){analyseRows(parseCSV(t))}
 let xlsWb=null;
-$('bImp').onclick=()=>{if(!curCorp){msg('Maak eerst een corporatie aan.');return}$('i_txt').value='';$('i_file').value='';$('i_cx').value='';$('i_prj').value='';$('iPrev').textContent='';$('i_sheetW').hidden=true;$('iProg').hidden=true;$('iGo').disabled=true;parsed=null;$('ovI').classList.add('on')};
+$('bImp').onclick=()=>{if(!curCorp){msg('Maak eerst een opdrachtgever aan.');return}$('i_txt').value='';$('i_file').value='';$('i_cx').value='';$('i_prj').value='';$('iPrev').textContent='';$('i_sheetW').hidden=true;$('iProg').hidden=true;$('iGo').disabled=true;parsed=null;$('ovI').classList.add('on')};
 $('iCan').onclick=()=>$('ovI').classList.remove('on');
 $('i_txt').addEventListener('input',()=>analyse($('i_txt').value));
 $('i_file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const buf=await f.arrayBuffer();
@@ -909,7 +909,7 @@ async function bagFill(list,prog,out){const todo=list.filter(o=>(!o.vbo||!o.pand
     pend.push([o.id,up]);ok++}}catch(e){}
   n++;prog.value=n;out.textContent=`BAG aanvullen: ${n} van ${todo.length} · ${ok} gevonden`;if(pend.length>=25){const p=pend.splice(0);await saveMany(p)}}};
  await Promise.all(Array.from({length:6},w));if(pend.length)await saveMany(pend.splice(0));await new Promise(r=>setTimeout(r,500))}
-$('bExp').onclick=()=>{if(!ME.kantoor)return;const h=['Corporatie','Complex','Complexnaam','Projectnummer','Straat','Huisnummer','Huisletter','Toevoeging','Postcode','Plaats','Pand-ID','VBO-ID','Label','Registratiedatum','Geldig tot','Afgemeld door','Opnamedatum','Status','Opmerking'];
+$('bExp').onclick=()=>{if(!ME.kantoor)return;const h=['Opdrachtgever','Complex','Complexnaam','Projectnummer','Straat','Huisnummer','Huisletter','Toevoeging','Postcode','Plaats','Pand-ID','VBO-ID','Label','Registratiedatum','Geldig tot','Afgemeld door','Opnamedatum','Status','Opmerking'];
  const c=v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  const lines=[h.join(';')].concat(view.map(o=>[c(o.corp),c(o.cx),c(cxInfo(o.cx).naam||''),c(cxInfo(o.cx).project||''),c(o.straat),o.nr,c(o.letter),c(o.toev),o.pc,c(o.pl),o.pand?'="'+o.pand+'"':'',o.vbo?'="'+o.vbo+'"':'',o.label||'',nl(o.reg),nl(o._g),c(o.adviseur||''),nl(o.opname||''),ST[o._s].t,c(o.opm)].join(';')));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv'}));a.download='labelregister_'+(curCorp||'').replace(/[^\w-]+/g,'_')+'_'+today+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
@@ -979,19 +979,19 @@ $('bXls').onclick=async()=>{if(!curCorp||!ME.kantoor)return;try{await loadXlsx()
 // ---------- toegang ----------
 const EXT_TENANT='delaatbouwbegeleiding329.onmicrosoft.com';const extId=m=>m.replace('@','_')+'#ext#@'+EXT_TENANT;
 const TG=fs.collection('labeltoegang');let tgUnsub=null,tgDocs={};
-const fillAC=(sel)=>{const s=(sel||[]).map(x=>String(x).trim().toLowerCase());$('a_corps').innerHTML=corps.map(c=>`<label><input type="checkbox" value="${esc(c)}"${s.includes(String(c).trim().toLowerCase())?' checked':''}> ${esc(c)}</label>`).join('')||'<span class="mut">Nog geen corporaties. Maak eerst een corporatie aan.</span>'};
+const fillAC=(sel)=>{const s=(sel||[]).map(x=>String(x).trim().toLowerCase());$('a_corps').innerHTML=corps.map(c=>`<label><input type="checkbox" value="${esc(c)}"${s.includes(String(c).trim().toLowerCase())?' checked':''}> ${esc(c)}</label>`).join('')||'<span class="mut">Nog geen opdrachtgevers. Maak eerst een opdrachtgever aan.</span>'};
 function openA(){$('aMsg').textContent='';$('aMailBtn').hidden=true;$('aMailTxt').hidden=true;$('aMailBtn').textContent='📋 Mailtekst kopiëren';$('a_mail').value='';$('a_pw').value='';fillAC(curCorp?[curCorp]:[]);$('aGo').textContent='Toegang geven';$('aFT').textContent='Persoon toevoegen';$('aNew').hidden=true;$('a_mail').readOnly=false;$('ovA').classList.add('on');if(tgUnsub)return;
  tgUnsub=TG.onSnapshot(s=>{tgDocs={};const ds=s.docs.filter(d=>!d.id.includes('#ext#')).sort((a,b)=>a.id.localeCompare(b.id));s.docs.forEach(d=>tgDocs[d.id]=d.data());$('aCnt').textContent=ds.length?'('+ds.length+')':'';
   const fd=v=>{try{const d=v&&v.toDate?v.toDate():v?new Date(v):null;return d&&!isNaN(d)?d.toLocaleDateString('nl-NL'):''}catch(e){return ''}};
-  $('aList').innerHTML=ds.length?ds.map(d=>{const x=d.data(),cs=x.corps||[];return `<div class="apc${$('a_mail').value.trim().toLowerCase()===d.id&&$('aGo').textContent!=='Toegang geven'?' edit':''}"><div class="top"><div class="av">${esc(d.id[0].toUpperCase())}</div><div style="min-width:0"><div class="nm">${esc(d.id)}</div><div class="sub mut">Alleen bekijken${fd(x.sinds)?' · sinds '+esc(fd(x.sinds)):''}</div></div><div class="btns"><button data-pv="${esc(d.id)}" title="Bekijk de app zoals deze persoon hem ziet">👁 Bekijk als</button><button data-e="${esc(d.id)}">✎ Wijzigen</button><button class="danger" data-m="${esc(d.id)}">Intrekken</button></div></div><div class="chips">${cs.length?cs.map(c=>`<span>${esc(c)}</span>`).join(''):'<span class="none">geen corporaties</span>'}</div></div>`}).join(''):'<p class="mut">Nog niemand extra. Voeg rechts iemand toe.</p>'},e=>{$('aList').innerHTML='<p class="mut">Lijst laden mislukt ('+esc(e.code||e.message)+'). De Firestore-regel voor labeltoegang ontbreekt nog.</p>'})}
+  $('aList').innerHTML=ds.length?ds.map(d=>{const x=d.data(),cs=x.corps||[];return `<div class="apc${$('a_mail').value.trim().toLowerCase()===d.id&&$('aGo').textContent!=='Toegang geven'?' edit':''}"><div class="top"><div class="av">${esc(d.id[0].toUpperCase())}</div><div style="min-width:0"><div class="nm">${esc(d.id)}</div><div class="sub mut">Alleen bekijken${fd(x.sinds)?' · sinds '+esc(fd(x.sinds)):''}</div></div><div class="btns"><button data-pv="${esc(d.id)}" title="Bekijk de app zoals deze persoon hem ziet">👁 Bekijk als</button><button data-e="${esc(d.id)}">✎ Wijzigen</button><button class="danger" data-m="${esc(d.id)}">Intrekken</button></div></div><div class="chips">${cs.length?cs.map(c=>`<span>${esc(c)}</span>`).join(''):'<span class="none">geen opdrachtgevers</span>'}</div></div>`}).join(''):'<p class="mut">Nog niemand extra. Voeg rechts iemand toe.</p>'},e=>{$('aList').innerHTML='<p class="mut">Lijst laden mislukt ('+esc(e.code||e.message)+'). De Firestore-regel voor labeltoegang ontbreekt nog.</p>'})}
 $('bAcc').onclick=openA;$('aNew').onclick=()=>{$('a_mail').value='';$('a_pw').value='';fillAC(curCorp?[curCorp]:[]);$('aGo').textContent='Toegang geven';$('aFT').textContent='Persoon toevoegen';$('aNew').hidden=true;$('a_mail').readOnly=false;$('aMsg').textContent='';document.querySelectorAll('#aList .apc.edit').forEach(c=>c.classList.remove('edit'))};$('aCan').onclick=()=>$('ovA').classList.remove('on');
-$('aList').onclick=async e=>{const pv=e.target.closest('button[data-pv]');if(pv){const x=tgDocs[pv.dataset.pv]||{};startPV(pv.dataset.pv,x.corps||[]);$('ovA').classList.remove('on');return}const ed=e.target.closest('button[data-e]');if(ed){const x=tgDocs[ed.dataset.e]||{};$('a_mail').value=ed.dataset.e;$('a_pw').value='';fillAC(x.corps||[]);$('aGo').textContent='Wijziging opslaan';$('aFT').textContent='Wijzigen: '+ed.dataset.e;$('aNew').hidden=false;$('a_mail').readOnly=true;$('aMsg').textContent='Vink de corporaties aan en tik op Wijziging opslaan.';document.querySelectorAll('#aList .apc').forEach(c=>c.classList.toggle('edit',!!c.querySelector('[data-e="'+ed.dataset.e+'"]')));return}const b=e.target.closest('button[data-m]');if(!b)return;if(!confirm('Toegang intrekken voor '+b.dataset.m+'?'))return;try{await TG.doc(b.dataset.m).delete();await TG.doc(extId(b.dataset.m)).delete()}catch(err){$('aMsg').textContent='Intrekken mislukt: '+err.message}};
+$('aList').onclick=async e=>{const pv=e.target.closest('button[data-pv]');if(pv){const x=tgDocs[pv.dataset.pv]||{};startPV(pv.dataset.pv,x.corps||[]);$('ovA').classList.remove('on');return}const ed=e.target.closest('button[data-e]');if(ed){const x=tgDocs[ed.dataset.e]||{};$('a_mail').value=ed.dataset.e;$('a_pw').value='';fillAC(x.corps||[]);$('aGo').textContent='Wijziging opslaan';$('aFT').textContent='Wijzigen: '+ed.dataset.e;$('aNew').hidden=false;$('a_mail').readOnly=true;$('aMsg').textContent='Vink de opdrachtgevers aan en tik op Wijziging opslaan.';document.querySelectorAll('#aList .apc').forEach(c=>c.classList.toggle('edit',!!c.querySelector('[data-e="'+ed.dataset.e+'"]')));return}const b=e.target.closest('button[data-m]');if(!b)return;if(!confirm('Toegang intrekken voor '+b.dataset.m+'?'))return;try{await TG.doc(b.dataset.m).delete();await TG.doc(extId(b.dataset.m)).delete()}catch(err){$('aMsg').textContent='Intrekken mislukt: '+err.message}};
 $('aGo').onclick=async()=>{const mail=$('a_mail').value.trim().toLowerCase(),pw=$('a_pw').value;
  if(!/^[^@\s]+@[^@\s]+[.][^@\s]{2,}$/.test(mail)){$('aMsg').textContent='Vul een geldig e-mailadres in.';return}
  $('aGo').disabled=true;$('aMsg').textContent='Bezig…';
  try{if(pw){if(pw.length<6)throw new Error('Het wachtwoord moet minstens 6 tekens zijn.');let tw;try{tw=firebase.app('tweede')}catch(x){tw=firebase.initializeApp(window.FIREBASE_CONFIG,'tweede')}
    try{await tw.auth().createUserWithEmailAndPassword(mail,pw);await tw.auth().signOut()}catch(err){if(err.code!=='auth/email-already-in-use')throw err;$('aMsg').textContent='Dit adres had al een inlog; het bestaande wachtwoord blijft gelden. '}}
-  const sel=[...$('a_corps').querySelectorAll('input:checked')].map(i=>i.value);if(!sel.length)throw new Error('Kies minimaal één corporatie.');
+  const sel=[...$('a_corps').querySelectorAll('input:checked')].map(i=>i.value);if(!sel.length)throw new Error('Kies minimaal één opdrachtgever.');
   const tdoc={sinds:(tgDocs[mail]&&tgDocs[mail].sinds)||today,door:auth.currentUser.email,rol:'lezen',corps:sel};await TG.doc(mail).set(tdoc);await TG.doc(extId(mail)).set({...tdoc,via:'Microsoft-gastaccount van '+mail});
   $('aMsg').textContent=($('aMsg').textContent.startsWith('Dit')?$('aMsg').textContent:'')+mail+' heeft nu toegang. Stuur de link https://erkend-energielabel.github.io/labelregister/'+(pw?' met het wachtwoord':'')+'.';lastInv={mail,pw,corp:curCorp};$('aMailBtn').hidden=false;$('a_mail').value='';$('a_pw').value='';$('aGo').textContent='Toegang geven';$('aFT').textContent='Persoon toevoegen';$('aNew').hidden=true;$('a_mail').readOnly=false;fillAC(curCorp?[curCorp]:[]);document.querySelectorAll('#aList .apc.edit').forEach(c=>c.classList.remove('edit'))}
  catch(err){$('aMsg').textContent='Mislukt: '+(err.code==='permission-denied'?'geen rechten (Firestore-regel labeltoegang ontbreekt).':err.message)}
@@ -1029,7 +1029,7 @@ async function logBadge(){try{let seen='';try{seen=localStorage.getItem('lr-logs
 
 // ---------- meekijken als gast ----------
 function startPV(mail,cs){if(!ME.kantoor&&!PV)return;PV={mail,corps:cs.slice()};ME={kantoor:false,rol:'lezen',corps:cs.slice()};
- $('pvTxt').textContent='Je bekijkt de app zoals '+mail.replace(/_([^_#]+)#ext#@.*$/,'@$1')+' hem ziet ('+(cs.join(', ')||'geen corporaties')+'). Je kunt niets wijzigen.';$('pvBar').hidden=false;
+ $('pvTxt').textContent='Je bekijkt de app zoals '+mail.replace(/_([^_#]+)#ext#@.*$/,'@$1')+' hem ziet ('+(cs.join(', ')||'geen opdrachtgevers')+'). Je kunt niets wijzigen.';$('pvBar').hidden=false;
  if(!cs.includes(curCorp))curCorp=cs[0]||'';applyRole();show('overzicht');applyDocs(lastDocs);window.scrollTo(0,0)}
 $('pvStop').onclick=()=>{PV=null;ME={kantoor:true,rol:'bewerken',corps:null};$('pvBar').hidden=true;applyRole();applyDocs(lastDocs)};
 let lastInv=null;
@@ -1040,7 +1040,7 @@ $('aMailBtn').onclick=async()=>{if(!lastInv)return;const {mail,pw,corp}=lastInv;
  const txt='Onderwerp: '+subj+'\n\n'+body;const t=$('aMailTxt');t.hidden=false;t.value=txt;t.focus();t.select();
  let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){try{ok=document.execCommand('copy')}catch(x){}}
  $('aMailBtn').textContent=ok?'✓ Gekopieerd, plak in je mail':'Selecteer de tekst hierboven en kopieer';};
-$('aGast').onclick=()=>{const cs=[...$('a_corps').querySelectorAll('input:checked')].map(i=>i.value);if(!cs.length){$('aMsg').textContent='Vink eerst aan welke corporaties de gast mag zien.';return}startPV('een gast',cs);$('ovA').classList.remove('on')};
+$('aGast').onclick=()=>{const cs=[...$('a_corps').querySelectorAll('input:checked')].map(i=>i.value);if(!cs.length){$('aMsg').textContent='Vink eerst aan welke opdrachtgevers de gast mag zien.';return}startPV('een gast',cs);$('ovA').classList.remove('on')};
 
 // ---------- BAG-functie aanvullen ----------
 let doelBusy=false;
@@ -1138,7 +1138,7 @@ function buildSel(){if(!$('mNP'))return;const woon=$('mWoon').checked;mrows=[];
  for(const id of sel)for(const v of (vboCache.get(id)||[])){if(woon&&!/woon/i.test(v.gebruiksdoel||''))continue;mrows.push({pand:id,vbo:v.identificatie,straat:v.openbare_ruimte_naam||'',nr:String(v.huisnummer??''),letter:v.huisletter||'',toev:v.toevoeging||'',pc:normPc(v.postcode||''),pl:v.woonplaats_naam||'',doel:String(v.gebruiksdoel||''),opp:v.oppervlakte!=null?String(v.oppervlakte):''})}
  mrows.sort((a,b)=>(a.pc+a.straat).localeCompare(b.pc+b.straat)||(+a.nr-+b.nr)||(a.letter+a.toev).localeCompare(b.letter+b.toev));
  const have=new Map(base().filter(o=>o.vbo).map(o=>[o.vbo,o]));const nNew=mrows.filter(r=>!have.has(r.vbo)).length;
- $('mNP').textContent=sel.size;$('mNV').textContent=mrows.length;$('mNN').textContent=nNew;$('mAdd').disabled=!mrows.length&&!labBusy;{const inReg=base().filter(o=>o.pand&&sel.has(o.pand));$('mDel').hidden=!inReg.length;$('mDel').textContent='Geselecteerde uit register verwijderen ('+inReg.length+')'}$('mAssign').disabled=!mrows.length||!curCorp;if(!curCorp&&mrows.length)mst('Maak eerst een corporatie aan: tik op de knop hieronder of kies rechtsboven + Nieuwe corporatie.');
+ $('mNP').textContent=sel.size;$('mNV').textContent=mrows.length;$('mNN').textContent=nNew;$('mAdd').disabled=!mrows.length&&!labBusy;{const inReg=base().filter(o=>o.pand&&sel.has(o.pand));$('mDel').hidden=!inReg.length;$('mDel').textContent='Geselecteerde uit register verwijderen ('+inReg.length+')'}$('mAssign').disabled=!mrows.length||!curCorp;if(!curCorp&&mrows.length)mst('Maak eerst een opdrachtgever aan: tik op de knop hieronder of kies rechtsboven + Nieuwe opdrachtgever.');
  $('mlist').innerHTML=mrows.length?'<table><tbody>'+mrows.slice(0,800).map(r=>{const o=have.get(r.vbo);return `<tr><td>${esc(r.straat)} ${esc(r.nr)}${esc(r.letter)}${r.toev?' '+esc(r.toev):''}<br><span class="mut" style="font-size:12px">${esc(r.pc)} ${esc(r.pl)}</span></td><td style="text-align:right">${o?chip(o.label)+'<br><span class="mut" style="font-size:12px">'+esc(o._g?nl(o._g):(o.labelCheck?'geen label':'nog opzoeken'))+'</span>':'<span class="mut">nieuw</span>'}</td></tr>`}).join('')+'</tbody></table>':'<p class="mut">Nog geen panden geselecteerd.</p>'}
 $('mWoon').onchange=buildSel;
 $('mNr').checked=hnOn;$('mNr').onchange=()=>{hnOn=$('mNr').checked;try{localStorage.setItem('lr-hn',hnOn?'1':'0')}catch(e){}drawNums()};
@@ -1167,7 +1167,7 @@ function initMap(){if(map)return;
  map=L.map('map').setView([51.815,4.67],14);
  layers={brt:L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/grijs/EPSG:3857/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'Kadaster / PDOK'}),foto:L.tileLayer('https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg',{maxZoom:20,maxNativeZoom:19,attribution:'Beeldmateriaal NL / PDOK'})};
  layers.brt.addTo(map);pLayer=L.layerGroup().addTo(map);
- // spring naar bestaand bezit van deze corporatie
+ // spring naar bestaand bezit van deze opdrachtgever
  map.on('moveend',()=>{clearTimeout(lt);lt=setTimeout(()=>{loadPanden();loadVboView()},250)});map.on('zoomend',()=>{drawNums();loadVboView()});
  map.on('click',e=>{if(polyMode){polyAdd(e.latlng);return}if(rectMode)rectClick(e.latlng)});map.on('mousemove',e=>{if(rectMode&&rS&&rL)rL.setBounds(L.latLngBounds(rS,e.latlng))});
  const o=base().find(x=>x.pc&&x.nr);if(o)goTo(`${o.pc} ${o.nr}`,17);else loadPanden();buildSel()}
