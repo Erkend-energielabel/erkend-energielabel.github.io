@@ -1098,7 +1098,7 @@ const paintAll=()=>{panden.forEach((p,id)=>p.lay.setStyle(styleOf(id)));drawNums
 let numLayer=null;
 let hnOn=localStorage.getItem('lr-hn')!=='0';
 let vboView=new Map(),vboKey='',vboBusy=false;
-async function loadVboView(){if(!map||map.getZoom()<17||vboBusy)return;const key=bb(map.getBounds().pad(0.02));if(key===vboKey)return;vboBusy=true;
+async function loadVboView(){if(!map||map.getZoom()<19||vboBusy)return;const mb=map.getBounds();const key=[mb.getWest()-0.0075,mb.getSouth()-0.0045,mb.getEast()+0.0075,mb.getNorth()+0.0045].map(v=>v.toFixed(6)).join(',');if(key===vboKey)return;vboBusy=true;
  try{const fs2=await getAll(API+'verblijfsobject/items?f=json&limit=1000&bbox='+key,6);const nv=new Map();
   fs2.forEach(f=>{const pr=f.properties;if(!pr||/ingetrokken|niet gerealiseerd|ten onrechte/i.test(pr.status||''))return;const c=f.geometry&&f.geometry.coordinates;if(!c)return;nv.set(pr.identificatie||(c[0]+','+c[1]),{nr:String(pr.huisnummer??''),letter:pr.huisletter||'',toev:pr.toevoeging||'',ll:[c[1],c[0]],c})});
   vboView=nv;vboKey=key}catch(e){}finally{vboBusy=false}drawNums()}
