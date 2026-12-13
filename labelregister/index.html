@@ -458,12 +458,15 @@ const lgErr=t=>{$('lgErr').textContent=t;$('lgErr').hidden=!t};
 const prov=new firebase.auth.OAuthProvider('microsoft.com');
 if(MS.tenant)prov.setCustomParameters({tenant:MS.tenant,prompt:'select_account',domain_hint:MS.domein||'organizations'});
 const prov2=new firebase.auth.OAuthProvider('microsoft.com');prov2.setCustomParameters({tenant:MS.tenant,prompt:'login',domain_hint:MS.domein||'organizations'});prov2.addScope('email');prov2.addScope('profile');prov.addScope('email');prov.addScope('profile');
+let pendCred=null;
+function msConflict(e){if(!e||e.code!=='auth/account-exists-with-different-credential')return false;pendCred=e.credential||(firebase.auth.OAuthProvider.credentialFromError&&firebase.auth.OAuthProvider.credentialFromError(e))||null;try{if(e.customData&&e.customData.email)$('lgMail').value=e.customData.email;else if(e.email)$('lgMail').value=e.email}catch(x){}
+ lgErr('Je account heeft ook een wachtwoord. Log hieronder één keer in met e-mail en wachtwoord: dan koppel ik Microsoft eraan en werken daarna beide manieren.');setTimeout(()=>$('lgPw').focus(),50);return true}
 const msFout=e=>'Microsoft-inloggen mislukt ('+((e&&e.code)||'onbekend')+'). Probeer opnieuw of log in met e-mail en wachtwoord.';
-auth.getRedirectResult().catch(e=>lgErr(msFout(e)));
+auth.getRedirectResult().catch(e=>{if(!msConflict(e))lgErr(msFout(e))});
 $('lgMs').onclick=()=>{lgErr('');const b=$('lgMs');b.disabled=true;const t0=Date.now();
  auth.signInWithPopup(prov).catch(e=>{const c=e&&e.code;if(c==='auth/cancelled-popup-request')return;
   if(c==='auth/popup-closed-by-user'){if(Date.now()-t0>4000)lgErr('Microsoft-inloggen is niet afgerond. Log in met je e-mailadres en wachtwoord.');return}
-  if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-environment')return auth.signInWithRedirect(prov);
+  if(msConflict(e))return;if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-environment')return auth.signInWithRedirect(prov);
   lgErr(msFout(e))}).then(()=>b.disabled=false,()=>b.disabled=false)};
 
 try{const m=localStorage.getItem('lr-mail');if(m)$('lgMail').value=m}catch(e){}
@@ -471,7 +474,7 @@ $('lgMs2').onclick=ev=>{ev.preventDefault();lgErr('');auth.signInWithRedirect(pr
 $('lgForm').addEventListener('submit',ev=>{ev.preventDefault();const mail=$('lgMail').value.trim(),pw=$('lgPw').value;
  if(!/^[^@\s]+@[^@\s]+[.][^@\s]{2,}$/.test(mail)){lgErr('Vul een geldig e-mailadres in.');return}
  if(pw.length<6){lgErr('Het wachtwoord is minimaal 6 tekens.');return}lgErr('');
- try{localStorage.setItem('lr-mail',mail)}catch(e){}auth.signInWithEmailAndPassword(mail,pw).catch(e=>{const c=e&&e.code;lgErr(c==='auth/network-request-failed'?'Geen verbinding. Inloggen kan alleen online.':c==='auth/too-many-requests'?'Te vaak geprobeerd. Wacht even en probeer opnieuw.':'Onjuist e-mailadres of wachtwoord.')})});
+ try{localStorage.setItem('lr-mail',mail)}catch(e){}auth.signInWithEmailAndPassword(mail,pw).then(async r=>{if(pendCred&&r&&r.user){try{await r.user.linkWithCredential(pendCred);pendCred=null}catch(x){console.warn(x)}}}).catch(e=>{const c=e&&e.code;lgErr(c==='auth/network-request-failed'?'Geen verbinding. Inloggen kan alleen online.':c==='auth/too-many-requests'?'Te vaak geprobeerd. Wacht even en probeer opnieuw.':'Onjuist e-mailadres of wachtwoord.')})});
 $('lgForgot').onclick=ev=>{ev.preventDefault();const mail=$('lgMail').value.trim();if(!mail){lgErr('Vul eerst je e-mailadres in.');return}
  auth.sendPasswordResetEmail(mail).then(()=>lgErr('Er is een mail naar '+mail+' gestuurd om een wachtwoord in te stellen (kijk ook in spam). Log daarna hier in met e-mail en wachtwoord.'),e=>lgErr('Versturen mislukt ('+((e&&e.code)||'onbekend')+').'))};
 $('bOut').onclick=()=>{if(confirm('Uitloggen? Daarna moet je op dit apparaat opnieuw inloggen.'))auth.signOut()};
