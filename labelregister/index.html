@@ -297,7 +297,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
    <div class="mbox" id="mBoxSel">
     <h3>1. Panden selecteren</h3>
     <div class="mut">Tik panden aan of trek een kader. Blauw = geselecteerd.</div>
-    <div class="mrow"><button id="mRect">▭ Kader</button><button id="mView">Alles in beeld</button><button id="mClr">Wissen</button></div>
+    <div class="mrow"><button id="mRect">▭ Kader</button><button id="mPoly">✎ Contour</button><button id="mPolyDone" class="pri" hidden>Contour klaar</button><button id="mView">Alles in beeld</button><button id="mClr">Wissen</button></div>
     <div class="mrow"><label class="mut" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="mWoon" checked style="width:auto;min-height:auto"> Alleen woningen</label><select id="mBg" style="flex:0 1 130px"><option value="brt">Kaart</option><option value="foto">Luchtfoto</option></select></div>
    </div>
    <div class="mbox" id="mBoxAdd">
@@ -1090,7 +1090,7 @@ function tip(id,p){const ws=base().filter(o=>o.pand===id);const c={};ws.forEach(
 async function loadPanden(){if(map.getZoom()<MINZ){$('mhint').hidden=false;return}$('mhint').hidden=true;const my=++lid;
  try{const f2=await getAll(API+'pand/items?f=json&limit=1000&bbox='+bb(map.getBounds()),10);if(my!==lid)return;
   for(const f of f2){const p=f.properties,id=p.identificatie;if(!id||panden.has(id))continue;if(/gesloopt|ingetrokken|niet gerealiseerd/i.test(p.status||''))continue;
-   const lay=L.geoJSON(f,{style:()=>styleOf(id)});lay.on('click',e=>{L.DomEvent.stop(e);if(!ME.kantoor){pandPop(id,e.latlng);return}if(rectMode){rectClick(e.latlng);return}tog(id)});
+   const lay=L.geoJSON(f,{style:()=>styleOf(id)});lay.on('click',e=>{L.DomEvent.stop(e);if(!ME.kantoor){pandPop(id,e.latlng);return}if(polyMode){polyAdd(e.latlng);return}if(rectMode){rectClick(e.latlng);return}tog(id)});
    lay.bindTooltip(()=>tip(id,p),{sticky:true});lay.addTo(pLayer);panden.set(id,{lay,f})}}
  catch(e){mst('BAG laden mislukt: '+e.message)}}
 function pandPop(id,ll){const ws=base().filter(o=>o.pand===id).sort((a,b)=>(a.straat||'').localeCompare(b.straat||'')||(+a.nr-+b.nr)||String(a.toev||a.letter||'').localeCompare(String(b.toev||b.letter||'')));
@@ -1113,6 +1113,13 @@ $('mNear').onclick=e=>{const b=e.target.closest('#mNearBtn');if(!b)return;const 
 let rectMode=false,rS=null,rL=null;
 function rectClick(ll){if(!rS){rS=ll;mst('Tik op de tegenoverliggende hoek…');rL=L.rectangle([rS,rS],{color:'#0B3D2E',dashArray:'4',weight:2,fill:false}).addTo(map);return}
  const b=L.latLngBounds(rS,ll);map.removeLayer(rL);rS=null;rectMode=false;$('mRect').classList.remove('on');panden.forEach((p,id)=>{if(b.contains(p.lay.getBounds().getCenter()))tog(id,true)});mst('')}
+let polyMode=false,polyPts=[],polyLine=null;
+function polyHit(ll,ring){let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if(((a.lat>ll.lat)!=(b.lat>ll.lat))&&(ll.lng<(b.lng-a.lng)*(ll.lat-a.lat)/(b.lat-a.lat)+a.lng))c=!c}return c}
+function polyAdd(ll){polyPts.push(ll);if(polyLine)map.removeLayer(polyLine);polyLine=L.polyline(polyPts,{color:'#0B3D2E',dashArray:'4',weight:2}).addTo(map);mst(polyPts.length<3?'Tik de hoeken van je contour op de kaart. Klaar: tik op Contour klaar.':'Tik nog meer hoeken, of tik op Contour klaar.')}
+function polyStop(){polyMode=false;polyPts=[];if(polyLine){map.removeLayer(polyLine);polyLine=null}$('mPoly').classList.remove('on');$('mPolyDone').hidden=true}
+function polyFinish(){if(polyPts.length<3){mst('Een contour heeft minimaal 3 hoeken.');return}const ring=polyPts.slice();polyStop();let n=0;panden.forEach((p,id)=>{if(polyHit(p.lay.getBounds().getCenter(),ring)){tog(id,true);n++}});mst(n?n+' panden geselecteerd binnen je contour.':'Geen panden binnen je contour.')}
+$('mPoly').onclick=()=>{if(polyMode){polyStop();mst('');return}if(rectMode){rectMode=false;rS=null;$('mRect').classList.remove('on')}polyMode=true;polyPts=[];$('mPoly').classList.add('on');$('mPolyDone').hidden=false;mst('Tik de hoeken van je contour op de kaart…')};
+$('mPolyDone').onclick=polyFinish;
 function inPoly(pt,g){const ps=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];for(const poly of ps){let ins=false;const r=poly[0];for(let i=0,j=r.length-1;i<r.length;j=i++){const [xi,yi]=r[i],[xj,yj]=r[j];if(((yi>pt[1])!==(yj>pt[1]))&&(pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi))ins=!ins}if(ins)return true}return false}
 let sT=null;const sch=()=>{clearTimeout(sT);sT=setTimeout(fetchV,350)};
 async function fetchV(){const need=[...sel].filter(id=>!vboCache.has(id));
@@ -1127,7 +1134,7 @@ function buildSel(){if(!$('mNP'))return;const woon=$('mWoon').checked;mrows=[];
  $('mNP').textContent=sel.size;$('mNV').textContent=mrows.length;$('mNN').textContent=nNew;$('mAdd').disabled=!mrows.length&&!labBusy;{const inReg=base().filter(o=>o.pand&&sel.has(o.pand));$('mDel').hidden=!inReg.length;$('mDel').textContent='Geselecteerde uit register verwijderen ('+inReg.length+')'}$('mAssign').disabled=!mrows.length||!curCorp;if(!curCorp&&mrows.length)mst('Maak eerst een corporatie aan: tik op de knop hieronder of kies rechtsboven + Nieuwe corporatie.');
  $('mlist').innerHTML=mrows.length?'<table><tbody>'+mrows.slice(0,800).map(r=>{const o=have.get(r.vbo);return `<tr><td>${esc(r.straat)} ${esc(r.nr)}${esc(r.letter)}${r.toev?' '+esc(r.toev):''}<br><span class="mut" style="font-size:12px">${esc(r.pc)} ${esc(r.pl)}</span></td><td style="text-align:right">${o?chip(o.label)+'<br><span class="mut" style="font-size:12px">'+esc(o._g?nl(o._g):(o.labelCheck?'geen label':'nog opzoeken'))+'</span>':'<span class="mut">nieuw</span>'}</td></tr>`}).join('')+'</tbody></table>':'<p class="mut">Nog geen panden geselecteerd.</p>'}
 $('mWoon').onchange=buildSel;
-$('mRect').onclick=()=>{rectMode=!rectMode;rS=null;$('mRect').classList.toggle('on',rectMode);mst(rectMode?'Tik op de eerste hoek van het kader…':'')};
+$('mRect').onclick=()=>{if(polyMode)polyStop();rectMode=!rectMode;rS=null;$('mRect').classList.toggle('on',rectMode);mst(rectMode?'Tik op de eerste hoek van het kader…':'')};
 $('mView').onclick=()=>{if(map.getZoom()<MINZ){mst('Zoom eerst verder in.');return}const b=map.getBounds();panden.forEach((p,id)=>{if(b.intersects(p.lay.getBounds()))tog(id,true)})};
 $('mDel').onclick=async()=>{const ws=base().filter(o=>o.pand&&sel.has(o.pand));if(!ws.length)return;if(!confirm('Weet je zeker dat je '+ws.length+' woningen in '+sel.size+' geselecteerde panden uit het register van '+curCorp+' wilt verwijderen? Ze gaan naar de prullenbak (30 dagen terug te zetten).'))return;
  try{await softDel(ws.map(o=>o.id));[...sel].forEach(id=>tog(id,false));mst(ws.length+' woningen naar de prullenbak.');setTimeout(paintAll,600)}catch(err){mst('Mislukt: '+err.message)}};
@@ -1154,7 +1161,7 @@ function initMap(){if(map)return;
  layers.brt.addTo(map);pLayer=L.layerGroup().addTo(map);
  // spring naar bestaand bezit van deze corporatie
  map.on('moveend',()=>{clearTimeout(lt);lt=setTimeout(loadPanden,250)});map.on('zoomend',drawNums);
- map.on('click',e=>{if(rectMode)rectClick(e.latlng)});map.on('mousemove',e=>{if(rectMode&&rS&&rL)rL.setBounds(L.latLngBounds(rS,e.latlng))});
+ map.on('click',e=>{if(polyMode){polyAdd(e.latlng);return}if(rectMode)rectClick(e.latlng)});map.on('mousemove',e=>{if(rectMode&&rS&&rL)rL.setBounds(L.latLngBounds(rS,e.latlng))});
  const o=base().find(x=>x.pc&&x.nr);if(o)goTo(`${o.pc} ${o.nr}`,17);else loadPanden();buildSel()}
 $('mBack').onclick=()=>{focusP=new Set();if(map)map.closePopup();show('overzicht')};
 $('mView2').onclick=()=>$('mView').click();
