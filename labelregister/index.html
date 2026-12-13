@@ -170,16 +170,16 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
 <body>
 
 <div id="login">
- <form class="lg-card" id="lgForm" autocomplete="off">
+ <form class="lg-card" id="lgForm" method="post" action="#" autocomplete="on">
   <img src="logo.jpg" alt="Erkend-Energielabel.nl">
   <div class="lg-sub">Erkend-Energielabel.nl</div>
   <h2>Labelregister</h2>
-  <p class="lg-intro">Log in om het labelregister te openen.</p>
+  <p class="lg-intro">Log in om het labelregister te openen. Je blijft daarna ingelogd op dit apparaat, tot je zelf op Uitloggen drukt.</p>
   <button class="lg-btn lg-ms" type="button" id="lgMs">Inloggen met Microsoft</button>
   <label for="lgMail">E-mailadres</label>
-  <input id="lgMail" type="email" autocomplete="username" inputmode="email" placeholder="naam@bedrijf.nl" enterkeyhint="next">
+  <input id="lgMail" name="username" type="email" autocomplete="username" inputmode="email" placeholder="naam@bedrijf.nl" enterkeyhint="next">
   <label for="lgPw" style="margin-top:10px">Wachtwoord</label>
-  <input id="lgPw" type="password" autocomplete="current-password" placeholder="Voer je wachtwoord in" enterkeyhint="go">
+  <input id="lgPw" name="password" type="password" autocomplete="current-password" placeholder="Voer je wachtwoord in" enterkeyhint="go">
   <p class="lg-err" id="lgErr" hidden></p>
   <button class="lg-btn lg-go" type="submit" id="lgGo">Inloggen</button>
   <p class="lg-note" style="margin-top:6px"><a href="#" id="lgMs2">Microsoft-fout "live.com"? Log hier in met je werkaccount</a></p>
@@ -466,14 +466,15 @@ $('lgMs').onclick=()=>{lgErr('');const b=$('lgMs');b.disabled=true;const t0=Date
   if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-environment')return auth.signInWithRedirect(prov);
   lgErr(msFout(e))}).then(()=>b.disabled=false,()=>b.disabled=false)};
 
+try{const m=localStorage.getItem('lr-mail');if(m)$('lgMail').value=m}catch(e){}
 $('lgMs2').onclick=ev=>{ev.preventDefault();lgErr('');auth.signInWithRedirect(prov2)};
 $('lgForm').addEventListener('submit',ev=>{ev.preventDefault();const mail=$('lgMail').value.trim(),pw=$('lgPw').value;
  if(!/^[^@\s]+@[^@\s]+[.][^@\s]{2,}$/.test(mail)){lgErr('Vul een geldig e-mailadres in.');return}
  if(pw.length<6){lgErr('Het wachtwoord is minimaal 6 tekens.');return}lgErr('');
- auth.signInWithEmailAndPassword(mail,pw).catch(e=>{const c=e&&e.code;lgErr(c==='auth/network-request-failed'?'Geen verbinding. Inloggen kan alleen online.':c==='auth/too-many-requests'?'Te vaak geprobeerd. Wacht even en probeer opnieuw.':'Onjuist e-mailadres of wachtwoord.')})});
+ try{localStorage.setItem('lr-mail',mail)}catch(e){}auth.signInWithEmailAndPassword(mail,pw).catch(e=>{const c=e&&e.code;lgErr(c==='auth/network-request-failed'?'Geen verbinding. Inloggen kan alleen online.':c==='auth/too-many-requests'?'Te vaak geprobeerd. Wacht even en probeer opnieuw.':'Onjuist e-mailadres of wachtwoord.')})});
 $('lgForgot').onclick=ev=>{ev.preventDefault();const mail=$('lgMail').value.trim();if(!mail){lgErr('Vul eerst je e-mailadres in.');return}
  auth.sendPasswordResetEmail(mail).then(()=>lgErr('Er is een mail naar '+mail+' gestuurd om een wachtwoord in te stellen (kijk ook in spam). Log daarna hier in met e-mail en wachtwoord.'),e=>lgErr('Versturen mislukt ('+((e&&e.code)||'onbekend')+').'))};
-$('bOut').onclick=()=>auth.signOut();
+$('bOut').onclick=()=>{if(confirm('Uitloggen? Daarna moet je op dit apparaat opnieuw inloggen.'))auth.signOut()};
 let ME={kantoor:false,rol:'bewerken',corps:null};
 let fixBusy=false;
 async function runFixes2(docs){if(!ME.kantoor)return;
