@@ -141,7 +141,7 @@ progress{width:100%;height:10px}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto;z-index:2000}
 .ov.on{display:flex}
 .dlg{background:#fff;border-radius:16px;max-width:760px;width:100%;padding:20px}
-.hnum span{display:inline-block;transform:translate(-50%,-50%);line-height:1.2;max-width:140px;white-space:normal;text-align:center;font-weight:700;color:#13201a;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;background:none;border:0;padding:0}
+.hnum span{display:inline-block;transform:translate(-50%,-50%);line-height:1.2;max-width:140px;white-space:normal;text-align:center;font-weight:500;color:#9aa3a0;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;background:none;border:0;padding:0}
 .adlg{max-width:1100px!important;max-height:92vh;overflow:auto;padding:24px 28px}.ahead{display:flex;align-items:center;gap:10px;margin-bottom:14px}.ahead h3{font-size:24px}
 .arules{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}.arules>div{border-radius:12px;padding:10px 16px}.arules .ok{background:#eaf7ec;border:1px solid #bfe5c4}.arules .no{background:#fdeeee;border:1px solid #f3c4bf}.arules ul{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.6}
 .agrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:22px;align-items:start}.agrid h4{font-size:17px;margin:0 0 10px}
@@ -1102,8 +1102,8 @@ async function loadVboView(){if(!map||map.getZoom()<17||vboBusy)return;const key
  try{const fs2=await getAll(API+'verblijfsobject/items?f=json&limit=1000&bbox='+key,6);const nv=new Map();
   fs2.forEach(f=>{const pr=f.properties;if(!pr||/ingetrokken|niet gerealiseerd|ten onrechte/i.test(pr.status||''))return;const c=f.geometry&&f.geometry.coordinates;if(!c)return;nv.set(pr.identificatie||(c[0]+','+c[1]),{nr:String(pr.huisnummer??''),letter:pr.huisletter||'',toev:pr.toevoeging||'',ll:[c[1],c[0]],c})});
   vboView=nv;vboKey=key}catch(e){}finally{vboBusy=false}drawNums()}
-function drawNums(){if(!map||!window.L||typeof panden==='undefined')return;if(!numLayer)numLayer=L.layerGroup().addTo(map);numLayer.clearLayers();if(!hnOn||map.getZoom()<17)return;
- const z=map.getZoom();const fs=z>=20?13:z>=19?12:z>=18?11:9;
+function drawNums(){if(!map||!window.L||typeof panden==='undefined')return;if(!numLayer)numLayer=L.layerGroup().addTo(map);numLayer.clearLayers();if(!hnOn||map.getZoom()<19)return;
+ const z=map.getZoom();const fs=z>=21?10:z>=20?9:8;
  const grp=new Map();const lab=(v)=>v.nr+(v.letter||'')+(v.toev?'-'+v.toev:'');
  vboView.forEach((v)=>{let pid=null;for(const [id,p] of panden){if(p.f&&p.f.geometry&&inPoly(v.c,p.f.geometry)){pid=id;break}}const k=pid||('x'+v.ll.join(','));if(!grp.has(k))grp.set(k,{pid,list:[]});grp.get(k).list.push(v)});
  const put=(ll,t)=>numLayer.addLayer(L.marker(ll,{interactive:false,icon:L.divIcon({className:'hnum',html:'<span style="font-size:'+fs+'px">'+esc(t)+'</span>',iconSize:null})}));
