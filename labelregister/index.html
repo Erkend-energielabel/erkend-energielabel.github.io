@@ -438,7 +438,7 @@ auth.onAuthStateChanged(async u=>{$('login').hidden=!!u;unsubs.forEach(f=>f());u
  if(!ME.corps.length){dbErr({code:'permission-denied'});return}
  const parts={};ME.corps.forEach(c=>{unsubs.push(COL.where('corp','==',c).onSnapshot(s=>{parts[c]=s.docs;applyDocs([].concat(...Object.values(parts)))},dbErr))})});
 
-function prep(o){o._s=status(o);o._g=o.label?geldig(o):'';o._a=adres(o);o._q=[o._a,o.pc,o.pl,o.pand,o.vbo,o.cx,o.opm,o.adviseur,o.vhe].join(' ').toLowerCase();return o}
+function prep(o){o._s=status(o);o._g=o.label?geldig(o):'';o._a=adres(o);o._q=[o._a,o.pc,o.pl,o.pand,o.vbo,o.cx,o.opm,ME.kantoor?o.adviseur:'',o.vhe].join(' ').toLowerCase();return o}
 
 // ---------- corporatie ----------
 let curCorp='';try{curCorp=localStorage.getItem('lr-corp')||''}catch(e){}
