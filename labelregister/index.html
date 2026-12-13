@@ -207,7 +207,6 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
    <span class="sp"></span>
    <select id="corp" aria-label="Opdrachtgever"></select>
    <button class="hbtn" id="bNewC" hidden>+ Opdrachtgever</button>
-   <button class="hbtn" id="bRenC" hidden title="Naam van deze opdrachtgever wijzigen">✎ Naam</button>
    <button class="hbtn" id="bAcc" hidden>Toegang</button>
    <button class="hbtn" id="bLog" hidden>Logboek <span id="logBadge" class="lbadge" hidden></span></button>
    <button class="hbtn" id="bTrash" hidden>Prullenbak</button>
@@ -221,7 +220,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
 <section id="vOverzicht">
  <div class="cband"><div class="wrap cbin">
   <div class="clogo" id="cLogo"></div>
-  <div class="cname"><span class="mut">Opdrachtgever</span><b id="cName">–</b><span class="mut" id="cMeta"></span></div>
+  <div class="cname"><span class="mut">Opdrachtgever</span><span style="display:flex;align-items:center;gap:10px"><b id="cName">–</b><button class="hbtn" id="bRenC" hidden title="Naam van deze opdrachtgever wijzigen" style="font-size:13px">✎ Naam</button></span><span class="mut" id="cMeta"></span></div>
   <div class="cxpick" style="flex:0 1 220px"><span class="mut">Plaats</span><select id="plSel"><option value="">Alle plaatsen</option></select></div>
   <div class="cxpick"><span class="mut">Complex</span><select id="cxSel"><option value="">Alle complexen</option></select></div>
   <span class="sp"></span>
