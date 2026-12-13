@@ -97,7 +97,7 @@ header select option{color:#13201a}
 #rap table{width:100%;border-collapse:collapse;font-size:9.5pt}#rap th,#rap td{border-bottom:1px solid #dde5dc;padding:3px 5px;text-align:left}#rap th{background:#eef5ef}#rap tr{break-inside:avoid}
 #rap .bar{display:flex;height:12px;border-radius:3px;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}#rap *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #rap .ch{display:inline-block;min-width:34px;text-align:center;font-weight:700;border-radius:3px;padding:0 4px}#rap .red{color:#d23a26;font-weight:700}#rap .ft{margin-top:14px;border-top:1px solid #7AB648;padding-top:6px;font-size:8.5pt;color:#5b6a62}}
-body.ro #bNewCx,body.ro #advFold,body.ro .advcol,body.ro .tabs button[data-v=kaart],body.ro #bRap,body.ro #bXls,body.ro #bExp,body.ro #bkDl,body.ro #geenExp,body.ro #bToMap,body.ro #bLab,body.ro #bImp,body.ro #mAdd,body.ro #mAssign,body.ro #eSav,body.ro #eDel,body.ro .cxe,body.ro #bkIn,body.ro label[for=bkIn]{display:none!important}
+body.ro #bNewCx,body.ro #bRenC,body.ro #advFold,body.ro .advcol,body.ro .tabs button[data-v=kaart],body.ro #bRap,body.ro #bXls,body.ro #bExp,body.ro #bkDl,body.ro #geenExp,body.ro #bToMap,body.ro #bLab,body.ro #bImp,body.ro #mAdd,body.ro #mAssign,body.ro #eSav,body.ro #eDel,body.ro .cxe,body.ro #bkIn,body.ro label[for=bkIn]{display:none!important}
 #mGast{display:none}body.ro #mGast{display:block}body.ro #mBoxSel,body.ro #mBoxAdd{display:none!important}body.ext #logoBtn,body.ext label[for=bkIn]{display:none!important}
 .qhit{background:#eaf3ea;border:1px solid #cfe3cf;border-radius:10px;padding:10px 14px;margin:8px 0;font-size:15px}.qhit button{min-height:34px;margin-left:8px}
 .sbar{display:flex;height:16px;border-radius:4px;overflow:hidden;min-width:120px;background:var(--soft)}.cxr{cursor:pointer}.cxr:hover{background:var(--soft)}.cxr.sel{background:#dff0e1}
@@ -207,6 +207,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
    <span class="sp"></span>
    <select id="corp" aria-label="Opdrachtgever"></select>
    <button class="hbtn" id="bNewC" hidden>+ Opdrachtgever</button>
+   <button class="hbtn" id="bRenC" hidden title="Naam van deze opdrachtgever wijzigen">✎ Naam</button>
    <button class="hbtn" id="bAcc" hidden>Toegang</button>
    <button class="hbtn" id="bLog" hidden>Logboek <span id="logBadge" class="lbadge" hidden></span></button>
    <button class="hbtn" id="bTrash" hidden>Prullenbak</button>
@@ -540,7 +541,7 @@ function applyDocs(docs){lastDocs=docs;if(!PV){runFixes(docs);setTimeout(autoDoe
  docs.filter(d=>d.id.startsWith('_cx_')).forEach(d=>{const x=d.data();if(x.corp&&x.cx&&!x.verwijderd)cxMeta[x.corp+'|'+x.cx]=x});
  docs.filter(d=>d.id.startsWith('_logo_')).forEach(d=>{const x=d.data();if(x.corp&&x.data)logos[x.corp]=x.data});
  const raw=docs.filter(d=>!d.id.startsWith('_')).map(d=>({...d.data(),id:d.id}));trash=raw.filter(o=>o.verwijderd);all=raw.filter(o=>!o.verwijderd&&(!PV||PV.corps.includes(o.corp))).map(prep);if(PV){Object.keys(logos).forEach(k=>{if(!PV.corps.includes(k))delete logos[k]})}fillCorps();render();if(map)paintAll();buildSel()}
-function applyRole(){const ro=!ME.kantoor;if(ro&&!$('vKaart').hidden)show('overzicht');document.body.classList.toggle('ro',ro);document.body.classList.toggle('ext',!ME.kantoor);$('bAcc').hidden=!ME.kantoor;$('bLog').hidden=!ME.kantoor;$('bTrash').hidden=!ME.kantoor;if(ME.kantoor)logBadge();$('bNewC').hidden=!ME.kantoor;const u=auth.currentUser;$('bOut').textContent='Uitloggen';$('bOut').title='Ingelogd als '+(u&&u.email||'')}
+function applyRole(){const ro=!ME.kantoor;if(ro&&!$('vKaart').hidden)show('overzicht');document.body.classList.toggle('ro',ro);document.body.classList.toggle('ext',!ME.kantoor);$('bAcc').hidden=!ME.kantoor;$('bLog').hidden=!ME.kantoor;$('bTrash').hidden=!ME.kantoor;if(ME.kantoor)logBadge();$('bNewC').hidden=!ME.kantoor;$('bRenC').hidden=!ME.kantoor;const u=auth.currentUser;$('bOut').textContent='Uitloggen';$('bOut').title='Ingelogd als '+(u&&u.email||'')}
 const dbErr=e=>{const u=auth.currentUser;$('emp').textContent=e.code==='permission-denied'?'Je hebt (nog) geen toegang tot het labelregister met '+(u&&u.email||'dit account')+'. Vraag Erkend-Energielabel.nl om toegang, of log in met het e-mailadres en wachtwoord dat je hebt gekregen.':'Laden mislukt: '+e.message};
 let unsubs=[];
 function logVisit(u){try{const k='lr-log-'+u.uid;const last=+sessionStorage.getItem(k)||0;if(Date.now()-last<30*60*1000)return;sessionStorage.setItem(k,Date.now());
@@ -570,6 +571,23 @@ function fillCorps(){const names=[...new Set([...corps,...all.map(o=>o.corp).fil
  const cc=$('fCx').value;cxs.sort((a,b)=>(isFav(b)-isFav(a))||a.localeCompare(b,'nl',{numeric:true}));$('fCx').innerHTML='<option value="">Alle complexen</option>'+cxs.map(c=>`<option value="${esc(c)}"${c===cc?' selected':''}>${isFav(c)?'★ ':''}${esc(cxLabel(c))}</option>`).join('');$('cxSel').innerHTML=$('fCx').innerHTML;$('cxSel').value=$('fCx').value;
  $('dlCx').innerHTML=cxs.map(c=>`<option value="${esc(c)}">${esc(cxInfo(c).naam||'')}</option>`).join('');fillCxN()}
 $('corp').onchange=()=>{$('plSel').value='';$('fCx').value='';if($('corp').value==='__new'){$('c_n').value='';$('ovC').classList.add('on');$('c_n').focus();fillCorps();return}curCorp=$('corp').value;try{localStorage.setItem('lr-corp',curCorp)}catch(e){}shown=100;fillCorps();render();if(map)paintAll();buildSel()};
+async function renameCorp(oldN,newN){
+ const snap=await COL.where('corp','==',oldN).get();const upd=[],dels=[];
+ snap.docs.forEach(d=>{const x=d.data();
+  if(d.id.startsWith('_cx_')){upd.push([cxId(newN,x.cx),{...x,corp:newN}]);dels.push(d.id)}
+  else if(d.id.startsWith('_logo_')){upd.push(['_logo_'+newN.toLowerCase().replace(/[^a-z0-9]+/g,'-'),{...x,corp:newN}]);dels.push(d.id)}
+  else if(!d.id.startsWith('_'))upd.push([d.id,{corp:newN,upd:today}])});
+ await saveMany(upd);
+ for(let i=0;i<dels.length;i+=400){const bt=fs.batch();dels.slice(i,i+400).forEach(id=>bt.delete(COL.doc(id)));await bt.commit()}
+ await COL.doc('_meta').set({corps:firebase.firestore.FieldValue.arrayUnion(newN)},{merge:true});
+ await COL.doc('_meta').update({corps:firebase.firestore.FieldValue.arrayRemove(oldN)});
+ const tg=await TG.get();for(const d of tg.docs){const x=d.data();if((x.corps||[]).includes(oldN))await TG.doc(d.id).set({corps:x.corps.map(c=>c===oldN?newN:c)},{merge:true})}
+ try{favs=new Set([...favs].map(k=>k.startsWith(oldN+'|')?newN+k.slice(oldN.length):k));localStorage.setItem('lr-favs',JSON.stringify([...favs]))}catch(e){}
+}
+$('bRenC').onclick=async()=>{if(!ME.kantoor||!curCorp)return;const old=curCorp;const n=(prompt('Nieuwe naam voor '+old+':',old)||'').trim();if(!n||n===old)return;
+ if(corps.includes(n)){alert('Die naam bestaat al.');return}
+ if(!confirm('Opdrachtgever '+old+' hernoemen naar '+n+'? Alle woningen, complexen, het logo en de toegang gaan mee.'))return;
+ mst('Bezig met hernoemen…');try{await renameCorp(old,n);curCorp=n;try{localStorage.setItem('lr-corp',n)}catch(e){}mst('Opdrachtgever hernoemd naar '+n+'. De lijst wordt bijgewerkt.')}catch(e){alert('Hernoemen mislukt: '+e.message)}};
 $('cCan').onclick=()=>$('ovC').classList.remove('on');
 $('bNewC').onclick=()=>{$('c_n').value='';$('ovC').classList.add('on');setTimeout(()=>$('c_n').focus(),50)};
 $('cGo').onclick=async()=>{const n=$('c_n').value.trim();if(!n)return;try{await COL.doc('_meta').set({corps:firebase.firestore.FieldValue.arrayUnion(n)},{merge:true});curCorp=n;try{localStorage.setItem('lr-corp',n)}catch(e){}$('ovC').classList.remove('on');fillCorps();buildSel();mst('Opdrachtgever '+n+' aangemaakt. Tik nu op Toevoegen + labels ophalen.')}catch(e){$('ovC').classList.remove('on');const t=e.code==='permission-denied'?'Geen schrijfrechten: je bent ingelogd als '+(auth.currentUser&&auth.currentUser.email)+'. Alleen @delaatbouwbegeleiding.nl en het kantoor-account mogen opslaan.':'Opslaan mislukt: '+e.message;mst(t);msg(t)}};
