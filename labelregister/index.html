@@ -79,6 +79,7 @@ header select option{color:#13201a}
 .opg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.opg div{border:1px solid var(--line);border-radius:12px;padding:10px 14px}.opg b{display:block;font-size:28px;line-height:1.1}.opgbar{height:14px;border-radius:7px;background:#fde2e0;overflow:hidden;margin-top:10px}.opgbar div{height:100%;background:#3CB54A}@media(max-width:600px){.opg{grid-template-columns:repeat(2,minmax(0,1fr))}}body.ro #planXls{display:none!important}
 .lbadge{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:#e2001a;color:#fff;font-size:12px;margin-left:4px}
 .cxul{font-size:12px;color:var(--mut)}.cxu{min-height:30px;padding:2px 6px;font-size:13px;width:auto}
+.selc{width:34px}.selc input{width:20px;height:20px;min-height:auto}body.ro .selc,body.ro #bDelSel{display:none!important}
 .cxe{min-height:28px;padding:0 8px;font-size:13px;margin-left:4px;background:transparent;border:1px solid var(--line)}
 #rap{display:none}
 @media print{#rap .rband{display:flex;align-items:center;gap:14px;background:linear-gradient(120deg,#0B3D2E,#3CB54A);color:#fff;border-radius:10px;padding:10px 14px;margin-bottom:10px}#rap .rlogo{background:#fff;border-radius:8px;padding:4px 8px}#rap .rlogo img{max-height:40px;max-width:170px;display:block}#rap .rtitel{flex:1}#rap .rsub{font-size:9pt;opacity:.9}#rap .rh1{font-size:20pt;font-weight:700;line-height:1.1}}
@@ -247,11 +248,12 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
     <button id="bLab">Labels bijwerken (EP-Online)</button>
     <button id="bImp">Complexen inlezen (Excel)</button>
     <button id="bExp">Exporteren (CSV)</button>
+    <button class="danger" id="bDelSel" hidden>Selectie verwijderen (<span id="selN">0</span>)</button>
     <span class="sp"></span><span id="cnt" class="id"></span>
    </div>
    <progress id="pLab" value="0" max="1" hidden></progress>
    <div id="msg"></div><div id="qHit" class="qhit" hidden></div>
-   <div class="scroll"><table class="stack"><thead><tr><th>Status</th><th>Label</th><th>Adres</th><th>Complex</th><th>Geldig tot</th><th class="advcol">Afgemeld door</th><th>Pand-ID</th><th>VBO-ID</th></tr></thead><tbody id="tb"></tbody></table></div>
+   <div class="scroll"><table class="stack"><thead><tr><th class="selc"><input type="checkbox" id="selAll" title="Alles in de lijst selecteren"></th><th>Status</th><th>Label</th><th>Adres</th><th>Complex</th><th>Geldig tot</th><th class="advcol">Afgemeld door</th><th>Pand-ID</th><th>VBO-ID</th></tr></thead><tbody id="tb"></tbody></table></div>
    <div id="emp" class="empty">Laden…</div>
    <button id="more" hidden style="display:block;margin:14px auto 0">Meer tonen</button>
   </details>
@@ -278,6 +280,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
     <div class="mrow"><input id="mCx" list="dlCx" placeholder="Complexnummer, bijv. 422"></div>
     <div class="mrow"><input id="mCxN" list="dlCxN" autocomplete="off" placeholder="Complexnaam, bijv. Vorrinklaan e.o."><input id="mPrj" placeholder="Projectnummer, bijv. EE26-158"></div>
     <div class="mrow"><button class="pri" id="mAdd" disabled>Toevoegen + labels ophalen</button></div>
+    <div class="mrow"><button class="danger" id="mDel" hidden>Geselecteerde uit register verwijderen</button></div>
     <div class="mrow"><button id="mAssign" disabled title="Alleen complexgegevens aanpassen voor woningen die al in het register staan">Alleen complex toewijzen</button></div>
     <progress id="mProg" value="0" max="1" hidden style="margin-top:8px"></progress>
     <div id="mSt" class="mut" style="margin-top:6px"></div>
@@ -534,7 +537,7 @@ $('bToMap').onclick=()=>show('kaart');
 $('fSt').innerHTML+=Object.entries(ST).map(([k,v])=>`<option value="${k}">${v.t}</option>`).join('');
 $('fLb').innerHTML+='<option value="w:E">Slecht: E, F en G</option><option value="w:D">D of slechter</option><option value="w:C">C of slechter</option><option value="cd">C en D (volgende stap)</option><option value="-">Geen label</option>'+LABELS.map(l=>`<option>${l}</option>`).join('');
 $('e_lab').innerHTML='<option value="">Geen label</option>'+LABELS.map(l=>`<option>${l}</option>`).join('');
-let shown=100,kpiF='',view=[],yrF='',advF='',planRows=[];const cxOpen=new Set();
+let shown=100,kpiF='',view=[],yrF='',advF='',planRows=[];const lsel=new Set();const cxOpen=new Set();
 function cxDetail(k,ws,cnt){const srt=ws.slice().sort((a,b)=>((a.label?LABELS.indexOf(a.label):99)-(b.label?LABELS.indexOf(b.label):99))*-1||a._a.localeCompare(b._a,'nl',{numeric:true}));
  return `<tr class="cxd"><td colspan="9"><div class="cxsum">${[...LABELS,'-'].filter(l=>cnt[l]).map(l=>`${l==='-'?'<span class="chip none">Geen</span>':chip(l)} <b>${cnt[l]}</b>`).join('&nbsp;&nbsp; ')}<button class="cxlist" data-cx="${esc(k)}">Toon in de lijst</button><button class="cxm pri" data-cx="${esc(k)}">Bekijk op BAG-kaart</button></div><div class="cxadd"><input class="ca_pc" placeholder="Postcode"><input class="ca_nr" placeholder="Huisnr + toev."><button class="ca_go" data-cx="${esc(k)}">+ Adres toevoegen</button><span class="mut ca_st"></span></div><div class="scroll"><table class="cxdt"><thead><tr><th>Adres</th><th>Label</th><th>Status</th><th>Geldig tot</th><th class="advcol">Afgemeld door</th><th></th></tr></thead><tbody>${srt.map(o=>`<tr data-id="${esc(o.id)}"><td>${esc(o._a)} <span class="id">${esc(o.pc)}</span></td><td>${chip(o.label)}</td><td><span class="st"><i style="background:${ST[o._s].c}"></i>${ST[o._s].t}</span></td><td>${esc(nl(o._g))}</td><td class="advcol">${esc(o.adviseur||'')}</td><td style="text-align:right"><button class="ca_del" data-id="${esc(o.id)}" title="Adres verwijderen">✕</button></td></tr>`).join('')}</tbody></table></div></td></tr>`}
 function render(){
@@ -600,12 +603,13 @@ function render(){
   if(yrF){if(!o._g)return false;if(yrF==='old'?o._g>=today:yrF[0]==='v'?(o._g>=today||o._g.slice(0,4)!==yrF.slice(1)):(o._g.slice(0,4)!==yrF||o._g<today))return false}if(advF&&o.adviseur!==advF)return false;if(fl){if(fl==='cd'){if(o.label!=='C'&&o.label!=='D')return false}else if(fl.startsWith('w:')){if(!o.label||LABELS.indexOf(o.label)<LABELS.indexOf(fl.slice(2)))return false}else if(fl==='-'?o.label:o.label!==fl)return false}if(fc&&o.cx!==fc)return false;if(!plOk(o))return false;if(q&&!o._q.includes(q))return false;return true});
  const s=$('srt').value,byA=(a,b)=>a._a.localeCompare(b._a,'nl',{numeric:true});
  view.sort(s==='exp'?(a,b)=>((!a.label?'0':a._g||'9')).localeCompare(!b.label?'0':b._g||'9')||byA(a,b):s==='adr'?byA:s==='lab'?(a,b)=>((a.label?LABELS.indexOf(a.label):99)-(b.label?LABELS.indexOf(b.label):99))||byA(a,b):(a,b)=>(a.cx||'').localeCompare(b.cx||'','nl',{numeric:true})||byA(a,b));
- let lastCx=null;$('tb').innerHTML=view.slice(0,shown).map(o=>{const st=ST[o._s];let gh='';if(s==='cx'&&(o.cx||'')!==lastCx){lastCx=o.cx||'';const n=view.filter(x=>(x.cx||'')===lastCx).length;const gws=view.filter(x=>(x.cx||'')===lastCx);gh=`<tr class="gh"><td colspan="8">${esc(straten(gws))} <span class="cxgr" style="font-weight:400">· ${lastCx?'complex '+esc(cxLabel(lastCx)):'zonder complex'} · ${n} woningen</span></td></tr>`}return gh+`<tr data-id="${esc(o.id)}"><td><span class="st"><i style="background:${st.c}"></i>${st.t}</span></td><td>${chip(o.label)}</td><td><b>${esc(o._a)}</b><br><span class="id">${esc([o.pc,o.pl].filter(Boolean).join(' '))}</span></td><td>${esc(o.cx)}${cxInfo(o.cx).naam?`<br><span class="id">${esc(cxInfo(o.cx).naam)}</span>`:''}</td><td>${esc(nl(o._g))}</td><td class="advcol">${esc(o.adviseur||'')}${o.reg?`<br><span class="id">${esc(nl(o.reg))}</span>`:''}</td><td class="id">${esc(o.pand)}</td><td class="id">${esc(o.vbo)}</td></tr>`}).join('');
+ let lastCx=null;$('tb').innerHTML=view.slice(0,shown).map(o=>{const st=ST[o._s];let gh='';if(s==='cx'&&(o.cx||'')!==lastCx){lastCx=o.cx||'';const n=view.filter(x=>(x.cx||'')===lastCx).length;const gws=view.filter(x=>(x.cx||'')===lastCx);gh=`<tr class="gh"><td colspan="9">${esc(straten(gws))} <span class="cxgr" style="font-weight:400">· ${lastCx?'complex '+esc(cxLabel(lastCx)):'zonder complex'} · ${n} woningen</span></td></tr>`}return gh+`<tr data-id="${esc(o.id)}"><td class="selc"><input type="checkbox" class="selw" data-id="${esc(o.id)}"${lsel.has(o.id)?' checked':''}></td><td><span class="st"><i style="background:${st.c}"></i>${st.t}</span></td><td>${chip(o.label)}</td><td><b>${esc(o._a)}</b><br><span class="id">${esc([o.pc,o.pl].filter(Boolean).join(' '))}</span></td><td>${esc(o.cx)}${cxInfo(o.cx).naam?`<br><span class="id">${esc(cxInfo(o.cx).naam)}</span>`:''}</td><td>${esc(nl(o._g))}</td><td class="advcol">${esc(o.adviseur||'')}${o.reg?`<br><span class="id">${esc(nl(o.reg))}</span>`:''}</td><td class="id">${esc(o.pand)}</td><td class="id">${esc(o.vbo)}</td></tr>`}).join('');
 {const hit=$('qHit');const qq=$('q').value.trim().toLowerCase();
  if(qq.length>=3){const loc=view.slice(0,6),oth=all.filter(o=>o.corp!==curCorp&&o._q.includes(qq)).slice(0,6);
   if(loc.length&&loc.length<=5)hit.innerHTML=loc.map(o=>`<div><b>${esc(o._a)}</b> ${esc(o.pc)} → <b>${esc(cxTxt(o))}</b></div>`).join('');
   else if(0)hit.innerHTML=oth.map(o=>`<div><b>${esc(o._a)}</b> ${esc(o.pc)} → <b>${esc(o.corp)}</b>, ${esc(cxTxt(o))}<button data-c="${esc(o.corp)}">Open ${esc(o.corp)}</button></div>`).join('');
   else hit.innerHTML='';hit.hidden=!hit.innerHTML}else hit.hidden=true}
+ {const vis=new Set(view.map(o=>o.id));[...lsel].forEach(id=>{if(!all.some(o=>o.id===id))lsel.delete(id)});$('selN').textContent=lsel.size;$('bDelSel').hidden=!lsel.size;$('selAll').checked=view.length&&view.every(o=>lsel.has(o.id));}
  $('emp').hidden=!!view.length;
  if(!view.length)$('emp').textContent=!curCorp?'Maak eerst een corporatie aan (keuzelijst rechtsboven).':b.length?'Geen woningen met deze filters.':'Nog geen woningen bij '+curCorp+'. Klik op "+ Panden selecteren op kaart".';
  $('more').hidden=view.length<=shown;
@@ -685,6 +689,10 @@ $('planXls').onclick=async()=>{if(!ME.kantoor)return;try{await loadXlsx()}catch(
  XLSX.writeFile(wb,'Opnameplanning_'+curCorp.replace(/[^\w-]+/g,'_')+'_'+today+'.xlsx')};
 function openList(){$('lstFold').open=true}
 ['vFold','lstFold'].forEach(id=>{try{const v=localStorage.getItem('lr-f-'+id);if(v!==null)$(id).open=v==='1'}catch(e){}$(id).addEventListener('toggle',()=>{try{localStorage.setItem('lr-f-'+id,$(id).open?'1':'0')}catch(e){}})});
+$('selAll').onchange=()=>{if($('selAll').checked)view.forEach(o=>lsel.add(o.id));else view.forEach(o=>lsel.delete(o.id));render()};
+$('bDelSel').onclick=async()=>{const ids=[...lsel];if(!ids.length)return;const ws=all.filter(o=>lsel.has(o.id));const cs=[...new Set(ws.map(o=>o.cx||'zonder complex'))];
+ if(!confirm('Weet je zeker dat je '+ids.length+' woningen wilt verwijderen?\n\nComplexen: '+cs.slice(0,6).join(', ')+(cs.length>6?' …':'')+'\n\nZe gaan naar de prullenbak en zijn 30 dagen terug te zetten.'))return;
+ try{await softDel(ids);lsel.clear();msg(ids.length+' woningen staan in de prullenbak.')}catch(err){alert('Verwijderen mislukt: '+err.message)}};
 $('efg').onclick=e=>{const b=e.target.closest('.efgb');if(!b)return;$('fLb').value=$('fLb').value===b.dataset.l?'':b.dataset.l;shown=100;render();if($('fLb').value)openList();document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
 if($('crpB'))$('crpB').onclick=e=>{const r=e.target.closest('.crp');if(!r)return;curCorp=r.dataset.c;try{localStorage.setItem('lr-corp',curCorp)}catch(x){}shown=100;fillCorps();render();if(map)paintAll();buildSel();window.scrollTo({top:0,behavior:'smooth'})};
 async function addAddr(btn){const box=btn.closest('.cxadd'),st=box.querySelector('.ca_st');const pc=normPc(box.querySelector('.ca_pc').value),raw=box.querySelector('.ca_nr').value.trim();const m=raw.match(/^(\d+)\s*[-\s]?\s*(.*)$/);
@@ -758,7 +766,7 @@ const EF=['cx','straat','nr','pc','pl','pand','vbo','lab','reg','gt','opm'];
 function openE(o){editId=o.id;$('eT').textContent=o._a||'Woning';$('eInfo').textContent=(o.adviseur&&ME.kantoor?'Afgemeld door '+o.adviseur+(o.reg?' op '+nl(o.reg):'')+' · ':'')+(o.labelCheck?'Label laatst opgezocht: '+nl(o.labelCheck):'Label nog niet opgezocht in EP-Online')+' · '+ST[o._s].t;
  const v={cx:o.cx,straat:o.straat,nr:[o.nr,o.letter,o.toev].filter(Boolean).join(' '),pc:o.pc,pl:o.pl,pand:o.pand,vbo:o.vbo,lab:o.label||'',reg:o.reg,gt:o.geldigTot,opm:o.opm};
  EF.forEach(f=>$('e_'+f).value=v[f]||'');$('e_uitz').value=o.uitz||'';{const hs=(o.hist||[]).slice().sort((a,b)=>String(a.d).localeCompare(String(b.d)));$('e_hist').innerHTML=hs.length?hs.map(x=>`${esc(nl(x.d))}: ${x.van?chip(x.van)+' → ':''}${chip(x.label)}${x.bron?' <span class="id">('+esc(x.bron)+')</span>':''}`).join('<br>'):'Nog geen wijzigingen vastgelegd (geschiedenis loopt vanaf 13-12-2026).';}{const ex=[o.ep2?'EP2 '+o.ep2+' kWh/m²·jr':'',o.ei?'energie-index '+o.ei:''].filter(Boolean).join(' · ');if(ex)$('eInfo').textContent+=' · '+ex}$('e_cxn').value=cxInfo(o.cx).naam||'';const pn=o.pand?base().filter(x=>x.pand===o.pand).length:0;$('e_pn').textContent=pn;$('e_pall').closest('div').hidden=pn<2;$('e_pall').checked=true;$('ovE').classList.add('on')}
-$('tb').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const o=all.find(x=>x.id===tr.dataset.id);if(o)openE(o)};
+$('tb').onclick=e=>{const cb=e.target.closest('.selw,.selc');if(cb){const i=e.target.closest('tr[data-id]');if(e.target.classList.contains('selw')){if(e.target.checked)lsel.add(e.target.dataset.id);else lsel.delete(e.target.dataset.id);$('selN').textContent=lsel.size;$('bDelSel').hidden=!lsel.size}return}const tr=e.target.closest('tr[data-id]');if(!tr)return;const o=all.find(x=>x.id===tr.dataset.id);if(o)openE(o)};
 $('eCan').onclick=()=>$('ovE').classList.remove('on');
 $('eSav').onclick=async()=>{const m=$('e_nr').value.trim().match(/^(\d+)\s*(.*)$/);
  const d={cx:normCx($('e_cx').value),uitz:$('e_uitz').value,straat:$('e_straat').value.trim(),nr:m?m[1]:$('e_nr').value.trim(),letter:'',toev:m?m[2].trim():'',pc:normPc($('e_pc').value),pl:$('e_pl').value.trim(),pand:normId($('e_pand').value),vbo:normId($('e_vbo').value),label:$('e_lab').value,reg:$('e_reg').value,geldigTot:$('e_gt').value,opm:$('e_opm').value.trim(),upd:today};
@@ -969,11 +977,13 @@ function buildSel(){if(!$('mNP'))return;const woon=$('mWoon').checked;mrows=[];
  for(const id of sel)for(const v of (vboCache.get(id)||[])){if(woon&&!/woon/i.test(v.gebruiksdoel||''))continue;mrows.push({pand:id,vbo:v.identificatie,straat:v.openbare_ruimte_naam||'',nr:String(v.huisnummer??''),letter:v.huisletter||'',toev:v.toevoeging||'',pc:normPc(v.postcode||''),pl:v.woonplaats_naam||''})}
  mrows.sort((a,b)=>(a.pc+a.straat).localeCompare(b.pc+b.straat)||(+a.nr-+b.nr)||(a.letter+a.toev).localeCompare(b.letter+b.toev));
  const have=new Map(base().filter(o=>o.vbo).map(o=>[o.vbo,o]));const nNew=mrows.filter(r=>!have.has(r.vbo)).length;
- $('mNP').textContent=sel.size;$('mNV').textContent=mrows.length;$('mNN').textContent=nNew;$('mAdd').disabled=!mrows.length&&!labBusy;$('mAssign').disabled=!mrows.length||!curCorp;if(!curCorp&&mrows.length)mst('Maak eerst een corporatie aan: tik op de knop hieronder of kies rechtsboven + Nieuwe corporatie.');
+ $('mNP').textContent=sel.size;$('mNV').textContent=mrows.length;$('mNN').textContent=nNew;$('mAdd').disabled=!mrows.length&&!labBusy;{const inReg=base().filter(o=>o.pand&&sel.has(o.pand));$('mDel').hidden=!inReg.length;$('mDel').textContent='Geselecteerde uit register verwijderen ('+inReg.length+')'}$('mAssign').disabled=!mrows.length||!curCorp;if(!curCorp&&mrows.length)mst('Maak eerst een corporatie aan: tik op de knop hieronder of kies rechtsboven + Nieuwe corporatie.');
  $('mlist').innerHTML=mrows.length?'<table><tbody>'+mrows.slice(0,800).map(r=>{const o=have.get(r.vbo);return `<tr><td>${esc(r.straat)} ${esc(r.nr)}${esc(r.letter)}${r.toev?' '+esc(r.toev):''}<br><span class="mut" style="font-size:12px">${esc(r.pc)} ${esc(r.pl)}</span></td><td style="text-align:right">${o?chip(o.label)+'<br><span class="mut" style="font-size:12px">'+esc(o._g?nl(o._g):(o.labelCheck?'geen label':'nog opzoeken'))+'</span>':'<span class="mut">nieuw</span>'}</td></tr>`}).join('')+'</tbody></table>':'<p class="mut">Nog geen panden geselecteerd.</p>'}
 $('mWoon').onchange=buildSel;
 $('mRect').onclick=()=>{rectMode=!rectMode;rS=null;$('mRect').classList.toggle('on',rectMode);mst(rectMode?'Tik op de eerste hoek van het kader…':'')};
 $('mView').onclick=()=>{if(map.getZoom()<MINZ){mst('Zoom eerst verder in.');return}const b=map.getBounds();panden.forEach((p,id)=>{if(b.intersects(p.lay.getBounds()))tog(id,true)})};
+$('mDel').onclick=async()=>{const ws=base().filter(o=>o.pand&&sel.has(o.pand));if(!ws.length)return;if(!confirm('Weet je zeker dat je '+ws.length+' woningen in '+sel.size+' geselecteerde panden uit het register van '+curCorp+' wilt verwijderen? Ze gaan naar de prullenbak (30 dagen terug te zetten).'))return;
+ try{await softDel(ws.map(o=>o.id));[...sel].forEach(id=>tog(id,false));mst(ws.length+' woningen naar de prullenbak.');setTimeout(paintAll,600)}catch(err){mst('Mislukt: '+err.message)}};
 $('mClr').onclick=()=>{[...sel].forEach(id=>tog(id,false));if(focusP.size){focusP=new Set();paintAll();mst('')}};
 $('mAdd').onclick=async()=>{if(labBusy){labBusy=false;return}if(!curCorp){$('c_n').value='';$('ovC').classList.add('on');$('c_n').focus();return}
  if(!$('mCx').value.trim()||!$('mCxN').value.trim()){const a=await askCx('Je voegt '+mrows.length+' woningen toe aan '+curCorp+'. In welk complex zitten ze?','Toevoegen');if(!a)return;$('mCx').value=a.cx;$('mCxN').value=a.naam;$('mPrj').value=a.project}
