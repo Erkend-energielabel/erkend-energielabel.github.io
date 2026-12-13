@@ -280,7 +280,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
    <button id="more" hidden style="display:block;margin:14px auto 0">Meer tonen</button>
   </details>
  </div>
- <footer><div class="wrap"><b>Erkend-Energielabel.nl</b><span>Aelbert Cuyplaan 45, 3343 DA Hendrik-Ido-Ambacht</span><span>06 51 63 08 96</span><span>Info@Erkend-Energielabel.nl</span><span>Labels: EP-Online · panden: BAG / PDOK</span><span id="verF"></span><span class="sp" style="flex:1"></span><a href="#" id="bkDl" style="color:var(--g);font-weight:700">Back-up downloaden</a><label for="bkIn" style="color:var(--g);font-weight:700;cursor:pointer">Back-up terugzetten</label><input type="file" id="bkIn" accept=".json" hidden></div></footer>
+ <footer><div class="wrap"><b>Erkend-Energielabel.nl</b><span>Aelbert Cuyplaan 45, 3343 DA Hendrik-Ido-Ambacht</span><span>06 51 63 08 96</span><span>Info@Erkend-Energielabel.nl</span><span id="verF"></span><span class="sp" style="flex:1"></span><a href="#" id="bkDl" style="color:var(--g);font-weight:700">Back-up downloaden</a><label for="bkIn" style="color:var(--g);font-weight:700;cursor:pointer">Back-up terugzetten</label><input type="file" id="bkIn" accept=".json" hidden></div></footer>
 </section>
 
 <section id="vKaart" hidden>
@@ -968,7 +968,7 @@ function printRap(){const {O,sel,all}=rapOpt();if(!sel.size){msg('Kies minstens 
  `:''}${O.verl?`<h2>Verlopen labels (${S.verl.length})</h2>${tblP(S.verl)}
  `:''}${O.j1?`<h2>Verloopt binnen 1 jaar (${S.j1.length})</h2>${tblP(S.j1)}
  `:''}${O.geen?`<h2>Zonder geregistreerd label (${S.geen.length})</h2>${tblP(S.geen)}
- `:''}<div class="ft">EPA view versie ${APP_VERSIE} · Erkend-Energielabel.nl · Aelbert Cuyplaan 45, 3343 DA Hendrik-Ido-Ambacht · 06 51 63 08 96 · Info@Erkend-Energielabel.nl<br>Labels: EP-Online (RVO), stand ${nl(today)}. Panden en adressen: BAG / Kadaster.</div>`;
+ `:''}<div class="ft">EPA view versie ${APP_VERSIE} · Erkend-Energielabel.nl · Aelbert Cuyplaan 45, 3343 DA Hendrik-Ido-Ambacht · 06 51 63 08 96 · Info@Erkend-Energielabel.nl</div>`;
  const imgs=[...$('rap').querySelectorAll('img')];Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))).then(()=>{document.title='Energielabels '+curCorp+' '+nl(today);window.print();setTimeout(()=>document.title='EPA view · Erkend-Energielabel.nl',1500)})}
 const RAPSEC=[['kpi','Samenvatting met cijfers en op-orde-percentage',1],['efg','Slechte labels E, F en G',1],['verdeling','Labelverdeling en verloop per jaar',1],['cx','Overzichtstabel per complex',1],['woningen','Alle woningen per complex (per adres, groot)',0],['efgL','Lijst woningen met label E, F of G',1],['verl','Lijst verlopen labels',1],['j1','Lijst verloopt binnen 1 jaar',1],['geen','Lijst zonder label',1]];
 function openP(){if(!curCorp||!ME.kantoor)return;$('pSec').innerHTML=RAPSEC.map(([k,l,on])=>`<label><input type="checkbox" data-s="${k}"${on?' checked':''}> ${l}</label>`).join('');
