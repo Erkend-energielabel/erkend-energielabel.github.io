@@ -521,7 +521,7 @@ async function runFixes2(docs){if(!ME.kantoor)return;
   for(let i=0;i<oud.length;i+=400){const bt=fs.batch();oud.slice(i,i+400).forEach(d=>bt.delete(COL.doc(d.id)));await bt.commit()}}catch(e){console.warn(e)}}
 async function runFixes3(docs){if(!ME.kantoor||docs.some(d=>d.id==='_fix_trivire_cx'))return;
  try{const items=[],nw=new Set();docs.forEach(d=>{const x=d.data();if(d.id.startsWith('_')||x.verwijderd||x.corp!=='Trivire'||x.cx)return;const s=x.straat==='Vorrinklaan'?'Vorrinklaan':x.straat==='Henri Polakstraat'?'Henri Polakstraat':'';if(s){items.push([d.id,{cx:s}]);nw.add(s)}});
-  if(items.length)await saveMany(items);for(const s of nw)await COL.doc(cxId('Trivire',s)).set({corp:'Trivire',cx:s,naam:s,project:''},{merge:true});
+  if(items.length)await saveMany(items);for(const s of nw)await COL.doc(cxId('Trivire',s)).set({corp:'Trivire',cx:s,naam:'',project:''},{merge:true});
   await COL.doc('_fix_trivire_cx').set({gedaan:new Date().toISOString(),aantal:items.length})}catch(e){console.warn(e)}}
 async function runFixes(docs){runFixes2(docs);runFixes3(docs);if(!ME.kantoor||fixBusy)return;if(docs.some(d=>d.id==='_fix_20261213'))return;fixBusy=true;
  try{const ws=docs.filter(d=>!d.id.startsWith('_')).map(d=>({id:d.id,...d.data()}));
@@ -710,7 +710,7 @@ $('xGo').onclick=async()=>{const nr=normCx($('x_nr').value);if(!nr){alert('Vul e
   await saveCx(nr,$('x_naam').value.trim(),$('x_prj').value.trim(),{notitie:$('x_not').value.trim()});if($('x_uitz').value!=='-'){const ws2=base().filter(o=>(o.cx||'')===nr||(o.cx||'')===xOld);await saveMany(ws2.map(o=>[o.id,{uitz:$('x_uitz').value,upd:today}]))}$('ovX').classList.remove('on');if($('fCx').value===xOld)$('fCx').value=nr;msg('Complex opgeslagen.')}catch(e){alert('Opslaan mislukt: '+e.message)}$('xGo').disabled=false};
 $('mCx').addEventListener('change',()=>{const m=cxInfo($('mCx').value.trim());if(m.naam&&!$('mCxN').value)$('mCxN').value=m.naam;if(m.project&&!$('mPrj').value)$('mPrj').value=m.project});
 let nResolve=null;
-function askCx(info,btn){try{const rs=mrows.length?mrows:[];const st=top(rs,r=>r.straat),pl=top(rs,r=>r.pl);fillCxN(st.length?[[st[0],pl[0]].filter(Boolean).join(' ')]:[])}catch(e){}return new Promise(res=>{nResolve=res;$('nInfo').textContent=info;$('nGo').textContent=btn;$('n_nr').value='';$('n_naam').value='';$('n_prj').value='';$('nErr').hidden=true;$('ovN').classList.add('on');setTimeout(()=>$('n_nr').focus(),50)})}
+function askCx(info,btn){try{const rs=mrows.length?mrows:[];const st=top(rs,r=>r.straat),pl=top(rs,r=>r.pl);fillCxN([])}catch(e){}return new Promise(res=>{nResolve=res;$('nInfo').textContent=info;$('nGo').textContent=btn;$('n_nr').value='';$('n_naam').value='';$('n_prj').value='';$('nErr').hidden=true;$('ovN').classList.add('on');setTimeout(()=>$('n_nr').focus(),50)})}
 $('n_naam').addEventListener('change',()=>{const m=cxByNaam($('n_naam').value);if(m){$('n_nr').value=m.cx;if(m.project)$('n_prj').value=m.project}});
 $('mCxN').addEventListener('change',()=>{const m=cxByNaam($('mCxN').value);if(m){$('mCx').value=m.cx;if(m.project)$('mPrj').value=m.project}});
 $('n_nr').addEventListener('change',()=>{const m=cxInfo($('n_nr').value.trim());if(m.naam)$('n_naam').value=m.naam;if(m.project)$('n_prj').value=m.project});
@@ -745,7 +745,7 @@ async function slimCheck(recs,cx,naam,project){if(!recs.length||!cx)return {cx,n
  const nieuwNaam=[strs[0],pls[0]].filter(Boolean).join(' ');opts.push({titel:'Nieuw complex "'+nieuwNaam+'"',uitleg:'Je kiest zelf het complexnummer.',nieuw:true,naam:nieuwNaam,project});
  const keuze=await warnDlg('<p style="margin:0 0 8px">'+issues.join('<br>')+'</p><p class="mut" style="margin:0">Mijn voorstel:</p>',opts);
  if(!keuze)return null;if(keuze.doorgaan)return {cx,naam,project};
- if(keuze.nieuw){const pr=askCx('Nieuw complex voor '+recs.length+' woningen aan de '+(strs[0]||'')+(pls[0]?' in '+pls[0]:'')+'. Vul het complexnummer in.','Opslaan');$('n_naam').value=keuze.naam;const a=await pr;if(!a)return null;return a}
+ if(keuze.nieuw){const pr=askCx('Nieuw complex voor '+recs.length+' woningen aan de '+(strs[0]||'')+(pls[0]?' in '+pls[0]:'')+'. Vul het complexnummer in.','Opslaan');const a=await pr;if(!a)return null;return a}
  return {cx:keuze.cx,naam:keuze.naam,project:keuze.project}}
 async function askCxPrefill(naam){const p=askCx('','');$('n_naam').value=naam||'';return p}
 const clearCx=()=>{$('mCx').value='';$('mCxN').value='';$('mPrj').value=''};
