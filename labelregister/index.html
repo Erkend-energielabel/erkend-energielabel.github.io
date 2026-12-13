@@ -84,7 +84,7 @@ header select option{color:#13201a}
 #rap table{width:100%;border-collapse:collapse;font-size:9.5pt}#rap th,#rap td{border-bottom:1px solid #dde5dc;padding:3px 5px;text-align:left}#rap th{background:#eef5ef}#rap tr{break-inside:avoid}
 #rap .bar{display:flex;height:12px;border-radius:3px;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}#rap *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #rap .ch{display:inline-block;min-width:34px;text-align:center;font-weight:700;border-radius:3px;padding:0 4px}#rap .red{color:#d23a26;font-weight:700}#rap .ft{margin-top:14px;border-top:1px solid #7AB648;padding-top:6px;font-size:8.5pt;color:#5b6a62}}
-body.ro #bRap,body.ro #bXls,body.ro #bExp,body.ro #bkDl,body.ro #geenExp,body.ro #bToMap,body.ro #bLab,body.ro #bImp,body.ro #mAdd,body.ro #mAssign,body.ro #eSav,body.ro #eDel,body.ro .cxe,body.ro #bkIn,body.ro label[for=bkIn]{display:none!important}
+body.ro .tabs button[data-v=kaart],body.ro .cxm,body.ro #bRap,body.ro #bXls,body.ro #bExp,body.ro #bkDl,body.ro #geenExp,body.ro #bToMap,body.ro #bLab,body.ro #bImp,body.ro #mAdd,body.ro #mAssign,body.ro #eSav,body.ro #eDel,body.ro .cxe,body.ro #bkIn,body.ro label[for=bkIn]{display:none!important}
 body.ext #logoBtn,body.ext label[for=bkIn]{display:none!important}
 .qhit{background:#eaf3ea;border:1px solid #cfe3cf;border-radius:10px;padding:10px 14px;margin:8px 0;font-size:15px}.qhit button{min-height:34px;margin-left:8px}
 .sbar{display:flex;height:16px;border-radius:4px;overflow:hidden;min-width:120px;background:var(--soft)}.cxr{cursor:pointer}.cxr:hover{background:var(--soft)}.cxr.sel{background:#dff0e1}
@@ -421,7 +421,7 @@ function applyDocs(docs){cxMeta={};logos={};const lu=docs.find(d=>d.id==='_label
  docs.filter(d=>d.id.startsWith('_cx_')).forEach(d=>{const x=d.data();if(x.corp&&x.cx)cxMeta[x.corp+'|'+x.cx]=x});
  docs.filter(d=>d.id.startsWith('_logo_')).forEach(d=>{const x=d.data();if(x.corp&&x.data)logos[x.corp]=x.data});
  all=docs.filter(d=>!d.id.startsWith('_')).map(d=>prep({...d.data(),id:d.id}));fillCorps();render();if(map)paintAll();buildSel()}
-function applyRole(){const ro=!ME.kantoor;document.body.classList.toggle('ro',ro);document.body.classList.toggle('ext',!ME.kantoor);$('bAcc').hidden=!ME.kantoor;$('bLog').hidden=!ME.kantoor;$('bNewC').hidden=!ME.kantoor;const u=auth.currentUser;$('bOut').textContent='Uitloggen';$('bOut').title='Ingelogd als '+(u&&u.email||'')}
+function applyRole(){const ro=!ME.kantoor;if(ro&&!$('vKaart').hidden)show('overzicht');document.body.classList.toggle('ro',ro);document.body.classList.toggle('ext',!ME.kantoor);$('bAcc').hidden=!ME.kantoor;$('bLog').hidden=!ME.kantoor;$('bNewC').hidden=!ME.kantoor;const u=auth.currentUser;$('bOut').textContent='Uitloggen';$('bOut').title='Ingelogd als '+(u&&u.email||'')}
 const dbErr=e=>{const u=auth.currentUser;$('emp').textContent=e.code==='permission-denied'?'Je hebt (nog) geen toegang tot het labelregister met '+(u&&u.email||'dit account')+'. Vraag Erkend-Energielabel.nl om toegang, of log in met het e-mailadres en wachtwoord dat je hebt gekregen.':'Laden mislukt: '+e.message};
 let unsubs=[];
 function logVisit(u){try{const k='lr-log-'+u.uid;const last=+sessionStorage.getItem(k)||0;if(Date.now()-last<30*60*1000)return;sessionStorage.setItem(k,Date.now());
@@ -464,7 +464,7 @@ const cxTxt=o=>{const c=cxOf(o);return c.cx?('complex '+c.cx+(c.naam?' · '+c.na
 async function saveCx(cx,naam,project){if(!cx||!curCorp)return;await COL.doc(cxId(curCorp,cx)).set({corp:curCorp,cx,naam:naam||'',project:project||''},{merge:true})}
 
 // ---------- tabs ----------
-function show(v){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('act',b.dataset.v===v));$('vOverzicht').hidden=v!=='overzicht';$('vKaart').hidden=v!=='kaart';
+function show(v){if(v==='kaart'&&!ME.kantoor)v='overzicht';document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('act',b.dataset.v===v));$('vOverzicht').hidden=v!=='overzicht';$('vKaart').hidden=v!=='kaart';
  if(v==='kaart'){document.documentElement.style.setProperty('--hh',$('hdr').offsetHeight+'px');initMap();setTimeout(()=>map.invalidateSize(),60)}}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='kaart'&&$('fCx').value){showCxOnMap($('fCx').value)}else show(b.dataset.v)});
 $('bToMap').onclick=()=>show('kaart');
@@ -833,7 +833,7 @@ $('mAdd').onclick=async()=>{if(labBusy){labBusy=false;return}if(!curCorp){$('c_n
   const list=items.map(([id,d])=>({...(all.find(o=>o.id===id)||{}),...d,id}));
   await fetchLabels(list,$('mProg'),$('mSt'),$('mAdd'),'Toevoegen + labels ophalen');
   [...sel].forEach(id=>tog(id,false));clearCx();paintAll()}catch(e){mst('Mislukt: '+(e.code==='permission-denied'?'geen schrijfrechten. Je bent ingelogd als '+(auth.currentUser&&auth.currentUser.email)+'; alleen @delaatbouwbegeleiding.nl en het kantoor-account mogen opslaan.':e.message))}};
-async function showCxOnMap(k){const ws=base().filter(o=>(o.cx||'')===k);if(!ws.length){msg('Geen woningen in dit complex.');return}
+async function showCxOnMap(k){if(!ME.kantoor)return;const ws=base().filter(o=>(o.cx||'')===k);if(!ws.length){msg('Geen woningen in dit complex.');return}
  focusP=new Set(ws.map(o=>o.pand).filter(Boolean));show('kaart');await new Promise(r=>setTimeout(r,120));
  mst('Complex '+(k?cxLabel(k):'zonder complex')+' opzoeken op de kaart…');
  const per=new Map();ws.forEach(o=>{const key=o.pand||o.pc+o.nr;if(!per.has(key))per.set(key,o)});const sample=[...per.values()].slice(0,30);
