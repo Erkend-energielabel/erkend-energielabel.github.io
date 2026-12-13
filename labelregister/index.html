@@ -242,7 +242,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
   <details class="card fold" id="geenFold" style="margin-bottom:16px;border-top-color:#6f7b74"><summary><h2>Zonder label <span class="mut" id="geenN"></span></h2></summary><p class="mut" style="margin:0 0 10px">Alle adressen van deze corporatie waarvoor geen geregistreerd label is gevonden, per complex. Tik op een adres om het te openen.</p><div class="bar"><button id="geenLijst">Toon in de lijst</button><button id="geenExp">Exporteer deze adressen (CSV)</button></div><div id="geenL"></div></details>
   <details class="card fold" id="advFold" style="margin-bottom:16px"><summary><h2>Afgemeld door <span class="mut" id="advN"></span></h2></summary><p class="mut" style="margin:0 0 10px">Welke adviseur of welk bureau de labels van deze corporatie heeft geregistreerd. Tik op een naam om die woningen te zien.</p><div id="adv"></div></details>
   <details class="card fold" id="vFold" style="margin-bottom:16px;border-top-color:#d23a26"><summary><h2>Verlopen labels: <span id="vTot">0</span></h2></summary><p class="mut" style="margin:0 0 10px">In welk jaar de labels zijn verlopen. Tik op een jaar om die woningen te zien.</p><div id="vJr"></div></details>
-  <details class="card fold" id="lstFold" open>
+  <details class="card fold" id="lstFold">
    <summary><h2>Woningen <span class="mut" id="lstN"></span></h2></summary>
    <div class="bar">
     <input id="q" type="search" placeholder="Zoek op adres, postcode, pand-ID, VBO-ID of complex">
@@ -717,7 +717,7 @@ $('planXls').onclick=async()=>{if(!ME.kantoor)return;try{await loadXlsx()}catch(
  const wb=XLSX.utils.book_new(),ws=XLSX.utils.json_to_sheet(rows.length?rows:[{Melding:'Niets te plannen'}]);ws['!cols']=[{wch:10},{wch:24},{wch:24},{wch:10},{wch:10},{wch:9},{wch:14},{wch:18},{wch:12},{wch:11},{wch:18},{wch:12},{wch:30}];ws['!autofilter']={ref:ws['!ref']};XLSX.utils.book_append_sheet(wb,ws,'Opnameplanning');
  XLSX.writeFile(wb,'Opnameplanning_'+curCorp.replace(/[^\w-]+/g,'_')+'_'+today+'.xlsx')};
 function openList(){$('lstFold').open=true}
-['vFold','lstFold'].forEach(id=>{try{const v=localStorage.getItem('lr-f-'+id);if(v!==null)$(id).open=v==='1'}catch(e){}$(id).addEventListener('toggle',()=>{try{localStorage.setItem('lr-f-'+id,$(id).open?'1':'0')}catch(e){}})});
+['vFold','lstFold'].forEach(id=>{try{const v=localStorage.getItem('lr-f2-'+id);if(v!==null)$(id).open=v==='1'}catch(e){}$(id).addEventListener('toggle',()=>{try{localStorage.setItem('lr-f2-'+id,$(id).open?'1':'0')}catch(e){}})});
 $('selAll').onchange=()=>{if($('selAll').checked)view.forEach(o=>lsel.add(o.id));else view.forEach(o=>lsel.delete(o.id));render()};
 $('bDelSel').onclick=async()=>{const ids=[...lsel];if(!ids.length)return;const ws=all.filter(o=>lsel.has(o.id));const cs=[...new Set(ws.map(o=>o.cx||'zonder complex'))];
  if(!confirm('Weet je zeker dat je '+ids.length+' woningen wilt verwijderen?\n\nComplexen: '+cs.slice(0,6).join(', ')+(cs.length>6?' …':'')+'\n\nZe gaan naar de prullenbak en zijn 30 dagen terug te zetten.'))return;
