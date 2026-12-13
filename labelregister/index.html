@@ -393,7 +393,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
    <label for="a_pw" style="margin-top:10px">Wachtwoord voor nieuwe inlog <span class="mut">(min. 6 tekens)</span></label><input id="a_pw" type="text" placeholder="Leeg laten als hij al een inlog heeft">
    <label style="margin-top:10px">Welke corporaties mag deze persoon zien?</label><div id="a_corps" class="ckl acorps"></div>
    <p class="mut" id="aMsg" style="margin:8px 0 0"></p>
-   <div class="acts"><button id="aMailBtn" class="pri" hidden title="Open een mail met een standaardtekst in je eigen mailprogramma">✉ Uitnodigingsmail openen</button><button id="aGast" title="Bekijk de app met de aangevinkte corporaties zoals een gast hem ziet">👁 Bekijk als gast</button><span class="sp"></span><button id="aNew" hidden>Nieuw</button><button class="pri" id="aGo">Toegang geven</button></div>
+   <textarea id="aMailTxt" hidden readonly style="width:100%;min-height:230px;margin-top:8px;font:inherit;font-size:14px;line-height:1.5;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff"></textarea>
+   <div class="acts"><button id="aMailBtn" class="pri" hidden title="Zet de standaardmail klaar om te kopiëren">📋 Mailtekst kopiëren</button><button id="aGast" title="Bekijk de app met de aangevinkte corporaties zoals een gast hem ziet">👁 Bekijk als gast</button><span class="sp"></span><button id="aNew" hidden>Nieuw</button><button class="pri" id="aGo">Toegang geven</button></div>
   </div>
  </div>
 </div></div>
@@ -972,7 +973,7 @@ $('bXls').onclick=async()=>{if(!curCorp||!ME.kantoor)return;try{await loadXlsx()
 const EXT_TENANT='delaatbouwbegeleiding329.onmicrosoft.com';const extId=m=>m.replace('@','_')+'#ext#@'+EXT_TENANT;
 const TG=fs.collection('labeltoegang');let tgUnsub=null,tgDocs={};
 const fillAC=(sel)=>{$('a_corps').innerHTML=corps.map(c=>`<label><input type="checkbox" value="${esc(c)}"${(sel||[]).includes(c)?' checked':''}> ${esc(c)}</label>`).join('')||'<span class="mut">Nog geen corporaties.</span>'};
-function openA(){$('aMsg').textContent='';$('aMailBtn').hidden=true;$('a_mail').value='';$('a_pw').value='';fillAC(curCorp?[curCorp]:[]);$('aGo').textContent='Toegang geven';$('aFT').textContent='Persoon toevoegen';$('aNew').hidden=true;$('a_mail').readOnly=false;$('ovA').classList.add('on');if(tgUnsub)return;
+function openA(){$('aMsg').textContent='';$('aMailBtn').hidden=true;$('aMailTxt').hidden=true;$('aMailBtn').textContent='📋 Mailtekst kopiëren';$('a_mail').value='';$('a_pw').value='';fillAC(curCorp?[curCorp]:[]);$('aGo').textContent='Toegang geven';$('aFT').textContent='Persoon toevoegen';$('aNew').hidden=true;$('a_mail').readOnly=false;$('ovA').classList.add('on');if(tgUnsub)return;
  tgUnsub=TG.onSnapshot(s=>{tgDocs={};const ds=s.docs.filter(d=>!d.id.includes('#ext#')).sort((a,b)=>a.id.localeCompare(b.id));s.docs.forEach(d=>tgDocs[d.id]=d.data());$('aCnt').textContent=ds.length?'('+ds.length+')':'';
   const fd=v=>{try{const d=v&&v.toDate?v.toDate():v?new Date(v):null;return d&&!isNaN(d)?d.toLocaleDateString('nl-NL'):''}catch(e){return ''}};
   $('aList').innerHTML=ds.length?ds.map(d=>{const x=d.data(),cs=x.corps||[];return `<div class="apc${$('a_mail').value.trim().toLowerCase()===d.id&&$('aGo').textContent!=='Toegang geven'?' edit':''}"><div class="top"><div class="av">${esc(d.id[0].toUpperCase())}</div><div style="min-width:0"><div class="nm">${esc(d.id)}</div><div class="sub mut">Alleen bekijken${fd(x.sinds)?' · sinds '+esc(fd(x.sinds)):''}</div></div><div class="btns"><button data-pv="${esc(d.id)}" title="Bekijk de app zoals deze persoon hem ziet">👁 Bekijk als</button><button data-e="${esc(d.id)}">✎ Wijzigen</button><button class="danger" data-m="${esc(d.id)}">Intrekken</button></div></div><div class="chips">${cs.length?cs.map(c=>`<span>${esc(c)}</span>`).join(''):'<span class="none">geen corporaties</span>'}</div></div>`}).join(''):'<p class="mut">Nog niemand extra. Voeg rechts iemand toe.</p>'},e=>{$('aList').innerHTML='<p class="mut">Lijst laden mislukt ('+esc(e.code||e.message)+'). De Firestore-regel voor labeltoegang ontbreekt nog.</p>'})}
@@ -1025,11 +1026,13 @@ function startPV(mail,cs){if(!ME.kantoor&&!PV)return;PV={mail,corps:cs.slice()};
  if(!cs.includes(curCorp))curCorp=cs[0]||'';applyRole();show('overzicht');applyDocs(lastDocs);window.scrollTo(0,0)}
 $('pvStop').onclick=()=>{PV=null;ME={kantoor:true,rol:'bewerken',corps:null};$('pvBar').hidden=true;applyRole();applyDocs(lastDocs)};
 let lastInv=null;
-$('aMailBtn').onclick=()=>{if(!lastInv)return;const {mail,pw,corp}=lastInv;
+$('aMailBtn').onclick=async()=>{if(!lastInv)return;const {mail,pw,corp}=lastInv;
  const subj='Toegang tot het labelregister van '+corp;
  const body=['Hallo,','','Je hebt toegang gekregen tot het labelregister van '+corp+'.','','Open de app via:','https://erkend-energielabel.github.io/labelregister/','','Inloggen met je e-mailadres: '+mail]
   .concat(pw?['Wachtwoord: '+pw]:[]).concat(['','In de app kun je de woningen, complexen en labels bekijken, de panden op de kaart zien en complexen als favoriet markeren.','','Met vriendelijke groet,','Jacob de Laat','Erkend-Energielabel.nl']).join('\n');
- location.href='mailto:'+encodeURIComponent(mail)+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body)};
+ const txt='Onderwerp: '+subj+'\n\n'+body;const t=$('aMailTxt');t.hidden=false;t.value=txt;t.focus();t.select();
+ let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){try{ok=document.execCommand('copy')}catch(x){}}
+ $('aMailBtn').textContent=ok?'✓ Gekopieerd, plak in je mail':'Selecteer de tekst hierboven en kopieer';};
 $('aGast').onclick=()=>{const cs=[...$('a_corps').querySelectorAll('input:checked')].map(i=>i.value);if(!cs.length){$('aMsg').textContent='Vink eerst aan welke corporaties de gast mag zien.';return}startPV('een gast',cs);$('ovA').classList.remove('on')};
 
 // ---------- BAG-functie aanvullen ----------
