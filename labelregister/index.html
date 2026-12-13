@@ -598,7 +598,7 @@ function render(){
  const k=[['','Woningen',b.length,''],['geldig','Geldig (> 1 jaar)',c.geldig+c.j2,'#3CB54A'],['j1','Verloopt < 1 jaar',c.j1,'#e8940c'],['verlopen','Verlopen',c.verlopen,'#d23a26'],['geen','Geen label',c.geen,'#6f7b74']];
  $('kpis').innerHTML=k.map(([f,t,n,col])=>`<button class="kpi${kpiF===f&&f?' on':''}" data-f="${f}"><b>${n}</b><span>${col?`<i style="background:${col}"></i>`:''}${t}</span></button>`).join('');
  const y0=+today.slice(0,4);const yrs={};let old=0;
- b.forEach(o=>{if(!o._g)return;const y=+o._g.slice(0,4);if(o._g<today)old++;else if(y<=y0+12)yrs[y]=(yrs[y]||0)+1});
+ b.forEach(o=>{if(!o._g)return;const y=+o._g.slice(0,4);if(o._g<today)old++;else if(y<=y0+14)yrs[y]=(yrs[y]||0)+1});
  const cols=[['Verl.',old,'r','old']].concat(Array.from({length:15},(_,i)=>["'"+String(y0+i).slice(2),yrs[y0+i]||0,i===0?'w':'',String(y0+i)]));
  const mx=Math.max(1,...cols.map(x=>x[1]));
  $('yrs').innerHTML=cols.map(([l,n,cl,k])=>`<div class="yr${yrF===k?' sel':''}" data-y="${k}" title="${k==='old'?'Al verlopen':'Verloopt in '+k}: ${n} woningen"><span class="n">${n||''}</span><div class="b ${cl}" style="height:${n?Math.max(3,n/mx*120):0}px"></div><span>${l}</span></div>`).join('');
@@ -896,7 +896,7 @@ $('bExp').onclick=()=>{if(!ME.kantoor)return;const h=['Corporatie','Complex','Co
 // ---------- samenvatting PDF + Excel ----------
 const efgL=['E','F','G'];
 function corpStats(){const b=scope();const c={geen:0,verlopen:0,j1:0,j2:0,geldig:0,nvt:0};b.forEach(o=>c[o._s]++);const lc={};b.forEach(o=>{const l=o.label||'-';lc[l]=(lc[l]||0)+1});
- const y0=+today.slice(0,4),yrs={};let old=0;b.forEach(o=>{if(!o._g)return;if(o._g<today){old++;return}const y=+o._g.slice(0,4);if(y<=y0+12)yrs[y]=(yrs[y]||0)+1});
+ const y0=+today.slice(0,4),yrs={};let old=0;b.forEach(o=>{if(!o._g)return;if(o._g<today){old++;return}const y=+o._g.slice(0,4);if(y<=y0+14)yrs[y]=(yrs[y]||0)+1});
  const cg=new Map();b.forEach(o=>{const k=o.cx||'';if(!cg.has(k))cg.set(k,[]);cg.get(k).push(o)});
  const cxs=[...cg.keys()].sort((x,y)=>!x?1:!y?-1:x.localeCompare(y,'nl',{numeric:true})).map(k=>{const ws=cg.get(k),cnt={};ws.forEach(o=>{const l=o.label||'-';cnt[l]=(cnt[l]||0)+1});const m=k?cxInfo(k):{};
   return {cx:k||'(geen)',naam:m.naam||'',project:m.project||'',n:ws.length,cnt,E:cnt.E||0,F:cnt.F||0,G:cnt.G||0,geen:cnt['-']||0,verl:ws.filter(o=>o._s==='verlopen').length,j1:ws.filter(o=>o._s==='j1').length,eerst:ws.map(o=>o._g).filter(g=>g&&g>=today).sort()[0]||''}});
