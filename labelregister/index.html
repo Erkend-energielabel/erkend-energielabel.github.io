@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EP inzicht · Erkend-Energielabel.nl</title>
+<title>EPA view · Erkend-Energielabel.nl</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="EP inzicht">
+<meta name="apple-mobile-web-app-title" content="EPA view">
 <link rel="icon" type="image/png" sizes="512x512" href="symbool.png">
 <link rel="apple-touch-icon" href="symbool-180.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -185,7 +185,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
  <form class="lg-card" id="lgForm" method="post" action="#" autocomplete="on">
   <img src="logo.jpg" alt="Erkend-Energielabel.nl">
   <div class="lg-sub">Erkend-Energielabel.nl</div>
-  <h2>EP inzicht</h2>
+  <h2>EPA view</h2>
   <p class="lg-intro">Log in om het labelregister te openen. Je blijft daarna ingelogd op dit apparaat, tot je zelf op Uitloggen drukt.</p>
   <button class="lg-btn lg-ms" type="button" id="lgMs">Inloggen met Microsoft</button>
   <label for="lgMail">E-mailadres</label>
@@ -212,7 +212,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
    <button class="hbtn" id="bTrash" hidden>Prullenbak</button>
    <button class="hbtn" id="bOut" title="Uitloggen">Uitloggen</button>
   </div>
-  <div class="ttl"><h1>EP inzicht</h1><span class="vbadge" id="verB"></span><span class="sub" id="sub"></span></div>
+  <div class="ttl"><h1>EPA view</h1><span class="vbadge" id="verB"></span><span class="sub" id="sub"></span></div>
   <div class="tabs"><button class="act" data-v="overzicht">Overzicht</button><button data-v="kaart">Kaart · panden selecteren</button></div>
  </div>
 </header>
@@ -950,8 +950,8 @@ function printRap(){const {O,sel,all}=rapOpt();if(!sel.size){msg('Kies minstens 
  `:''}${O.verl?`<h2>Verlopen labels (${S.verl.length})</h2>${tblP(S.verl)}
  `:''}${O.j1?`<h2>Verloopt binnen 1 jaar (${S.j1.length})</h2>${tblP(S.j1)}
  `:''}${O.geen?`<h2>Zonder geregistreerd label (${S.geen.length})</h2>${tblP(S.geen)}
- `:''}<div class="ft">EP inzicht versie ${APP_VERSIE} · Erkend-Energielabel.nl · Aelbert Cuyplaan 45, 3343 DA Hendrik-Ido-Ambacht · 06 51 63 08 96 · Info@Erkend-Energielabel.nl<br>Labels: EP-Online (RVO), stand ${nl(today)}. Panden en adressen: BAG / Kadaster.</div>`;
- const imgs=[...$('rap').querySelectorAll('img')];Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))).then(()=>{document.title='Energielabels '+curCorp+' '+nl(today);window.print();setTimeout(()=>document.title='EP inzicht · Erkend-Energielabel.nl',1500)})}
+ `:''}<div class="ft">EPA view versie ${APP_VERSIE} · Erkend-Energielabel.nl · Aelbert Cuyplaan 45, 3343 DA Hendrik-Ido-Ambacht · 06 51 63 08 96 · Info@Erkend-Energielabel.nl<br>Labels: EP-Online (RVO), stand ${nl(today)}. Panden en adressen: BAG / Kadaster.</div>`;
+ const imgs=[...$('rap').querySelectorAll('img')];Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))).then(()=>{document.title='Energielabels '+curCorp+' '+nl(today);window.print();setTimeout(()=>document.title='EPA view · Erkend-Energielabel.nl',1500)})}
 const RAPSEC=[['kpi','Samenvatting met cijfers en op-orde-percentage',1],['efg','Slechte labels E, F en G',1],['verdeling','Labelverdeling en verloop per jaar',1],['cx','Overzichtstabel per complex',1],['woningen','Alle woningen per complex (per adres, groot)',0],['efgL','Lijst woningen met label E, F of G',1],['verl','Lijst verlopen labels',1],['j1','Lijst verloopt binnen 1 jaar',1],['geen','Lijst zonder label',1]];
 function openP(){if(!curCorp||!ME.kantoor)return;$('pSec').innerHTML=RAPSEC.map(([k,l,on])=>`<label><input type="checkbox" data-s="${k}"${on?' checked':''}> ${l}</label>`).join('');
  const ks=[...new Set(scope().map(o=>o.cx||''))].sort((a,b)=>!a?1:!b?-1:a.localeCompare(b,'nl',{numeric:true}));
@@ -1062,7 +1062,7 @@ $('oGo').onclick=()=>saveO($('o_txt').value.trim());$('oDel').onclick=()=>{if(co
 // ---------- back-up ----------
 $('bkDl').onclick=async e=>{e.preventDefault();if(!ME.kantoor)return;try{const s=await COL.get();const docs={};s.docs.forEach(d=>docs[d.id]=d.data());
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'labelregister',versie:1,gemaakt:new Date().toISOString(),aantal:s.size,docs})],{type:'application/json'}));a.download='labelregister_backup_'+today+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);msg('Back-up gedownload: '+s.size+' documenten.')}catch(err){msg('Back-up mislukt: '+err.message)}};
-$('bkIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='labelregister'||!j.docs)throw new Error('Dit is geen back-up van het EP inzicht.');
+$('bkIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='labelregister'||!j.docs)throw new Error('Dit is geen back-up van het EPA view.');
  const items=Object.entries(j.docs);if(!confirm(items.length+' documenten uit de back-up van '+(j.gemaakt||'?').slice(0,10)+' terugzetten? Bestaande gegevens worden aangevuld/overschreven, niets wordt verwijderd.'))return;
  await saveMany(items,null,$('msg'));msg('Back-up teruggezet: '+items.length+' documenten.')}catch(err){msg('Terugzetten mislukt: '+err.message)}};
 
