@@ -438,7 +438,7 @@ $('lgMs').onclick=()=>{lgErr('');const b=$('lgMs');b.disabled=true;const t0=Date
   if(c==='auth/popup-closed-by-user'){if(Date.now()-t0>4000)lgErr('Microsoft-inloggen is niet afgerond. Log in met je e-mailadres en wachtwoord.');return}
   if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-environment')return auth.signInWithRedirect(prov);
   lgErr(msFout(e))}).then(()=>b.disabled=false,()=>b.disabled=false)};
-(()=>{const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);if(!ios)return;const f=$('lgForm'),ms=$('lgMs');f.insertBefore(ms,$('lgForgot').closest('p'));ms.textContent='Inloggen met Microsoft (werkt niet als je iPad een persoonlijk Microsoft-account onthoudt)';ms.style.fontSize='13px';ms.style.fontWeight='500';ms.style.marginTop='14px';const m2=$('lgMs2').closest('p');if(m2)m2.hidden=true;const n=document.createElement('p');n.className='lg-intro';n.style.margin='0 0 10px';n.textContent='Log op iPad of iPhone in met je e-mailadres en wachtwoord. Je blijft daarna ingelogd.';f.insertBefore(n,$('lgMail').previousElementSibling)})();
+
 $('lgMs2').onclick=ev=>{ev.preventDefault();lgErr('');auth.signInWithRedirect(prov2)};
 $('lgForm').addEventListener('submit',ev=>{ev.preventDefault();const mail=$('lgMail').value.trim(),pw=$('lgPw').value;
  if(!/^[^@\s]+@[^@\s]+[.][^@\s]{2,}$/.test(mail)){lgErr('Vul een geldig e-mailadres in.');return}
