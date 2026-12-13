@@ -423,6 +423,15 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
  <div class="scroll" style="max-height:55vh;overflow:auto"><table><tbody id="tBody"></tbody></table></div>
  <div class="acts"><span class="sp"></span><button id="tCan">Sluiten</button></div>
 </div></div>
+<div class="ov" id="ovP"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="pT" style="max-width:820px">
+ <h3 id="pT">Wat wil je afdrukken?</h3>
+ <p class="mut">Vink aan wat in de PDF moet staan. Alle woningen per adres staan standaard uit, zodat de samenvatting kort blijft.</p>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:22px">
+  <div><h4 style="margin:0 0 8px">Onderdelen</h4><div id="pSec" class="ckl"></div></div>
+  <div><h4 style="margin:0 0 8px">Complexen</h4><div class="mrow"><button id="pAll">Alles aan</button><button id="pNone">Alles uit</button></div><div id="pCx" class="ckl" style="max-height:340px;overflow:auto"></div></div>
+ </div>
+ <div class="acts"><button id="pCan">Annuleren</button><span class="sp"></span><button class="pri" id="pGo">PDF maken</button></div>
+</div></div>
 <div class="ov" id="ovO"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="oT" style="max-width:520px">
  <h3 id="oT">Opmerking bij complex</h3><p id="oInfo">Bijvoorbeeld wie het complex opneemt en wanneer.</p>
  <textarea id="o_txt" style="min-height:100px;font-family:inherit;font-size:16px" placeholder="Dit complex wordt in 2027 gerenoveerd door …"></textarea>
@@ -899,7 +908,7 @@ $('bExp').onclick=()=>{if(!ME.kantoor)return;const h=['Corporatie','Complex','Co
 
 // ---------- samenvatting PDF + Excel ----------
 const efgL=['E','F','G'];
-function corpStats(){const b=scope();const c={geen:0,verlopen:0,j1:0,j2:0,geldig:0,nvt:0};b.forEach(o=>c[o._s]++);const lc={};b.forEach(o=>{const l=o.label||'-';lc[l]=(lc[l]||0)+1});
+function corpStats(sel){const b=scope().filter(o=>!sel||sel.has(o.cx||''));const c={geen:0,verlopen:0,j1:0,j2:0,geldig:0,nvt:0};b.forEach(o=>c[o._s]++);const lc={};b.forEach(o=>{const l=o.label||'-';lc[l]=(lc[l]||0)+1});
  const y0=+today.slice(0,4),yrs={};let old=0;b.forEach(o=>{if(!o._g)return;if(o._g<today){old++;return}const y=+o._g.slice(0,4);if(y<=y0+14)yrs[y]=(yrs[y]||0)+1});
  const cg=new Map();b.forEach(o=>{const k=o.cx||'';if(!cg.has(k))cg.set(k,[]);cg.get(k).push(o)});
  const cxs=[...cg.keys()].sort((x,y)=>!x?1:!y?-1:x.localeCompare(y,'nl',{numeric:true})).map(k=>{const ws=cg.get(k),cnt={};ws.forEach(o=>{const l=o.label||'-';cnt[l]=(cnt[l]||0)+1});const m=k?cxInfo(k):{};
@@ -909,7 +918,7 @@ function corpStats(){const b=scope();const c={geen:0,verlopen:0,j1:0,j2:0,geldig
 const chipP=l=>l?`<span class="ch" style="background:${LC[l]};color:${WHITE(l)?'#fff':'#111'}">${esc(l)}</span>`:'–';
 const rowP=o=>`<tr><td>${esc(o._a)}</td><td>${esc(o.pc)} ${esc(o.pl)}</td><td>${esc(cxLabel(o.cx))}</td><td>${chipP(o.label)}</td><td>${esc(nl(o._g))}</td><td>${esc(o.adviseur||'')}</td></tr>`;
 const tblP=(rows)=>rows.length?`<table><thead><tr><th>Adres</th><th>Postcode / plaats</th><th>Complex</th><th>Label</th><th>Geldig tot</th><th>Afgemeld door</th></tr></thead><tbody>${rows.map(rowP).join('')}</tbody></table>`:'<p>Geen.</p>';
-$('bRap').onclick=()=>{if(!curCorp||!ME.kantoor)return;const S=corpStats(),n=S.b.length,gl=n-(S.lc['-']||0),efgN=S.efg.length;
+function printRap(){const {O,sel,all}=rapOpt();if(!sel.size){msg('Kies minstens één complex.');return}if(!curCorp||!ME.kantoor)return;const S=corpStats(all?null:sel),n=S.b.length,gl=n-(S.lc['-']||0),efgN=S.efg.length;
  const lg=logos[curCorp];
  const bar=cnt=>{const t=Object.values(cnt).reduce((a,v)=>a+v,0)||1;return `<div class="bar">${[...LABELS,'-'].filter(l=>cnt[l]).map(l=>`<div style="width:${cnt[l]/t*100}%;background:${l==='-'?'#c9d1cc':LC[l]}"></div>`).join('')}</div>`};
  const donut=(()=>{const keys=[...LABELS,'-'].filter(l=>S.lc[l]);const tot=keys.reduce((a,l)=>a+S.lc[l],0)||1;let a0=-Math.PI/2;const R1=70,R2=42,cx=80,cy=80;
@@ -918,23 +927,33 @@ $('bRap').onclick=()=>{if(!curCorp||!ME.kantoor)return;const S=corpStats(),n=S.b
   return `<svg width="160" height="160" viewBox="0 0 160 160">${arcs}<text x="80" y="78" text-anchor="middle" font-size="20" font-weight="700" fill="#0B3D2E">${n}</text><text x="80" y="94" text-anchor="middle" font-size="9" fill="#5b6a62">woningen</text></svg>`})();
  const EFGx=['E','F','G'],rest=S.b.filter(o=>EFGx.includes(o.label)&&!o.uitz).length,verb=S.b.filter(o=>!EFGx.includes(o.label)&&o.label&&(o.hist||[]).some(x=>EFGx.includes(x.van))).length,opgPct=(rest+verb)?Math.round(verb/(rest+verb)*100):100;
  $('rap').innerHTML=`<div class="rband"><div class="rlogo"><img src="logo.jpg" alt="Erkend-Energielabel.nl"></div><div class="rtitel"><div class="rsub">Energielabel-overzicht · peildatum ${nl(today)} · <b style="background:rgba(255,255,255,.25);border-radius:4px;padding:0 6px">VERSIE ${APP_VERSIE}</b></div><div class="rh1">${esc(curCorp)}${$('plSel').value?' · '+esc($('plSel').value):''}${$('fCx').value?' · complex '+esc(cxLabel($('fCx').value)):''}</div></div>${lg&&lg.startsWith('data:image/')?`<div class="rlogo"><img src="${lg}" alt=""></div>`:''}</div>
- <div style="display:flex;gap:16px;align-items:center;margin:6px 0 4px"><div>${donut}</div><div style="flex:1">
+ ${O.kpi?`<div style="display:flex;gap:16px;align-items:center;margin:6px 0 4px"><div>${donut}</div><div style="flex:1">
  <div class="k"><div><b>${n}</b>woningen</div><div><b>${S.c.geldig+S.c.j2}</b>geldig &gt; 1 jaar</div><div><b>${S.c.j1}</b>verloopt &lt; 1 jaar</div><div><b class="red">${S.c.verlopen}</b>verlopen</div><div><b>${S.c.geen}</b>geen label</div></div>
  <div class="k"><div style="background:#e8f5ea"><b>${S.b.length?Math.round(S.b.filter(opOrde).length/S.b.length*100):0}%</b>op orde</div><div style="background:#fde2e0"><b class="red">${rest}</b>nog E/F/G (opgave 2028)</div><div><b>${S.b.filter(o=>!o.label&&!o.uitz).length}</b>zonder label</div><div><b>${verb}</b>verbeterd</div><div><b>${opgPct}%</b>van de opgave gedaan</div></div></div></div>
- <h2>Slechte labels E, F en G</h2><div class="k">${efgL.map(l=>`<div style="border-left:6px solid ${LC[l]}"><b>${S.lc[l]||0}</b>label ${l}</div>`).join('')}<div style="background:#fde2e0"><b class="red">${efgN}</b>totaal E–G · ${gl?Math.round(efgN/gl*100):0}% van gelabeld</div></div>
- <h2>Labelverdeling</h2>${bar(S.lc)}<table style="margin-top:6px"><tr>${LABELS.filter(l=>S.lc[l]||!l.includes('+')).map(l=>`<th>${l}</th>`).join('')}<th>Geen</th></tr><tr>${LABELS.filter(l=>S.lc[l]||!l.includes('+')).map(l=>`<td>${S.lc[l]||0}</td>`).join('')}<td>${S.lc['-']||0}</td></tr></table>
+`:''}${O.efg?`<h2>Slechte labels E, F en G</h2><div class="k">${efgL.map(l=>`<div style="border-left:6px solid ${LC[l]}"><b>${S.lc[l]||0}</b>label ${l}</div>`).join('')}<div style="background:#fde2e0"><b class="red">${efgN}</b>totaal E–G · ${gl?Math.round(efgN/gl*100):0}% van gelabeld</div></div>
+ `:''}${O.verdeling?`<h2>Labelverdeling</h2>${bar(S.lc)}<table style="margin-top:6px"><tr>${LABELS.filter(l=>S.lc[l]||!l.includes('+')).map(l=>`<th>${l}</th>`).join('')}<th>Geen</th></tr><tr>${LABELS.filter(l=>S.lc[l]||!l.includes('+')).map(l=>`<td>${S.lc[l]||0}</td>`).join('')}<td>${S.lc['-']||0}</td></tr></table>
  <h2>Verloop per jaar</h2><table><tr><th>Verlopen</th>${Array.from({length:15},(_,i)=>`<th>${S.y0+i}</th>`).join('')}</tr><tr><td class="red">${S.old}</td>${Array.from({length:15},(_,i)=>`<td>${S.yrs[S.y0+i]||0}</td>`).join('')}</tr></table>
- <h2>Per complex</h2><table><thead><tr><th>Complex</th><th>Naam</th><th>Project</th><th>Woningen</th><th>Verdeling</th><th style="color:#c77a00">D</th><th>E</th><th>F</th><th>G</th><th>Geen</th><th>Verlopen</th><th>&lt; 1 jr</th></tr></thead><tbody>${S.cxs.map(x=>`<tr><td><b>${esc(x.cx)}</b></td><td>${esc(x.naam)}</td><td>${esc(x.project)}</td><td>${x.n}</td><td style="width:22%">${bar(x.cnt)}</td><td style="color:#c77a00">${x.cnt.D||0}</td><td class="${x.E?'red':''}">${x.E}</td><td class="${x.F?'red':''}">${x.F}</td><td class="${x.G?'red':''}">${x.G}</td><td>${x.geen}</td><td class="${x.verl?'red':''}">${x.verl}</td><td>${x.j1}</td></tr>`).join('')}</tbody></table>
- <h2 style="break-before:page">Alle woningen per complex</h2>${(()=>{const g=new Map();S.b.forEach(o=>{const k=o.cx||'';if(!g.has(k))g.set(k,[]);g.get(k).push(o)});
+ `:''}${O.cx?`<h2>Per complex</h2><table><thead><tr><th>Complex</th><th>Naam</th><th>Project</th><th>Woningen</th><th>Verdeling</th><th style="color:#c77a00">D</th><th>E</th><th>F</th><th>G</th><th>Geen</th><th>Verlopen</th><th>&lt; 1 jr</th></tr></thead><tbody>${S.cxs.map(x=>`<tr><td><b>${esc(x.cx)}</b></td><td>${esc(x.naam)}</td><td>${esc(x.project)}</td><td>${x.n}</td><td style="width:22%">${bar(x.cnt)}</td><td style="color:#c77a00">${x.cnt.D||0}</td><td class="${x.E?'red':''}">${x.E}</td><td class="${x.F?'red':''}">${x.F}</td><td class="${x.G?'red':''}">${x.G}</td><td>${x.geen}</td><td class="${x.verl?'red':''}">${x.verl}</td><td>${x.j1}</td></tr>`).join('')}</tbody></table>
+ `:''}${O.woningen?`<h2 style="break-before:page">Alle woningen per complex</h2>${(()=>{const g=new Map();S.b.forEach(o=>{const k=o.cx||'';if(!g.has(k))g.set(k,[]);g.get(k).push(o)});
   return [...g.keys()].sort((x,y)=>!x?1:!y?-1:x.localeCompare(y,'nl',{numeric:true})).map(k=>{const ws=g.get(k).sort((a,c)=>a._a.localeCompare(c._a,'nl',{numeric:true}));const cnt={};ws.forEach(o=>{const l=o.label||'-';cnt[l]=(cnt[l]||0)+1});
    return `<h3 style="font-size:11.5pt;margin:12px 0 4px;color:#13201a;break-after:avoid">${esc(straten(ws))} <span style="color:#9aa5a0;font-weight:400;font-size:10pt">· ${k?'complex '+esc(cxLabel(k)):'zonder complex'} · ${ws.length} woningen</span>${k&&cxInfo(k).notitie?'<br><i style="font-weight:400;font-size:9pt;color:#5b6a62">'+esc(cxInfo(k).notitie)+'</i>':''}${k&&cxInfo(k).gastOpm?'<br><span style="font-weight:400;font-size:9pt;background:#fff8e6">Opmerking: '+esc(cxInfo(k).gastOpm)+'</span>':''}</h3><div style="font-size:9pt;margin-bottom:4px">${[...LABELS,'-'].filter(l=>cnt[l]).map(l=>(l==='-'?'Geen label':chipP(l))+' '+cnt[l]).join(' &nbsp; ')}</div>
    <table><thead><tr><th>Adres</th><th>Postcode</th><th>Label</th><th>Status</th><th>Geldig tot</th><th>Afgemeld door</th></tr></thead><tbody>${ws.map(o=>`<tr><td>${esc(o._a)}</td><td>${esc(o.pc)}</td><td>${chipP(o.label)}</td><td>${ST[o._s].t}</td><td>${esc(nl(o._g))}</td><td>${esc(o.adviseur||'')}</td></tr>`).join('')}</tbody></table>`}).join('')})()}
- <h2 style="break-before:page">Woningen met label E, F of G (${efgN})</h2>${tblP(S.efg)}
- <h2>Verlopen labels (${S.verl.length})</h2>${tblP(S.verl)}
- <h2>Verloopt binnen 1 jaar (${S.j1.length})</h2>${tblP(S.j1)}
- <h2>Zonder geregistreerd label (${S.geen.length})</h2>${tblP(S.geen)}
- <div class="ft">Labelregister versie ${APP_VERSIE} · Erkend-Energielabel.nl · Aelbert Cuyplaan 45, 3343 DA Hendrik-Ido-Ambacht · 06 51 63 08 96 · Info@Erkend-Energielabel.nl<br>Labels: EP-Online (RVO), stand ${nl(today)}. Panden en adressen: BAG / Kadaster.</div>`;
- const imgs=[...$('rap').querySelectorAll('img')];Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))).then(()=>{document.title='Energielabels '+curCorp+' '+nl(today);window.print();setTimeout(()=>document.title='Labelregister · Erkend-Energielabel.nl',1500)})};
+ `:''}${O.efgL?`<h2 style="break-before:page">Woningen met label E, F of G (${efgN})</h2>${tblP(S.efg)}
+ `:''}${O.verl?`<h2>Verlopen labels (${S.verl.length})</h2>${tblP(S.verl)}
+ `:''}${O.j1?`<h2>Verloopt binnen 1 jaar (${S.j1.length})</h2>${tblP(S.j1)}
+ `:''}${O.geen?`<h2>Zonder geregistreerd label (${S.geen.length})</h2>${tblP(S.geen)}
+ `:''}<div class="ft">Labelregister versie ${APP_VERSIE} · Erkend-Energielabel.nl · Aelbert Cuyplaan 45, 3343 DA Hendrik-Ido-Ambacht · 06 51 63 08 96 · Info@Erkend-Energielabel.nl<br>Labels: EP-Online (RVO), stand ${nl(today)}. Panden en adressen: BAG / Kadaster.</div>`;
+ const imgs=[...$('rap').querySelectorAll('img')];Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))).then(()=>{document.title='Energielabels '+curCorp+' '+nl(today);window.print();setTimeout(()=>document.title='Labelregister · Erkend-Energielabel.nl',1500)})}
+const RAPSEC=[['kpi','Samenvatting met cijfers en op-orde-percentage',1],['efg','Slechte labels E, F en G',1],['verdeling','Labelverdeling en verloop per jaar',1],['cx','Overzichtstabel per complex',1],['woningen','Alle woningen per complex (per adres, groot)',0],['efgL','Lijst woningen met label E, F of G',1],['verl','Lijst verlopen labels',1],['j1','Lijst verloopt binnen 1 jaar',1],['geen','Lijst zonder label',1]];
+function openP(){if(!curCorp||!ME.kantoor)return;$('pSec').innerHTML=RAPSEC.map(([k,l,on])=>`<label><input type="checkbox" data-s="${k}"${on?' checked':''}> ${l}</label>`).join('');
+ const ks=[...new Set(scope().map(o=>o.cx||''))].sort((a,b)=>!a?1:!b?-1:a.localeCompare(b,'nl',{numeric:true}));
+ $('pCx').innerHTML=ks.map(k=>`<label><input type="checkbox" data-c="${esc(k)}" checked> ${k?'Complex '+esc(cxLabel(k)):'Zonder complex'} <span class="mut">(${scope().filter(o=>(o.cx||'')===k).length} woningen)</span></label>`).join('')||'<span class="mut">Geen woningen.</span>';
+ $('ovP').classList.add('on')}
+function rapOpt(){const O={};document.querySelectorAll('#pSec input').forEach(i=>O[i.dataset.s]=i.checked);const C=[...document.querySelectorAll('#pCx input')];const sel=new Set(C.filter(i=>i.checked).map(i=>i.dataset.c));return {O,sel,all:sel.size===C.length}}
+$('bRap').onclick=openP;$('pCan').onclick=()=>$('ovP').classList.remove('on');
+$('pGo').onclick=()=>{$('ovP').classList.remove('on');printRap()};
+$('pAll').onclick=()=>{document.querySelectorAll('#pCx input').forEach(i=>i.checked=true)};
+$('pNone').onclick=()=>{document.querySelectorAll('#pCx input').forEach(i=>i.checked=false)};
 function loadXlsx(){return new Promise((res,rej)=>{if(window.XLSX)return res();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=res;s.onerror=()=>rej(new Error('Excel-bibliotheek laden mislukt'));document.head.appendChild(s)})}
 $('bXls').onclick=async()=>{if(!curCorp||!ME.kantoor)return;try{await loadXlsx()}catch(e){msg(e.message);return}
  const S=corpStats(),n=S.b.length,gl=n-(S.lc['-']||0);
