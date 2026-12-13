@@ -273,7 +273,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
     <h3>2. Toevoegen aan <span id="mCorpN">corporatie</span></h3>
     <div style="display:flex;gap:18px"><div><div class="mbig" id="mNP">0</div><div class="mut">panden</div></div><div><div class="mbig" id="mNV">0</div><div class="mut">woningen</div></div><div><div class="mbig" id="mNN">0</div><div class="mut">nieuw</div></div></div>
     <div class="mrow"><input id="mCx" list="dlCx" placeholder="Complexnummer, bijv. 422"></div>
-    <div class="mrow"><input id="mCxN" placeholder="Complexnaam, bijv. Vorrinklaan e.o."><input id="mPrj" placeholder="Projectnummer, bijv. EE26-158"></div>
+    <div class="mrow"><input id="mCxN" list="dlCxN" autocomplete="off" placeholder="Complexnaam, bijv. Vorrinklaan e.o."><input id="mPrj" placeholder="Projectnummer, bijv. EE26-158"></div>
     <div class="mrow"><button class="pri" id="mAdd" disabled>Toevoegen + labels ophalen</button></div>
     <div class="mrow"><button id="mAssign" disabled title="Alleen complexgegevens aanpassen voor woningen die al in het register staan">Alleen complex toewijzen</button></div>
     <progress id="mProg" value="0" max="1" hidden style="margin-top:8px"></progress>
@@ -294,7 +294,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
  <p id="eInfo"></p>
  <div class="fg">
   <div><label for="e_cx">Complexnummer</label><input id="e_cx" list="dlCx"></div>
-  <div><label for="e_cxn">Complexnaam</label><input id="e_cxn" placeholder="geldt voor het hele complex"></div>
+  <div><label for="e_cxn">Complexnaam</label><input id="e_cxn" list="dlCxN" autocomplete="off" placeholder="geldt voor het hele complex"></div>
   <div class="w"><label class="mut" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="e_pall" checked style="width:auto;min-height:auto"> Complex ook aanpassen voor alle woningen in hetzelfde pand (<span id="e_pn">0</span>)</label></div>
   <div><label for="e_lab">Label</label><select id="e_lab"></select></div>
   <div><label for="e_straat">Straat</label><input id="e_straat"></div>
@@ -340,7 +340,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
 <div class="ov" id="ovX"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="xT" style="max-width:480px">
  <h3 id="xT">Complex</h3>
  <p id="xInfo"></p>
- <div class="fg"><div><label for="x_nr">Complexnummer</label><input id="x_nr"></div><div><label for="x_prj">Projectnummer</label><input id="x_prj" placeholder="EE26-158"></div><div class="w"><label for="x_naam">Complexnaam</label><input id="x_naam" placeholder="Vorrinklaan e.o."></div>
+ <div class="fg"><div><label for="x_nr">Complexnummer</label><input id="x_nr"></div><div><label for="x_prj">Projectnummer</label><input id="x_prj" placeholder="EE26-158"></div><div class="w"><label for="x_naam">Complexnaam</label><input id="x_naam" list="dlCxN" autocomplete="off" placeholder="Vorrinklaan e.o."></div>
  <div><label for="x_uitz">Uitzondering opgave 2028 (hele complex)</label><select id="x_uitz"><option value="-">Niet wijzigen</option><option value="">Geen uitzondering</option><option value="monument">Monument</option><option value="sloop">Sloop gepland</option></select></div>
  <div class="w"><label for="x_not">Notitie bij dit complex</label><textarea id="x_not" style="min-height:70px;font-family:inherit;font-size:15px" placeholder="bijv. renovatie gepland Q3 2027"></textarea></div></div>
  <div class="acts"><button class="danger" id="xDel">Complex verwijderen…</button><span class="sp"></span><button id="xCan">Annuleren</button><button class="pri" id="xGo">Opslaan</button></div>
@@ -364,7 +364,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
 <div class="ov" id="ovN"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="nT" style="max-width:480px">
  <h3 id="nT">Welk complex?</h3>
  <p id="nInfo">Geef de geselecteerde woningen een complex voordat ze worden toegevoegd.</p>
- <div class="fg"><div><label for="n_nr">Complexnummer</label><input id="n_nr" list="dlCx" placeholder="bijv. 422"></div><div><label for="n_prj">Projectnummer</label><input id="n_prj" placeholder="bijv. EE26-158"></div><div class="w"><label for="n_naam">Complexnaam</label><input id="n_naam" placeholder="bijv. Vorrinklaan e.o."></div></div>
+ <div class="fg"><div><label for="n_nr">Complexnummer</label><input id="n_nr" list="dlCx" placeholder="bijv. 422"></div><div><label for="n_prj">Projectnummer</label><input id="n_prj" placeholder="bijv. EE26-158"></div><div class="w"><label for="n_naam">Complexnaam</label><input id="n_naam" list="dlCxN" autocomplete="off" placeholder="bijv. Vorrinklaan e.o."></div></div>
  <p class="lg-err" id="nErr" hidden></p>
  <div class="acts"><span class="sp"></span><button id="nCan">Annuleren</button><button class="pri" id="nGo">Toevoegen</button></div>
 </div></div>
@@ -387,7 +387,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
  <div class="scroll" style="max-height:55vh;overflow:auto"><table><tbody id="tBody"></tbody></table></div>
  <div class="acts"><span class="sp"></span><button id="tCan">Sluiten</button></div>
 </div></div>
-<datalist id="dlCx"></datalist>
+<datalist id="dlCx"></datalist><datalist id="dlCxN"></datalist>
 
 <div id="rap"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -500,7 +500,7 @@ function fillCorps(){const names=[...new Set([...corps,...all.map(o=>o.corp).fil
  const pls=[...new Set(base().map(o=>o.pl).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'nl'));const pc0=$('plSel').value;$('plSel').innerHTML='<option value="">Alle plaatsen</option>'+pls.map(p=>`<option${p===pc0?' selected':''}>${esc(p)}</option>`).join('');if(pc0&&!pls.includes(pc0))$('plSel').value='';
  const cxs=[...new Set(base().filter(plOk).map(o=>o.cx).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'nl',{numeric:true}));
  const cc=$('fCx').value;$('fCx').innerHTML='<option value="">Alle complexen</option>'+cxs.map(c=>`<option value="${esc(c)}"${c===cc?' selected':''}>${esc(cxLabel(c))}</option>`).join('');$('cxSel').innerHTML=$('fCx').innerHTML;$('cxSel').value=$('fCx').value;
- $('dlCx').innerHTML=cxs.map(c=>`<option value="${esc(c)}">`).join('')}
+ $('dlCx').innerHTML=cxs.map(c=>`<option value="${esc(c)}">${esc(cxInfo(c).naam||'')}</option>`).join('');fillCxN()}
 $('corp').onchange=()=>{$('plSel').value='';$('fCx').value='';if($('corp').value==='__new'){$('c_n').value='';$('ovC').classList.add('on');$('c_n').focus();fillCorps();return}curCorp=$('corp').value;try{localStorage.setItem('lr-corp',curCorp)}catch(e){}shown=100;fillCorps();render();if(map)paintAll();buildSel()};
 $('cCan').onclick=()=>$('ovC').classList.remove('on');
 $('bNewC').onclick=()=>{$('c_n').value='';$('ovC').classList.add('on');setTimeout(()=>$('c_n').focus(),50)};
@@ -508,6 +508,10 @@ $('cGo').onclick=async()=>{const n=$('c_n').value.trim();if(!n)return;try{await 
 const base=()=>all.filter(o=>o.corp===curCorp);
 const plOk=o=>{const p=$('plSel').value;return !p||(o.pl||'')===p};
 const scope=()=>{const c=$('fCx').value;return base().filter(o=>plOk(o)&&(!c||(o.cx||'')===c))};
+function fillCxN(extra){const ns=new Map();Object.values(cxMeta).filter(m=>m.corp===curCorp&&m.naam).forEach(m=>ns.set(m.naam,'complex '+m.cx+(m.project?' · '+m.project:'')));
+ (extra||[]).forEach(n=>{if(n&&!ns.has(n))ns.set(n,'voorstel op basis van straat en plaats')});
+ $('dlCxN').innerHTML=[...ns.entries()].sort((a,b)=>a[0].localeCompare(b[0],'nl')).map(([n,t])=>`<option value="${esc(n)}">${esc(t)}</option>`).join('')}
+const cxByNaam=n=>Object.values(cxMeta).find(m=>m.corp===curCorp&&m.naam&&m.naam.toLowerCase()===String(n||'').trim().toLowerCase());
 const normCx=v=>String(v||'').trim().replace(/\s+/g,' ').replace(/^complex\s*/i,'');
 const cxId=(c,x)=>'_cx_'+(c+'_'+x).toLowerCase().replace(/[^a-z0-9]+/g,'-');
 const cxInfo=x=>cxMeta[curCorp+'|'+x]||{};
@@ -623,7 +627,9 @@ $('xGo').onclick=async()=>{const nr=normCx($('x_nr').value);if(!nr){alert('Vul e
   await saveCx(nr,$('x_naam').value.trim(),$('x_prj').value.trim(),{notitie:$('x_not').value.trim()});if($('x_uitz').value!=='-'){const ws2=base().filter(o=>(o.cx||'')===nr||(o.cx||'')===xOld);await saveMany(ws2.map(o=>[o.id,{uitz:$('x_uitz').value,upd:today}]))}$('ovX').classList.remove('on');if($('fCx').value===xOld)$('fCx').value=nr;msg('Complex opgeslagen.')}catch(e){alert('Opslaan mislukt: '+e.message)}$('xGo').disabled=false};
 $('mCx').addEventListener('change',()=>{const m=cxInfo($('mCx').value.trim());if(m.naam&&!$('mCxN').value)$('mCxN').value=m.naam;if(m.project&&!$('mPrj').value)$('mPrj').value=m.project});
 let nResolve=null;
-function askCx(info,btn){return new Promise(res=>{nResolve=res;$('nInfo').textContent=info;$('nGo').textContent=btn;$('n_nr').value='';$('n_naam').value='';$('n_prj').value='';$('nErr').hidden=true;$('ovN').classList.add('on');setTimeout(()=>$('n_nr').focus(),50)})}
+function askCx(info,btn){try{const rs=mrows.length?mrows:[];const st=top(rs,r=>r.straat),pl=top(rs,r=>r.pl);fillCxN(st.length?[[st[0],pl[0]].filter(Boolean).join(' ')]:[])}catch(e){}return new Promise(res=>{nResolve=res;$('nInfo').textContent=info;$('nGo').textContent=btn;$('n_nr').value='';$('n_naam').value='';$('n_prj').value='';$('nErr').hidden=true;$('ovN').classList.add('on');setTimeout(()=>$('n_nr').focus(),50)})}
+$('n_naam').addEventListener('change',()=>{const m=cxByNaam($('n_naam').value);if(m){$('n_nr').value=m.cx;if(m.project)$('n_prj').value=m.project}});
+$('mCxN').addEventListener('change',()=>{const m=cxByNaam($('mCxN').value);if(m){$('mCx').value=m.cx;if(m.project)$('mPrj').value=m.project}});
 $('n_nr').addEventListener('change',()=>{const m=cxInfo($('n_nr').value.trim());if(m.naam)$('n_naam').value=m.naam;if(m.project)$('n_prj').value=m.project});
 $('nCan').onclick=()=>{$('ovN').classList.remove('on');if(nResolve)nResolve(null);nResolve=null};
 $('nGo').onclick=()=>{const nr=$('n_nr').value.trim(),naam=$('n_naam').value.trim();if(!nr||!naam){$('nErr').textContent='Vul een complexnummer én een complexnaam in.';$('nErr').hidden=false;return}$('ovN').classList.remove('on');if(nResolve)nResolve({cx:normCx(nr),naam,project:$('n_prj').value.trim()});nResolve=null};
