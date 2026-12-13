@@ -141,7 +141,7 @@ progress{width:100%;height:10px}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto;z-index:2000}
 .ov.on{display:flex}
 .dlg{background:#fff;border-radius:16px;max-width:760px;width:100%;padding:20px}
-.hnum span{display:inline-block;transform:translate(-50%,-50%);font-size:11px;font-weight:700;background:rgba(255,255,255,.88);color:#13201a;border:1px solid #0b3d2e55;border-radius:4px;padding:0 4px;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.hnum span{display:inline-block;transform:translate(-50%,-50%);font-size:10px;line-height:1.3;max-width:140px;white-space:normal;text-align:center;font-weight:700;background:rgba(255,255,255,.85);color:#13201a;border:1px solid #0b3d2e55;border-radius:4px;padding:0 3px;box-shadow:0 1px 2px rgba(0,0,0,.15)}
 .adlg{max-width:1100px!important;max-height:92vh;overflow:auto;padding:24px 28px}.ahead{display:flex;align-items:center;gap:10px;margin-bottom:14px}.ahead h3{font-size:24px}
 .arules{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}.arules>div{border-radius:12px;padding:10px 16px}.arules .ok{background:#eaf7ec;border:1px solid #bfe5c4}.arules .no{background:#fdeeee;border:1px solid #f3c4bf}.arules ul{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.6}
 .agrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:22px;align-items:start}.agrid h4{font-size:17px;margin:0 0 10px}
@@ -298,7 +298,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
     <h3>1. Panden selecteren</h3>
     <div class="mut">Tik panden aan of trek een kader. Blauw = geselecteerd.</div>
     <div class="mrow"><button id="mRect">▭ Kader</button><button id="mPoly">✎ Contour</button><button id="mPolyDone" class="pri" hidden>Contour klaar</button><button id="mView">Alles in beeld</button><button id="mClr">Wissen</button></div>
-    <div class="mrow"><label class="mut" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="mWoon" checked style="width:auto;min-height:auto"> Alleen woningen</label><select id="mBg" style="flex:0 1 130px"><option value="brt">Kaart</option><option value="foto">Luchtfoto</option></select></div>
+    <div class="mrow"><label class="mut" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="mWoon" checked style="width:auto;min-height:auto"> Alleen woningen</label><label class="mut" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="mNr" checked style="width:auto;min-height:auto"> Huisnummers tonen</label><select id="mBg" style="flex:0 1 130px"><option value="brt">Kaart</option><option value="foto">Luchtfoto</option></select></div>
    </div>
    <div class="mbox" id="mBoxAdd">
     <h3>2. Toevoegen aan <span id="mCorpN">corporatie</span></h3>
@@ -1076,10 +1076,11 @@ let focusP=new Set();
 function styleOf(id){if(sel.has(id))return {color:'#0b3d7a',weight:3,fillColor:'#2f80ed',fillOpacity:.55};const s=pandStatus(id);const rand=s==='verlopen'?'#d23a26':s==='j1'?'#e8940c':s==='geen'?'#4b5550':'#0B3D2E';if(focusP.has(id))return {color:'#000',weight:3,fillColor:'#ff8a00',fillOpacity:.9};if(s)return {color:rand,weight:s==='geldig'||s==='j2'?1.5:3,fillColor:'#3CB54A',fillOpacity:.75};return {color:'#7d8a83',weight:1,fillColor:'#ffffff',fillOpacity:.35}}
 const paintAll=()=>{panden.forEach((p,id)=>p.lay.setStyle(styleOf(id)));drawNums()};
 let numLayer=null;
-function drawNums(){if(!map||!window.L||typeof panden==='undefined')return;if(!numLayer)numLayer=L.layerGroup().addTo(map);numLayer.clearLayers();if(map.getZoom()<17)return;
+let hnOn=localStorage.getItem('lr-hn')!=='0';
+function drawNums(){if(!map||!window.L||typeof panden==='undefined')return;if(!numLayer)numLayer=L.layerGroup().addTo(map);numLayer.clearLayers();if(!hnOn||map.getZoom()<17)return;
  const g=new Map();base().forEach(o=>{if(!o.pand||!o.nr)return;if(!g.has(o.pand))g.set(o.pand,[]);g.get(o.pand).push(o)});
  g.forEach((ws,id)=>{const p=panden.get(id);if(!p||!p.lay)return;ws.sort((a,b)=>(+a.nr||0)-(+b.nr||0)||String(a.letter||'').localeCompare(String(b.letter||'')));
-  const t=ws.slice(0,6).map(o=>o.nr+(o.letter||'')+(o.toev?'-'+o.toev:'')).join(', ')+(ws.length>6?' …':'');
+  const t=ws.slice(0,4).map(o=>o.nr+(o.letter||'')+(o.toev?'-'+o.toev:'')).join(' · ')+(ws.length>4?' +'+(ws.length-4):'');
   const c=p.lay.getBounds().getCenter();
   numLayer.addLayer(L.marker(c,{interactive:false,icon:L.divIcon({className:'hnum',html:'<span>'+esc(t)+'</span>',iconSize:null})}))})}
 async function getAll(url,max=20){let out=[],n=0;while(url&&n<max){const r=await fetch(url);if(!r.ok)throw new Error('PDOK '+r.status);const j=await r.json();out=out.concat(j.features||[]);const nx=(j.links||[]).find(l=>l.rel==='next');url=nx?nx.href:null;n++}return out}
@@ -1134,6 +1135,7 @@ function buildSel(){if(!$('mNP'))return;const woon=$('mWoon').checked;mrows=[];
  $('mNP').textContent=sel.size;$('mNV').textContent=mrows.length;$('mNN').textContent=nNew;$('mAdd').disabled=!mrows.length&&!labBusy;{const inReg=base().filter(o=>o.pand&&sel.has(o.pand));$('mDel').hidden=!inReg.length;$('mDel').textContent='Geselecteerde uit register verwijderen ('+inReg.length+')'}$('mAssign').disabled=!mrows.length||!curCorp;if(!curCorp&&mrows.length)mst('Maak eerst een corporatie aan: tik op de knop hieronder of kies rechtsboven + Nieuwe corporatie.');
  $('mlist').innerHTML=mrows.length?'<table><tbody>'+mrows.slice(0,800).map(r=>{const o=have.get(r.vbo);return `<tr><td>${esc(r.straat)} ${esc(r.nr)}${esc(r.letter)}${r.toev?' '+esc(r.toev):''}<br><span class="mut" style="font-size:12px">${esc(r.pc)} ${esc(r.pl)}</span></td><td style="text-align:right">${o?chip(o.label)+'<br><span class="mut" style="font-size:12px">'+esc(o._g?nl(o._g):(o.labelCheck?'geen label':'nog opzoeken'))+'</span>':'<span class="mut">nieuw</span>'}</td></tr>`}).join('')+'</tbody></table>':'<p class="mut">Nog geen panden geselecteerd.</p>'}
 $('mWoon').onchange=buildSel;
+$('mNr').checked=hnOn;$('mNr').onchange=()=>{hnOn=$('mNr').checked;try{localStorage.setItem('lr-hn',hnOn?'1':'0')}catch(e){}drawNums()};
 $('mRect').onclick=()=>{if(polyMode)polyStop();rectMode=!rectMode;rS=null;$('mRect').classList.toggle('on',rectMode);mst(rectMode?'Tik op de eerste hoek van het kader…':'')};
 $('mView').onclick=()=>{if(map.getZoom()<MINZ){mst('Zoom eerst verder in.');return}const b=map.getBounds();panden.forEach((p,id)=>{if(b.intersects(p.lay.getBounds()))tog(id,true)})};
 $('mDel').onclick=async()=>{const ws=base().filter(o=>o.pand&&sel.has(o.pand));if(!ws.length)return;if(!confirm('Weet je zeker dat je '+ws.length+' woningen in '+sel.size+' geselecteerde panden uit het register van '+curCorp+' wilt verwijderen? Ze gaan naar de prullenbak (30 dagen terug te zetten).'))return;
