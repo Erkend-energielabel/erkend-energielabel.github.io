@@ -1080,7 +1080,7 @@ let hnOn=localStorage.getItem('lr-hn')!=='0';
 function drawNums(){if(!map||!window.L||typeof panden==='undefined')return;if(!numLayer)numLayer=L.layerGroup().addTo(map);numLayer.clearLayers();if(!hnOn||map.getZoom()<17)return;
  const g=new Map();base().forEach(o=>{if(!o.pand||!o.nr)return;if(!g.has(o.pand))g.set(o.pand,[]);g.get(o.pand).push(o)});
  g.forEach((ws,id)=>{const p=panden.get(id);if(!p||!p.lay)return;ws.sort((a,b)=>(+a.nr||0)-(+b.nr||0)||String(a.letter||'').localeCompare(String(b.letter||'')));
-  const t=ws.slice(0,4).map(o=>o.nr+(o.letter||'')+(o.toev?'-'+o.toev:'')).join(' · ')+(ws.length>4?' +'+(ws.length-4):'');
+  const nums=ws.map(o=>+o.nr).filter(n=>!isNaN(n));const t=ws.length>4&&nums.length?Math.min(...nums)+' t/m '+Math.max(...nums):ws.map(o=>o.nr+(o.letter||'')+(o.toev?'-'+o.toev:'')).join(' · ');
   const c=p.lay.getBounds().getCenter();
   numLayer.addLayer(L.marker(c,{interactive:false,icon:L.divIcon({className:'hnum',html:'<span>'+esc(t)+'</span>',iconSize:null})}))})}
 async function getAll(url,max=20){let out=[],n=0;while(url&&n<max){const r=await fetch(url);if(!r.ok)throw new Error('PDOK '+r.status);const j=await r.json();out=out.concat(j.features||[]);const nx=(j.links||[]).find(l=>l.rel==='next');url=nx?nx.href:null;n++}return out}
