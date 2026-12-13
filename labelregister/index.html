@@ -67,7 +67,7 @@ header select option{color:#13201a}
 .clogo{width:180px;height:72px;border:1px dashed var(--line);border-radius:12px;display:flex;align-items:center;justify-content:center;background:#fff;overflow:hidden;color:var(--mut);font-size:12px;text-align:center;padding:6px}
 .clogo img{max-width:100%;max-height:100%;object-fit:contain;display:block}.clogo.has{border-style:solid;border-color:transparent}
 .cname{display:flex;flex-direction:column;line-height:1.15}.cname b{font-size:clamp(26px,4vw,40px);color:var(--g)}.cbin .sp{flex:1}
-.cxpick{display:flex;flex-direction:column;gap:2px}.cxpick select{min-width:220px;font-weight:700;color:var(--g)}
+.cxpick{display:flex;flex-direction:column;gap:2px;flex:1 1 420px;max-width:640px}.cxpick select{width:100%;min-width:0;font-weight:700;color:var(--g);text-overflow:ellipsis}
 .cbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;background:var(--soft);font-weight:500;cursor:pointer}
 .crlogo{height:28px;max-width:90px;object-fit:contain;vertical-align:middle;margin-right:8px}
 .ckl{display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 0}.ckl label{display:flex;gap:6px;align-items:center;font-size:15px;color:var(--ink)}.ckl input{width:auto;min-height:auto}
@@ -96,7 +96,7 @@ body.ext #logoBtn,body.ext label[for=bkIn]{display:none!important}
 .chip{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:24px;padding:0 14px 0 8px;font-weight:700;font-size:13px;color:#111;clip-path:polygon(0 0,82% 0,100% 50%,82% 100%,0 100%)}
 .chip.none{background:var(--soft);color:var(--mut);clip-path:none;padding:0 8px;font-weight:500}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
-.bar input{flex:2 1 220px}.bar select{flex:1 1 150px;width:auto}.bar .sp{flex:1 1 0}
+.bar input{flex:2 1 220px}.bar select{flex:1 1 150px;width:auto}.bar #fCx{flex:2 1 320px}.bar .sp{flex:1 1 0}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th{text-align:left;font-size:13px;color:var(--mut);font-weight:500;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
