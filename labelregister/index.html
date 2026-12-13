@@ -82,6 +82,7 @@ header select option{color:#13201a}
 .selc{width:34px}.selc input{width:20px;height:20px;min-height:auto}body.ro .selc,body.ro #bDelSel{display:none!important}
 .ord{display:flex;gap:24px;align-items:center;flex-wrap:wrap}.obar{margin:6px 0}.obar .t{height:18px;border-radius:9px;background:#fde2e0;overflow:hidden}.obar .t div{height:100%;background:#3CB54A}.obar span{font-size:14px}
 #wm{position:fixed;right:-40px;bottom:-30px;width:min(520px,60vw);aspect-ratio:531/484;background:url(stempel.png) no-repeat center/contain;opacity:.16;pointer-events:none;z-index:1400}
+.vbadge{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;letter-spacing:.04em}
 .cxe{min-height:28px;padding:0 8px;font-size:13px;margin-left:4px;background:transparent;border:1px solid var(--line)}
 #rap{display:none}
 @media print{#rap .rband{display:flex;align-items:center;gap:14px;background:linear-gradient(120deg,#0B3D2E,#3CB54A);color:#fff;border-radius:10px;padding:10px 14px;margin-bottom:10px}#rap .rlogo{background:#fff;border-radius:8px;padding:4px 8px}#rap .rlogo img{max-height:40px;max-width:170px;display:block}#rap .rtitel{flex:1}#rap .rsub{font-size:9pt;opacity:.9}#rap .rh1{font-size:20pt;font-weight:700;line-height:1.1}}
@@ -198,7 +199,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
    <button class="hbtn" id="bTrash" hidden>Prullenbak</button>
    <button class="hbtn" id="bOut" title="Uitloggen">Uitloggen</button>
   </div>
-  <div class="ttl"><h1>Labelregister</h1><span class="sub" id="sub"></span></div>
+  <div class="ttl"><h1>Labelregister</h1><span class="vbadge" id="verB"></span><span class="sub" id="sub"></span></div>
   <div class="tabs"><button class="act" data-v="overzicht">Overzicht</button><button data-v="kaart">Kaart · panden selecteren</button></div>
  </div>
 </header>
@@ -265,7 +266,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
    <button id="more" hidden style="display:block;margin:14px auto 0">Meer tonen</button>
   </details>
  </div>
- <footer><div class="wrap"><b>Erkend-Energielabel.nl</b><span>Aelbert Cuyplaan 45, 3343 DA Hendrik-Ido-Ambacht</span><span>06 51 63 08 96</span><span>Info@Erkend-Energielabel.nl</span><span>Labels: EP-Online · panden: BAG / PDOK</span><span class="sp" style="flex:1"></span><a href="#" id="bkDl" style="color:var(--g);font-weight:700">Back-up downloaden</a><label for="bkIn" style="color:var(--g);font-weight:700;cursor:pointer">Back-up terugzetten</label><input type="file" id="bkIn" accept=".json" hidden></div></footer>
+ <footer><div class="wrap"><b>Erkend-Energielabel.nl</b><span>Aelbert Cuyplaan 45, 3343 DA Hendrik-Ido-Ambacht</span><span>06 51 63 08 96</span><span>Info@Erkend-Energielabel.nl</span><span>Labels: EP-Online · panden: BAG / PDOK</span><span id="verF"></span><span class="sp" style="flex:1"></span><a href="#" id="bkDl" style="color:var(--g);font-weight:700">Back-up downloaden</a><label for="bkIn" style="color:var(--g);font-weight:700;cursor:pointer">Back-up terugzetten</label><input type="file" id="bkIn" accept=".json" hidden></div></footer>
 </section>
 
 <section id="vKaart" hidden>
@@ -408,6 +409,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
 <script>
 {
 const $=id=>document.getElementById(id);
+const APP_VERSIE='1.0',APP_DATUM='13-12-2026';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LABELS=['A+++++','A++++','A+++','A++','A+','A','B','C','D','E','F','G'];
 const LC={'A+++++':'#005c2a','A++++':'#00662e','A+++':'#007033','A++':'#007a37','A+':'#00843d','A':'#009036','B':'#55ab26','C':'#c8d100','D':'#ffed00','E':'#fbba00','F':'#eb6909','G':'#e2001a'};
@@ -437,6 +439,7 @@ const msg=t=>{$('msg').textContent=t;clearTimeout(msg._t);if(t)msg._t=setTimeout
 const uid=()=>'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const docId=r=>r.vbo?'v'+r.vbo:uid();
 
+$('verB').textContent='VERSIE '+APP_VERSIE;$('verF').textContent='Versie '+APP_VERSIE+' · '+APP_DATUM;
 // ---------- Firebase ----------
 firebase.initializeApp(window.FIREBASE_CONFIG);
 const auth=firebase.auth();auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});const fs=firebase.firestore();
@@ -872,7 +875,7 @@ $('bRap').onclick=()=>{if(!curCorp||!ME.kantoor)return;const S=corpStats(),n=S.b
    const mid=(a0+a1)/2,[tx,ty]=p((R1+R2)/2,mid);const s=f>=.999?`<circle cx="${cx}" cy="${cy}" r="${(R1+R2)/2}" fill="none" stroke="${l==='-'?'#c9d1cc':LC[l]}" stroke-width="${R1-R2}"/>`:`<path d="M${x1},${y1}A${R1},${R1} 0 ${big} 1 ${x2},${y2}L${x3},${y3}A${R2},${R2} 0 ${big} 0 ${x4},${y4}Z" fill="${l==='-'?'#c9d1cc':LC[l]}"/>`;a0=a1;return s+(f>.06?`<text x="${tx}" y="${ty+3}" font-size="9" text-anchor="middle" fill="${l==='-'||!WHITE(l)?'#111':'#fff'}" font-weight="700">${Math.round(f*100)}%</text>`:'')}).join('');
   return `<svg width="160" height="160" viewBox="0 0 160 160">${arcs}<text x="80" y="78" text-anchor="middle" font-size="20" font-weight="700" fill="#0B3D2E">${n}</text><text x="80" y="94" text-anchor="middle" font-size="9" fill="#5b6a62">woningen</text></svg>`})();
  const EFGx=['E','F','G'],rest=S.b.filter(o=>EFGx.includes(o.label)&&!o.uitz).length,verb=S.b.filter(o=>!EFGx.includes(o.label)&&o.label&&(o.hist||[]).some(x=>EFGx.includes(x.van))).length,opgPct=(rest+verb)?Math.round(verb/(rest+verb)*100):100;
- $('rap').innerHTML=`<div class="rband"><div class="rlogo"><img src="logo.jpg" alt="Erkend-Energielabel.nl"></div><div class="rtitel"><div class="rsub">Energielabel-overzicht · peildatum ${nl(today)}</div><div class="rh1">${esc(curCorp)}${$('plSel').value?' · '+esc($('plSel').value):''}${$('fCx').value?' · complex '+esc(cxLabel($('fCx').value)):''}</div></div>${lg&&lg.startsWith('data:image/')?`<div class="rlogo"><img src="${lg}" alt=""></div>`:''}</div>
+ $('rap').innerHTML=`<div class="rband"><div class="rlogo"><img src="logo.jpg" alt="Erkend-Energielabel.nl"></div><div class="rtitel"><div class="rsub">Energielabel-overzicht · peildatum ${nl(today)} · <b style="background:rgba(255,255,255,.25);border-radius:4px;padding:0 6px">VERSIE ${APP_VERSIE}</b></div><div class="rh1">${esc(curCorp)}${$('plSel').value?' · '+esc($('plSel').value):''}${$('fCx').value?' · complex '+esc(cxLabel($('fCx').value)):''}</div></div>${lg&&lg.startsWith('data:image/')?`<div class="rlogo"><img src="${lg}" alt=""></div>`:''}</div>
  <div style="display:flex;gap:16px;align-items:center;margin:6px 0 4px"><div>${donut}</div><div style="flex:1">
  <div class="k"><div><b>${n}</b>woningen</div><div><b>${S.c.geldig+S.c.j2}</b>geldig &gt; 1 jaar</div><div><b>${S.c.j1}</b>verloopt &lt; 1 jaar</div><div><b class="red">${S.c.verlopen}</b>verlopen</div><div><b>${S.c.geen}</b>geen label</div></div>
  <div class="k"><div style="background:#e8f5ea"><b>${S.b.length?Math.round(S.b.filter(opOrde).length/S.b.length*100):0}%</b>op orde</div><div style="background:#fde2e0"><b class="red">${rest}</b>nog E/F/G (opgave 2028)</div><div><b>${S.b.filter(o=>!o.label&&!o.uitz).length}</b>zonder label</div><div><b>${verb}</b>verbeterd</div><div><b>${opgPct}%</b>van de opgave gedaan</div></div></div></div>
@@ -888,13 +891,13 @@ $('bRap').onclick=()=>{if(!curCorp||!ME.kantoor)return;const S=corpStats(),n=S.b
  <h2>Verlopen labels (${S.verl.length})</h2>${tblP(S.verl)}
  <h2>Verloopt binnen 1 jaar (${S.j1.length})</h2>${tblP(S.j1)}
  <h2>Zonder geregistreerd label (${S.geen.length})</h2>${tblP(S.geen)}
- <div class="ft">Erkend-Energielabel.nl · Aelbert Cuyplaan 45, 3343 DA Hendrik-Ido-Ambacht · 06 51 63 08 96 · Info@Erkend-Energielabel.nl<br>Labels: EP-Online (RVO), stand ${nl(today)}. Panden en adressen: BAG / Kadaster.</div>`;
+ <div class="ft">Labelregister versie ${APP_VERSIE} · Erkend-Energielabel.nl · Aelbert Cuyplaan 45, 3343 DA Hendrik-Ido-Ambacht · 06 51 63 08 96 · Info@Erkend-Energielabel.nl<br>Labels: EP-Online (RVO), stand ${nl(today)}. Panden en adressen: BAG / Kadaster.</div>`;
  const imgs=[...$('rap').querySelectorAll('img')];Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))).then(()=>{document.title='Energielabels '+curCorp+' '+nl(today);window.print();setTimeout(()=>document.title='Labelregister · Erkend-Energielabel.nl',1500)})};
 function loadXlsx(){return new Promise((res,rej)=>{if(window.XLSX)return res();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=res;s.onerror=()=>rej(new Error('Excel-bibliotheek laden mislukt'));document.head.appendChild(s)})}
 $('bXls').onclick=async()=>{if(!curCorp||!ME.kantoor)return;try{await loadXlsx()}catch(e){msg(e.message);return}
  const S=corpStats(),n=S.b.length,gl=n-(S.lc['-']||0);
  const woon=o=>({Complex:o.cx||'',Complexnaam:cxInfo(o.cx).naam||'',Projectnummer:cxInfo(o.cx).project||'',Straat:o.straat||'',Huisnummer:o.nr||'',Huisletter:o.letter||'',Toevoeging:o.toev||'',Postcode:o.pc||'',Plaats:o.pl||'',Label:o.label||'',Status:ST[o._s].t,'Geldig tot':nl(o._g),Registratiedatum:nl(o.reg||''),'Afgemeld door':o.adviseur||'','Pand-ID':o.pand||'','VBO-ID':o.vbo||'',VHE:o.vhe||'',EP2:o.ep2||'','Energie-index':o.ei||'',Uitzondering:o.uitz||'',Opmerking:o.opm||''});
- const sam=[['Energielabel-overzicht',curCorp+($('fCx').value?' · complex '+cxLabel($('fCx').value):'')],['Peildatum',nl(today)],[],['Woningen',n],['Op orde (geldig label én geen E/F/G)',n?Math.round(S.b.filter(opOrde).length/n*100)/100:0],['Geldig (> 1 jaar)',S.c.geldig+S.c.j2],['Verloopt < 1 jaar',S.c.j1],['Verlopen',S.c.verlopen],['Geen label',S.c.geen],[],['Slechte labels','Aantal','% van gelabeld']]
+ const sam=[['Energielabel-overzicht',curCorp+($('fCx').value?' · complex '+cxLabel($('fCx').value):'')],['Peildatum',nl(today)],['Versie labelregister',APP_VERSIE],[],['Woningen',n],['Op orde (geldig label én geen E/F/G)',n?Math.round(S.b.filter(opOrde).length/n*100)/100:0],['Geldig (> 1 jaar)',S.c.geldig+S.c.j2],['Verloopt < 1 jaar',S.c.j1],['Verlopen',S.c.verlopen],['Geen label',S.c.geen],[],['Slechte labels','Aantal','% van gelabeld']]
   .concat(efgL.map(l=>['Label '+l,S.lc[l]||0,gl?Math.round((S.lc[l]||0)/gl*100)/100:0])).concat([['Totaal E–G',S.efg.length,gl?Math.round(S.efg.length/gl*100)/100:0],[],['Labelverdeling','Aantal']])
   .concat(LABELS.filter(l=>S.lc[l]||!l.includes('+')).map(l=>[l,S.lc[l]||0])).concat([['Geen label',S.lc['-']||0],[],['Verloop per jaar','Aantal'],['Al verlopen',S.old]]).concat(Array.from({length:13},(_,i)=>[String(S.y0+i),S.yrs[S.y0+i]||0]));
  const wb=XLSX.utils.book_new();
