@@ -76,8 +76,11 @@ header select option{color:#13201a}
 .cxstr{font-size:15px;color:var(--ink)}.cxgr{color:#9aa5a0;font-size:13px}
 .cxm{min-height:28px;padding:0 8px;font-size:13px;margin-left:2px}.cxsum .cxm{min-height:36px;font-size:15px;padding:0 14px}
 .wopt{text-align:left;min-height:auto;padding:10px 14px;background:#eaf3ea;border:1px solid #cfe3cf}.wopt b{color:var(--g)}
+.opg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.opg div{border:1px solid var(--line);border-radius:12px;padding:10px 14px}.opg b{display:block;font-size:28px;line-height:1.1}.opgbar{height:14px;border-radius:7px;background:#fde2e0;overflow:hidden;margin-top:10px}.opgbar div{height:100%;background:#3CB54A}@media(max-width:600px){.opg{grid-template-columns:repeat(2,minmax(0,1fr))}}body.ro #planXls{display:none!important}
+.lbadge{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:#e2001a;color:#fff;font-size:12px;margin-left:4px}
 .cxe{min-height:28px;padding:0 8px;font-size:13px;margin-left:4px;background:transparent;border:1px solid var(--line)}
 #rap{display:none}
+@media print{#rap .rband{display:flex;align-items:center;gap:14px;background:linear-gradient(120deg,#0B3D2E,#3CB54A);color:#fff;border-radius:10px;padding:10px 14px;margin-bottom:10px}#rap .rlogo{background:#fff;border-radius:8px;padding:4px 8px}#rap .rlogo img{max-height:40px;max-width:170px;display:block}#rap .rtitel{flex:1}#rap .rsub{font-size:9pt;opacity:.9}#rap .rh1{font-size:20pt;font-weight:700;line-height:1.1}}
 @media print{@page{size:A4;margin:12mm}body{background:#fff}body>*:not(#rap){display:none!important}#rap{display:block!important;font-size:11pt;color:#13201a}
 #rap .rh{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #7AB648;padding-bottom:8px;margin-bottom:12px}#rap .rh img{max-height:52px;max-width:200px}
 #rap h1{font-size:22pt;margin:8px 0 2px;color:#0B3D2E}#rap h2{font-size:13pt;color:#0B3D2E;margin:16px 0 6px;break-after:avoid}
@@ -185,7 +188,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
    <select id="corp" aria-label="Corporatie"></select>
    <button class="hbtn" id="bNewC" hidden>+ Corporatie</button>
    <button class="hbtn" id="bAcc" hidden>Toegang</button>
-   <button class="hbtn" id="bLog" hidden>Logboek</button>
+   <button class="hbtn" id="bLog" hidden>Logboek <span id="logBadge" class="lbadge" hidden></span></button>
+   <button class="hbtn" id="bTrash" hidden>Prullenbak</button>
    <button class="hbtn" id="bOut" title="Uitloggen">Uitloggen</button>
   </div>
   <div class="ttl"><h1>Labelregister</h1><span class="sub" id="sub"></span></div>
@@ -208,6 +212,15 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
   <div class="kpis" id="kpis"></div>
   <div class="card efg" style="margin-bottom:16px"><h2>Slechte labels E, F en G · <span id="efgCorp"></span></h2><p class="mut" style="margin:0 0 10px">Woningen met label E, F of G. Tik op een label om die woningen te zien.</p><div class="efgrow" id="efg"></div></div>
 
+  <div class="card" style="margin-bottom:16px;border-top-color:#0B3D2E"><h2>Opgave 2028: E, F en G verbeteren <span class="mut" id="opgSub"></span></h2>
+   <p class="mut" style="margin:0 0 10px">Afspraak in de Nationale Prestatieafspraken: uiterlijk eind 2028 geen woningen meer met label E, F of G (monumenten en sloopwoningen uitgezonderd).</p>
+   <div class="opg" id="opg"></div>
+   <div id="opgCx" style="margin-top:10px"></div>
+  </div>
+  <details class="card fold" id="planFold" style="margin-bottom:16px;border-top-color:#e8940c"><summary><h2>Opnameplanning <span class="mut" id="planN"></span></h2></summary>
+   <p class="mut" style="margin:0 0 10px">Woningen die een (nieuw) label nodig hebben: verlopen, verloopt binnen 1 jaar of nog geen label. Sloopwoningen tellen niet mee.</p>
+   <div class="bar"><button class="pri" id="planXls">Planning naar Excel</button></div><div id="planL"></div>
+  </details>
   <div class="card" id="chgCard" hidden style="margin-bottom:16px;border-top-color:#2f80ed"><h2>Gewijzigde labels bij de laatste wekelijkse update <span class="mut" id="chgD"></span></h2><div id="chgL"></div></div>
   <div class="grid2">
    <div class="card"><h2>Verloop per jaar</h2><p class="mut" style="margin:0 0 10px">Aantal labels dat per jaar afloopt, 13 jaar vooruit. Rood is al verlopen. Tik op een jaar om die woningen te zien.</p><div class="yrs" id="yrs"></div></div>
@@ -291,7 +304,9 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
   <div><label for="e_gt">Geldig tot</label><input id="e_gt" type="date"></div>
   <div><label for="e_pand">Pand-ID</label><input id="e_pand" inputmode="numeric"></div>
   <div><label for="e_vbo">VBO-ID</label><input id="e_vbo" inputmode="numeric"></div>
+  <div><label for="e_uitz">Uitzondering opgave 2028</label><select id="e_uitz"><option value="">Geen</option><option value="monument">Monument</option><option value="sloop">Sloop gepland</option></select></div>
   <div class="w"><label for="e_opm">Opmerking</label><input id="e_opm"></div>
+  <div class="w" id="e_histW"><label>Labelgeschiedenis</label><div id="e_hist" class="mut"></div></div>
  </div>
  <div class="acts"><button class="danger" id="eDel">Verwijderen</button><a class="lnk" id="eEp" href="https://www.ep-online.nl/" target="_blank" rel="noopener">EP-Online ↗</a><span class="sp"></span><button id="eCan">Annuleren</button><button class="pri" id="eSav">Opslaan</button></div>
 </div></div>
@@ -324,7 +339,9 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
 <div class="ov" id="ovX"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="xT" style="max-width:480px">
  <h3 id="xT">Complex</h3>
  <p id="xInfo"></p>
- <div class="fg"><div><label for="x_nr">Complexnummer</label><input id="x_nr"></div><div><label for="x_prj">Projectnummer</label><input id="x_prj" placeholder="EE26-158"></div><div class="w"><label for="x_naam">Complexnaam</label><input id="x_naam" placeholder="Vorrinklaan e.o."></div></div>
+ <div class="fg"><div><label for="x_nr">Complexnummer</label><input id="x_nr"></div><div><label for="x_prj">Projectnummer</label><input id="x_prj" placeholder="EE26-158"></div><div class="w"><label for="x_naam">Complexnaam</label><input id="x_naam" placeholder="Vorrinklaan e.o."></div>
+ <div><label for="x_uitz">Uitzondering opgave 2028 (hele complex)</label><select id="x_uitz"><option value="-">Niet wijzigen</option><option value="">Geen uitzondering</option><option value="monument">Monument</option><option value="sloop">Sloop gepland</option></select></div>
+ <div class="w"><label for="x_not">Notitie bij dit complex</label><textarea id="x_not" style="min-height:70px;font-family:inherit;font-size:15px" placeholder="bijv. renovatie gepland Q3 2027"></textarea></div></div>
  <div class="acts"><button class="danger" id="xDel">Complex verwijderen…</button><span class="sp"></span><button id="xCan">Annuleren</button><button class="pri" id="xGo">Opslaan</button></div>
  <div id="xDelBox" hidden style="margin-top:14px;padding:12px;border:1px solid #f3b4ad;background:#fff4f2;border-radius:10px">
   <b>Weet je het zeker?</b><p class="mut" id="xDelInfo" style="margin:4px 0 10px"></p>
@@ -362,6 +379,12 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
  <div id="wMsg" style="font-size:15px;margin:6px 0 12px"></div>
  <div id="wOpts" style="display:flex;flex-direction:column;gap:8px"></div>
  <div class="acts"><button id="wCan">Annuleren</button><span class="sp"></span><button id="wGo">Toch zo doorgaan</button></div>
+</div></div>
+<div class="ov" id="ovT"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="tT" style="max-width:640px">
+ <h3 id="tT">Prullenbak</h3><p>Verwijderde woningen van de gekozen corporatie. Na 30 dagen worden ze definitief verwijderd.</p>
+ <div class="bar"><button id="tAll">Alles terugzetten</button><span class="sp"></span><span class="id" id="tCnt"></span></div>
+ <div class="scroll" style="max-height:55vh;overflow:auto"><table><tbody id="tBody"></tbody></table></div>
+ <div class="acts"><span class="sp"></span><button id="tCan">Sluiten</button></div>
 </div></div>
 <datalist id="dlCx"></datalist>
 
@@ -401,7 +424,7 @@ const docId=r=>r.vbo?'v'+r.vbo:uid();
 firebase.initializeApp(window.FIREBASE_CONFIG);
 const auth=firebase.auth();auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});const fs=firebase.firestore();
 const COL=fs.collection('labelregister');
-let all=[],corps=[],unsub=null,logos={},cxMeta={},lblUpd=null;
+let all=[],corps=[],unsub=null,logos={},cxMeta={},lblUpd=null,trash=[];
 const MS=window.APP_MS||{};
 const isKantoor=u=>{const m=String(u.email||'').toLowerCase();return m==='kantoor@gereedmelding.app'||/@delaatbouwbegeleiding\.nl$/.test(m)||(u.providerData||[]).some(x=>/@delaatbouwbegeleiding\.nl$/i.test(x&&x.email||''))};
 const lgErr=t=>{$('lgErr').textContent=t;$('lgErr').hidden=!t};
@@ -426,7 +449,14 @@ $('lgForgot').onclick=ev=>{ev.preventDefault();const mail=$('lgMail').value.trim
 $('bOut').onclick=()=>auth.signOut();
 let ME={kantoor:false,rol:'bewerken',corps:null};
 let fixBusy=false;
-async function runFixes(docs){if(!ME.kantoor||fixBusy)return;if(docs.some(d=>d.id==='_fix_20261213'))return;fixBusy=true;
+async function runFixes2(docs){if(!ME.kantoor)return;
+ try{if(!docs.some(d=>d.id==='_fix_cxnorm')){const items=[];docs.forEach(d=>{const x=d.data();if(d.id.startsWith('_cx_')){if(x.cx&&normCx(x.cx)!==x.cx&&!x.verwijderd){items.push(['__new__'+d.id,x]);}}else if(!d.id.startsWith('_')&&x.cx&&normCx(x.cx)!==x.cx)items.push([d.id,{cx:normCx(x.cx)}])});
+   const wo=items.filter(i=>!i[0].startsWith('__new__'));if(wo.length)await saveMany(wo);
+   for(const [k,x] of items.filter(i=>i[0].startsWith('__new__'))){const nx=normCx(x.cx);await COL.doc(cxId(x.corp,nx)).set({...x,cx:nx},{merge:true});const oldId=k.slice(7);if(oldId!==cxId(x.corp,nx))await COL.doc(oldId).set({verwijderd:new Date().toISOString()},{merge:true})}
+   await COL.doc('_fix_cxnorm').set({gedaan:new Date().toISOString(),aantal:items.length})}
+  const grens=new Date(Date.now()-30*864e5).toISOString();const oud=docs.filter(d=>{const x=d.data();return x.verwijderd&&x.verwijderd<grens});
+  for(let i=0;i<oud.length;i+=400){const bt=fs.batch();oud.slice(i,i+400).forEach(d=>bt.delete(COL.doc(d.id)));await bt.commit()}}catch(e){console.warn(e)}}
+async function runFixes(docs){runFixes2(docs);if(!ME.kantoor||fixBusy)return;if(docs.some(d=>d.id==='_fix_20261213'))return;fixBusy=true;
  try{const ws=docs.filter(d=>!d.id.startsWith('_')).map(d=>({id:d.id,...d.data()}));
   const a=ws.filter(o=>o.corp==='Woonzorg'&&o.cx==='complex 678'&&o.straat==='Admiraalsplein');
   const z=ws.filter(o=>o.corp==='Woonzorg'&&o.cx==='complex 678'&&o.straat==='Zuiderhof');
@@ -437,10 +467,10 @@ async function runFixes(docs){if(!ME.kantoor||fixBusy)return;if(docs.some(d=>d.i
   await COL.doc('_fix_20261213').set({gedaan:new Date().toISOString(),admiraalsplein:a.length,zuiderhof:z.length});
   if(items.length)msg('Hersteld: '+a.length+' woningen Admiraalsplein naar Complex 345 (Admiraalsflat) en '+z.length+' woningen Zuiderhof naar een eigen complex "Zuiderhof".')}catch(e){console.warn(e)}fixBusy=false}
 function applyDocs(docs){runFixes(docs);cxMeta={};logos={};const lu=docs.find(d=>d.id==='_labelupdate');lblUpd=lu?lu.data():null;const meta=docs.find(d=>d.id==='_meta');if(ME.kantoor)corps=(meta&&meta.data().corps)||[];else corps=ME.corps.slice();
- docs.filter(d=>d.id.startsWith('_cx_')).forEach(d=>{const x=d.data();if(x.corp&&x.cx)cxMeta[x.corp+'|'+x.cx]=x});
+ docs.filter(d=>d.id.startsWith('_cx_')).forEach(d=>{const x=d.data();if(x.corp&&x.cx&&!x.verwijderd)cxMeta[x.corp+'|'+x.cx]=x});
  docs.filter(d=>d.id.startsWith('_logo_')).forEach(d=>{const x=d.data();if(x.corp&&x.data)logos[x.corp]=x.data});
- all=docs.filter(d=>!d.id.startsWith('_')).map(d=>prep({...d.data(),id:d.id}));fillCorps();render();if(map)paintAll();buildSel()}
-function applyRole(){const ro=!ME.kantoor;if(ro&&!$('vKaart').hidden)show('overzicht');document.body.classList.toggle('ro',ro);document.body.classList.toggle('ext',!ME.kantoor);$('bAcc').hidden=!ME.kantoor;$('bLog').hidden=!ME.kantoor;$('bNewC').hidden=!ME.kantoor;const u=auth.currentUser;$('bOut').textContent='Uitloggen';$('bOut').title='Ingelogd als '+(u&&u.email||'')}
+ const raw=docs.filter(d=>!d.id.startsWith('_')).map(d=>({...d.data(),id:d.id}));trash=raw.filter(o=>o.verwijderd);all=raw.filter(o=>!o.verwijderd).map(prep);fillCorps();render();if(map)paintAll();buildSel()}
+function applyRole(){const ro=!ME.kantoor;if(ro&&!$('vKaart').hidden)show('overzicht');document.body.classList.toggle('ro',ro);document.body.classList.toggle('ext',!ME.kantoor);$('bAcc').hidden=!ME.kantoor;$('bLog').hidden=!ME.kantoor;$('bTrash').hidden=!ME.kantoor;if(ME.kantoor)logBadge();$('bNewC').hidden=!ME.kantoor;const u=auth.currentUser;$('bOut').textContent='Uitloggen';$('bOut').title='Ingelogd als '+(u&&u.email||'')}
 const dbErr=e=>{const u=auth.currentUser;$('emp').textContent=e.code==='permission-denied'?'Je hebt (nog) geen toegang tot het labelregister met '+(u&&u.email||'dit account')+'. Vraag Erkend-Energielabel.nl om toegang, of log in met het e-mailadres en wachtwoord dat je hebt gekregen.':'Laden mislukt: '+e.message};
 let unsubs=[];
 function logVisit(u){try{const k='lr-log-'+u.uid;const last=+sessionStorage.getItem(k)||0;if(Date.now()-last<30*60*1000)return;sessionStorage.setItem(k,Date.now());
@@ -476,13 +506,14 @@ $('cGo').onclick=async()=>{const n=$('c_n').value.trim();if(!n)return;try{await 
 const base=()=>all.filter(o=>o.corp===curCorp);
 const plOk=o=>{const p=$('plSel').value;return !p||(o.pl||'')===p};
 const scope=()=>{const c=$('fCx').value;return base().filter(o=>plOk(o)&&(!c||(o.cx||'')===c))};
+const normCx=v=>String(v||'').trim().replace(/\s+/g,' ').replace(/^complex\s*/i,'');
 const cxId=(c,x)=>'_cx_'+(c+'_'+x).toLowerCase().replace(/[^a-z0-9]+/g,'-');
 const cxInfo=x=>cxMeta[curCorp+'|'+x]||{};
 const cxLabel=x=>{if(!x)return '';const m=cxInfo(x);return [x,m.naam].filter(Boolean).join(' · ')+(m.project?' ('+m.project+')':'')};
 const cxOf=o=>{const m=cxMeta[(o.corp||'')+'|'+(o.cx||'')]||{};return {cx:o.cx||'',naam:m.naam||'',project:m.project||''}};
 const straten=ws=>{const c={};ws.forEach(o=>{if(o.straat)c[o.straat]=(c[o.straat]||0)+1});const k=Object.keys(c).sort((a,b)=>c[b]-c[a]);return k.length>3?k.slice(0,3).join(', ')+' e.a.':k.join(', ')};
 const cxTxt=o=>{const c=cxOf(o);return c.cx?('complex '+c.cx+(c.naam?' · '+c.naam:'')+(c.project?' ('+c.project+')':'')):'geen complex'};
-async function saveCx(cx,naam,project){if(!cx||!curCorp)return;await COL.doc(cxId(curCorp,cx)).set({corp:curCorp,cx,naam:naam||'',project:project||''},{merge:true})}
+async function saveCx(cx,naam,project,extra){cx=normCx(cx);if(!cx||!curCorp)return;await COL.doc(cxId(curCorp,cx)).set({corp:curCorp,cx,naam:naam||'',project:project||'',...(extra||{})},{merge:true})}
 
 // ---------- tabs ----------
 function show(v){if(v==='kaart'&&!ME.kantoor)v='overzicht';document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('act',b.dataset.v===v));$('vOverzicht').hidden=v!=='overzicht';$('vKaart').hidden=v!=='kaart';
@@ -492,9 +523,9 @@ $('bToMap').onclick=()=>show('kaart');
 
 // ---------- overzicht ----------
 $('fSt').innerHTML+=Object.entries(ST).map(([k,v])=>`<option value="${k}">${v.t}</option>`).join('');
-$('fLb').innerHTML+='<option value="w:E">Slecht: E, F en G</option><option value="w:D">D of slechter</option><option value="w:C">C of slechter</option><option value="-">Geen label</option>'+LABELS.map(l=>`<option>${l}</option>`).join('');
+$('fLb').innerHTML+='<option value="w:E">Slecht: E, F en G</option><option value="w:D">D of slechter</option><option value="w:C">C of slechter</option><option value="cd">C en D (volgende stap)</option><option value="-">Geen label</option>'+LABELS.map(l=>`<option>${l}</option>`).join('');
 $('e_lab').innerHTML='<option value="">Geen label</option>'+LABELS.map(l=>`<option>${l}</option>`).join('');
-let shown=100,kpiF='',view=[],yrF='',advF='';const cxOpen=new Set();
+let shown=100,kpiF='',view=[],yrF='',advF='',planRows=[];const cxOpen=new Set();
 function cxDetail(k,ws,cnt){const srt=ws.slice().sort((a,b)=>((a.label?LABELS.indexOf(a.label):99)-(b.label?LABELS.indexOf(b.label):99))*-1||a._a.localeCompare(b._a,'nl',{numeric:true}));
  return `<tr class="cxd"><td colspan="9"><div class="cxsum">${[...LABELS,'-'].filter(l=>cnt[l]).map(l=>`${l==='-'?'<span class="chip none">Geen</span>':chip(l)} <b>${cnt[l]}</b>`).join('&nbsp;&nbsp; ')}<button class="cxlist" data-cx="${esc(k)}">Toon in de lijst</button><button class="cxm pri" data-cx="${esc(k)}">Bekijk op BAG-kaart</button></div><div class="cxadd"><input class="ca_pc" placeholder="Postcode"><input class="ca_nr" placeholder="Huisnr + toev."><button class="ca_go" data-cx="${esc(k)}">+ Adres toevoegen</button><span class="mut ca_st"></span></div><div class="scroll"><table class="cxdt"><thead><tr><th>Adres</th><th>Label</th><th>Status</th><th>Geldig tot</th><th class="advcol">Afgemeld door</th><th></th></tr></thead><tbody>${srt.map(o=>`<tr data-id="${esc(o.id)}"><td>${esc(o._a)} <span class="id">${esc(o.pc)}</span></td><td>${chip(o.label)}</td><td><span class="st"><i style="background:${ST[o._s].c}"></i>${ST[o._s].t}</span></td><td>${esc(nl(o._g))}</td><td class="advcol">${esc(o.adviseur||'')}</td><td style="text-align:right"><button class="ca_del" data-id="${esc(o.id)}" title="Adres verwijderen">✕</button></td></tr>`).join('')}</tbody></table></div></td></tr>`}
 function render(){
@@ -511,6 +542,16 @@ function render(){
  $('cName').textContent=curCorp||'Nog geen corporatie';$('cMeta').textContent=curCorp?($('plSel').value&&!$('fCx').value?$('plSel').value+' · '+b.length+' woningen · '+[...new Set(b.map(o=>o.cx).filter(Boolean))].length+' complexen':$('fCx').value?'Complex '+cxLabel($('fCx').value)+' · '+b.length+' woningen':B.length+' woningen · '+[...new Set(B.map(o=>o.cx).filter(Boolean))].length+' complexen'):'';
  const lg=logos[curCorp];$('cLogo').classList.toggle('has',!!lg);$('cLogo').innerHTML=lg?`<img src="${lg.startsWith('data:image/')?lg:''}" alt="Logo ${esc(curCorp)}">`:'Nog geen logo';$('logoBtn').textContent=lg?'Logo wijzigen':'Logo toevoegen';$('logoBtn').hidden=!curCorp;
  {const ch=lblUpd?(lblUpd.gewijzigd||[]).filter(x=>x.corp===curCorp):[];$('chgCard').hidden=!ch.length;if(ch.length){$('chgD').textContent='('+nl(lblUpd.datum)+')';$('chgL').innerHTML='<div class="scroll"><table><thead><tr><th>Adres</th><th>Was</th><th>Nu</th><th>Geldig tot</th></tr></thead><tbody>'+ch.map(x=>`<tr><td>${esc(x.adres)} <span class="id">${esc(x.pc)}</span></td><td>${x.oud&&x.oud!=='-'?chip(x.oud):'<span class="chip none">–</span>'}</td><td>${chip(x.nieuw)}</td><td>${esc(nl(x.geldigTot))}</td></tr>`).join('')+'</tbody></table></div>'}}
+ {const EFG=['E','F','G'];const rest=b.filter(o=>EFG.includes(o.label)&&!o.uitz),uit=b.filter(o=>EFG.includes(o.label)&&o.uitz);
+  const verb=b.filter(o=>!EFG.includes(o.label)&&o.label&&(o.hist||[]).some(x=>EFG.includes(x.van)));const tot=rest.length+verb.length;const pct=tot?Math.round(verb.length/tot*100):100;
+  const dl=new Date(2028,11,31),mnd=Math.max(0,(dl.getFullYear()-new Date().getFullYear())*12+dl.getMonth()-new Date().getMonth());
+  $('opgSub').textContent=pct+'% gedaan';
+  $('opg').innerHTML=`<div style="background:#fde2e0"><b style="color:#d23a26">${rest.length}</b>nog te verbeteren</div><div><b style="color:#0B3D2E">${verb.length}</b>verbeterd (gezien sinds registratie)</div><div><b>${uit.length}</b>uitgezonderd (monument/sloop)</div><div><b>${mnd}</b>maanden tot eind 2028${rest.length&&mnd?'<br><span class="mut">± '+Math.ceil(rest.length/mnd)+' woningen per maand</span>':''}</div><div style="grid-column:1/-1;border:0;padding:0"><div class="opgbar"><div style="width:${pct}%"></div></div></div>`;
+  const pc={};rest.forEach(o=>{const k=o.cx||'';pc[k]=(pc[k]||[]).concat(o)});const ks=Object.keys(pc).sort((a,c)=>pc[c].length-pc[a].length);
+  $('opgCx').innerHTML=ks.length?'<table><thead><tr><th>Complex</th><th>Nog E/F/G</th><th>Verdeling</th></tr></thead><tbody>'+ks.map(k=>{const c={};pc[k].forEach(o=>c[o.label]=(c[o.label]||0)+1);return `<tr><td><b>${esc(straten(pc[k]))}</b> <span class="cxgr">${k?'complex '+esc(cxLabel(k)):'zonder complex'}</span></td><td><b style="color:#d23a26">${pc[k].length}</b></td><td>${EFG.filter(l=>c[l]).map(l=>chip(l)+' '+c[l]).join(' &nbsp;')}</td></tr>`}).join('')+'</tbody></table>':'<p class="mut" style="margin:0">Geen woningen met E, F of G meer. 🎉</p>';
+  const plan=b.filter(o=>['verlopen','j1','geen'].includes(o._s)&&o.uitz!=='sloop');planRows=plan;$('planN').textContent='('+plan.length+')';
+  const pg={};plan.forEach(o=>{const k=o.cx||'';pg[k]=(pg[k]||[]).concat(o)});
+  $('planL').innerHTML=plan.length?'<table><thead><tr><th>Complex</th><th>Verlopen</th><th>&lt; 1 jaar</th><th>Geen label</th><th>Totaal</th></tr></thead><tbody>'+Object.keys(pg).sort((a,c)=>pg[c].length-pg[a].length).map(k=>{const w=pg[k];return `<tr><td><b>${esc(straten(w))}</b> <span class="cxgr">${k?'complex '+esc(cxLabel(k)):'zonder complex'}</span></td><td>${w.filter(o=>o._s==='verlopen').length}</td><td>${w.filter(o=>o._s==='j1').length}</td><td>${w.filter(o=>o._s==='geen').length}</td><td><b>${w.length}</b></td></tr>`}).join('')+'</tbody></table>':'<p class="mut" style="margin:0">Niets te plannen.</p>'}
  const withL=b.filter(o=>o.label).length;$('efgCorp').textContent=(curCorp||'')+($('fCx').value?' · complex '+cxLabel($('fCx').value):'');
  $('efg').innerHTML=['E','F','G'].map(l=>{const n=b.filter(o=>o.label===l).length;return `<button class="efgb${$('fLb').value===l?' on':''}" data-l="${l}" style="border-left:8px solid ${LC[l]}"><b>${n}</b><span>label ${l}</span><span class="mut">${withL?Math.round(n/withL*100):0}% van gelabeld</span></button>`}).join('')+(()=>{const n=b.filter(o=>['E','F','G'].includes(o.label)).length;return `<button class="efgb tot${$('fLb').value==='w:E'?' on':''}" data-l="w:E"><b>${n}</b><span>totaal E–G</span><span class="mut">${withL?Math.round(n/withL*100):0}% van gelabeld</span></button>`})();
  // alle corporaties
@@ -526,7 +567,7 @@ function render(){
   const bar=[...LABELS,'-'].filter(l=>cnt[l]).map(l=>`<div title="${l==='-'?'Geen label':l}: ${cnt[l]}" style="width:${cnt[l]/n*100}%;background:${l==='-'?'#c9d1cc':LC[l]}"></div>`).join('');
   const slecht=ws.filter(o=>o.label&&LABELS.indexOf(o.label)>=LABELS.indexOf('E')).length,geen=ws.filter(o=>!o.label).length,verl=ws.filter(o=>o._s==='verlopen').length,j1=ws.filter(o=>o._s==='j1').length;
   const eerst=ws.map(o=>o._g).filter(g=>g&&g>=today).sort()[0]||'';
-  const mm=k==='(geen complex)'?{}:cxInfo(k);const npl=new Set(ws.map(o=>o.pl).filter(Boolean)).size;return `<tr class="cxr${$('fCx').value===k?' sel':''}" data-cx="${esc(k)}"><td><b class="cxstr">${esc(straten(ws)||'(geen straat)')}</b><br><span class="cxgr">${k==='(geen complex)'?'Zonder complex':'Complex '+esc(k)}${mm.naam?' · '+esc(mm.naam):''}</span>${npl>1&&k!=='(geen complex)'?' <span style="color:#d23a26;font-size:12px;font-weight:700" title="Dit complex bevat woningen uit meerdere plaatsen; controleer of dat klopt">⚠ '+npl+' plaatsen</span>':''} <button class="cxe" data-cx="${esc(k)}" title="Naam en projectnummer">✎</button> <button class="cxm" data-cx="${esc(k)}" title="Bekijk op de BAG-kaart">Kaart</button></td><td>${esc(mm.project||'')}</td><td>${n}</td><td><div class="sbar">${bar}</div></td><td>${slecht?`<b style="color:#d23a26">${slecht}</b>`:'0'}</td><td>${geen}</td><td>${verl?`<b style="color:#d23a26">${verl}</b>`:'0'}</td><td>${j1?`<b style="color:#e8940c">${j1}</b>`:'0'}</td><td>${esc(nl(eerst))} <span class="cxar">${cxOpen.has(k)?'▾':'▸'}</span></td></tr>`+(cxOpen.has(k)?cxDetail(k,ws,cnt):'')}).join('')||'<tr><td colspan="9" class="mut">Nog geen woningen.</td></tr>';
+  const mm=k==='(geen complex)'?{}:cxInfo(k);const npl=new Set(ws.map(o=>o.pl).filter(Boolean)).size;return `<tr class="cxr${$('fCx').value===k?' sel':''}" data-cx="${esc(k)}"><td><b class="cxstr">${esc(straten(ws)||'(geen straat)')}</b><br><span class="cxgr">${k==='(geen complex)'?'Zonder complex':'Complex '+esc(k)}${mm.naam?' · '+esc(mm.naam):''}</span>${mm.notitie?'<br><i class="mut" style="font-size:12px">'+esc(mm.notitie)+'</i>':''}${ws.some(o=>o.uitz)?' <span class="id" style="font-size:12px">· '+ws.filter(o=>o.uitz).length+'× uitgezonderd</span>':''}${npl>1&&k!=='(geen complex)'?' <span style="color:#d23a26;font-size:12px;font-weight:700" title="Dit complex bevat woningen uit meerdere plaatsen; controleer of dat klopt">⚠ '+npl+' plaatsen</span>':''} <button class="cxe" data-cx="${esc(k)}" title="Naam en projectnummer">✎</button> <button class="cxm" data-cx="${esc(k)}" title="Bekijk op de BAG-kaart">Kaart</button></td><td>${esc(mm.project||'')}</td><td>${n}</td><td><div class="sbar">${bar}</div></td><td>${slecht?`<b style="color:#d23a26">${slecht}</b>`:'0'}</td><td>${geen}</td><td>${verl?`<b style="color:#d23a26">${verl}</b>`:'0'}</td><td>${j1?`<b style="color:#e8940c">${j1}</b>`:'0'}</td><td>${esc(nl(eerst))} <span class="cxar">${cxOpen.has(k)?'▾':'▸'}</span></td></tr>`+(cxOpen.has(k)?cxDetail(k,ws,cnt):'')}).join('')||'<tr><td colspan="9" class="mut">Nog geen woningen.</td></tr>';
  const gn=b.filter(o=>!o.label);$('geenN').textContent='('+gn.length+')';
  const gg=new Map();gn.forEach(o=>{const k=o.cx||'(geen complex)';if(!gg.has(k))gg.set(k,[]);gg.get(k).push(o)});
  $('geenL').innerHTML=gn.length?[...gg.keys()].sort((x,y)=>x.localeCompare(y,'nl',{numeric:true})).map(k=>{const ws=gg.get(k).sort((a,c)=>a._a.localeCompare(c._a,'nl',{numeric:true}));return `<div class="gk"><b>Complex ${esc(k)}</b> <span class="mut">${ws.length} adressen</span></div><div class="gadr">${ws.map(o=>`<a href="#" data-id="${esc(o.id)}">${esc(o._a)}<span class="mut"> ${esc(o.pc)}${o.labelCheck?'':' · nog niet opgezocht'}</span></a>`).join('')}</div>`}).join(''):'<p class="mut" style="margin:0">Alle adressen hebben een label.</p>';
@@ -541,7 +582,7 @@ function render(){
  view=b.filter(o=>{
   if(fs2&&o._s!==fs2)return false;
   if(!fs2&&kpiF){if(kpiF==='geldig'){if(o._s!=='geldig'&&o._s!=='j2')return false}else if(o._s!==kpiF)return false}
-  if(yrF){if(!o._g)return false;if(yrF==='old'?o._g>=today:yrF[0]==='v'?(o._g>=today||o._g.slice(0,4)!==yrF.slice(1)):(o._g.slice(0,4)!==yrF||o._g<today))return false}if(advF&&o.adviseur!==advF)return false;if(fl){if(fl.startsWith('w:')){if(!o.label||LABELS.indexOf(o.label)<LABELS.indexOf(fl.slice(2)))return false}else if(fl==='-'?o.label:o.label!==fl)return false}if(fc&&o.cx!==fc)return false;if(!plOk(o))return false;if(q&&!o._q.includes(q))return false;return true});
+  if(yrF){if(!o._g)return false;if(yrF==='old'?o._g>=today:yrF[0]==='v'?(o._g>=today||o._g.slice(0,4)!==yrF.slice(1)):(o._g.slice(0,4)!==yrF||o._g<today))return false}if(advF&&o.adviseur!==advF)return false;if(fl){if(fl==='cd'){if(o.label!=='C'&&o.label!=='D')return false}else if(fl.startsWith('w:')){if(!o.label||LABELS.indexOf(o.label)<LABELS.indexOf(fl.slice(2)))return false}else if(fl==='-'?o.label:o.label!==fl)return false}if(fc&&o.cx!==fc)return false;if(!plOk(o))return false;if(q&&!o._q.includes(q))return false;return true});
  const s=$('srt').value,byA=(a,b)=>a._a.localeCompare(b._a,'nl',{numeric:true});
  view.sort(s==='exp'?(a,b)=>((!a.label?'0':a._g||'9')).localeCompare(!b.label?'0':b._g||'9')||byA(a,b):s==='adr'?byA:s==='lab'?(a,b)=>((a.label?LABELS.indexOf(a.label):99)-(b.label?LABELS.indexOf(b.label):99))||byA(a,b):(a,b)=>(a.cx||'').localeCompare(b.cx||'','nl',{numeric:true})||byA(a,b));
  let lastCx=null;$('tb').innerHTML=view.slice(0,shown).map(o=>{const st=ST[o._s];let gh='';if(s==='cx'&&(o.cx||'')!==lastCx){lastCx=o.cx||'';const n=view.filter(x=>(x.cx||'')===lastCx).length;const gws=view.filter(x=>(x.cx||'')===lastCx);gh=`<tr class="gh"><td colspan="8">${esc(straten(gws))} <span class="cxgr" style="font-weight:400">· ${lastCx?'complex '+esc(cxLabel(lastCx)):'zonder complex'} · ${n} woningen</span></td></tr>`}return gh+`<tr data-id="${esc(o.id)}"><td><span class="st"><i style="background:${st.c}"></i>${st.t}</span></td><td>${chip(o.label)}</td><td><b>${esc(o._a)}</b><br><span class="id">${esc([o.pc,o.pl].filter(Boolean).join(' '))}</span></td><td>${esc(o.cx)}${cxInfo(o.cx).naam?`<br><span class="id">${esc(cxInfo(o.cx).naam)}</span>`:''}</td><td>${esc(nl(o._g))}</td><td class="advcol">${esc(o.adviseur||'')}${o.reg?`<br><span class="id">${esc(nl(o.reg))}</span>`:''}</td><td class="id">${esc(o.pand)}</td><td class="id">${esc(o.vbo)}</td></tr>`}).join('');
@@ -568,22 +609,22 @@ $('logoIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
   try{await COL.doc('_logo_'+curCorp.toLowerCase().replace(/[^a-z0-9]+/g,'-')).set({corp:curCorp,data});msg('Logo opgeslagen.')}catch(err){msg('Logo opslaan mislukt: '+err.message)}URL.revokeObjectURL(img.src)};
  img.onerror=()=>msg('Dit bestand kan niet als afbeelding gelezen worden.');img.src=URL.createObjectURL(f)};
 let xOld='';
-function openX(cx){xOld=cx;$('xDelBox').hidden=true;const m=cxInfo(cx);$('xT').textContent=cx?'Complex '+cx:'Woningen zonder complex';$('xInfo').textContent=base().filter(o=>(o.cx||'')===cx).length+' woningen bij '+curCorp+'. Wijzig je het nummer, dan gaat het mee voor al deze woningen.';$('x_nr').value=cx;$('x_naam').value=m.naam||'';$('x_prj').value=m.project||'';$('ovX').classList.add('on');$('x_nr').focus()}
+function openX(cx){xOld=cx;$('xDelBox').hidden=true;const m=cxInfo(cx);$('x_uitz').value='-';$('x_not').value=m.notitie||'';$('xT').textContent=cx?'Complex '+cx:'Woningen zonder complex';$('xInfo').textContent=base().filter(o=>(o.cx||'')===cx).length+' woningen bij '+curCorp+'. Wijzig je het nummer, dan gaat het mee voor al deze woningen.';$('x_nr').value=cx;$('x_naam').value=m.naam||'';$('x_prj').value=m.project||'';$('ovX').classList.add('on');$('x_nr').focus()}
 $('xCan').onclick=()=>$('ovX').classList.remove('on');
 $('xDel').onclick=()=>{if(!xOld){alert('Woningen zonder complex kun je per adres verwijderen.');return}const n=base().filter(o=>(o.cx||'')===xOld).length;$('xDelInfo').textContent='Complex '+cxLabel(xOld)+' bij '+curCorp+' heeft '+n+' woningen.';$('xDelBox').hidden=false};
 $('xDelNo').onclick=()=>$('xDelBox').hidden=true;
 $('xDelLink').onclick=async()=>{const ws=base().filter(o=>(o.cx||'')===xOld);try{await saveMany(ws.map(o=>[o.id,{cx:'',upd:today}]));await COL.doc(cxId(curCorp,xOld)).delete();if($('fCx').value===xOld)$('fCx').value='';$('ovX').classList.remove('on');msg('Complex '+xOld+' weggehaald; '+ws.length+' woningen staan nu zonder complex.')}catch(e){alert('Mislukt: '+e.message)}};
-$('xDelAll').onclick=async()=>{const ws=base().filter(o=>(o.cx||'')===xOld);if(!confirm('Laatste controle: complex '+xOld+' en '+ws.length+' woningen definitief verwijderen uit het labelregister?'))return;
- try{for(let i=0;i<ws.length;i+=400){const bt=fs.batch();ws.slice(i,i+400).forEach(o=>bt.delete(COL.doc(o.id)));await bt.commit()}await COL.doc(cxId(curCorp,xOld)).delete();if($('fCx').value===xOld)$('fCx').value='';$('ovX').classList.remove('on');msg('Complex '+xOld+' en '+ws.length+' woningen verwijderd. De nachtelijke back-up bewaart de oude gegevens.')}catch(e){alert('Mislukt: '+e.message)}};
-$('xGo').onclick=async()=>{const nr=$('x_nr').value.trim();if(!nr){alert('Vul een complexnummer in.');return}$('xGo').disabled=true;
+$('xDelAll').onclick=async()=>{const ws=base().filter(o=>(o.cx||'')===xOld);if(!confirm('Laatste controle: complex '+xOld+' en '+ws.length+' woningen naar de prullenbak verplaatsen? (30 dagen terug te zetten)'))return;
+ try{await softDel(ws.map(o=>o.id));await COL.doc(cxId(curCorp,xOld)).set({verwijderd:new Date().toISOString()},{merge:true});if($('fCx').value===xOld)$('fCx').value='';$('ovX').classList.remove('on');msg('Complex '+xOld+' en '+ws.length+' woningen staan in de prullenbak.')}catch(e){alert('Mislukt: '+e.message)}};
+$('xGo').onclick=async()=>{const nr=normCx($('x_nr').value);if(!nr){alert('Vul een complexnummer in.');return}$('xGo').disabled=true;
  try{if(nr!==xOld){const ws=base().filter(o=>(o.cx||'')===xOld);await saveMany(ws.map(o=>[o.id,{cx:nr,upd:today}]));if(xOld)await COL.doc(cxId(curCorp,xOld)).delete()}
-  await saveCx(nr,$('x_naam').value.trim(),$('x_prj').value.trim());$('ovX').classList.remove('on');if($('fCx').value===xOld)$('fCx').value=nr;msg('Complex opgeslagen.')}catch(e){alert('Opslaan mislukt: '+e.message)}$('xGo').disabled=false};
+  await saveCx(nr,$('x_naam').value.trim(),$('x_prj').value.trim(),{notitie:$('x_not').value.trim()});if($('x_uitz').value!=='-'){const ws2=base().filter(o=>(o.cx||'')===nr||(o.cx||'')===xOld);await saveMany(ws2.map(o=>[o.id,{uitz:$('x_uitz').value,upd:today}]))}$('ovX').classList.remove('on');if($('fCx').value===xOld)$('fCx').value=nr;msg('Complex opgeslagen.')}catch(e){alert('Opslaan mislukt: '+e.message)}$('xGo').disabled=false};
 $('mCx').addEventListener('change',()=>{const m=cxInfo($('mCx').value.trim());if(m.naam&&!$('mCxN').value)$('mCxN').value=m.naam;if(m.project&&!$('mPrj').value)$('mPrj').value=m.project});
 let nResolve=null;
 function askCx(info,btn){return new Promise(res=>{nResolve=res;$('nInfo').textContent=info;$('nGo').textContent=btn;$('n_nr').value='';$('n_naam').value='';$('n_prj').value='';$('nErr').hidden=true;$('ovN').classList.add('on');setTimeout(()=>$('n_nr').focus(),50)})}
 $('n_nr').addEventListener('change',()=>{const m=cxInfo($('n_nr').value.trim());if(m.naam)$('n_naam').value=m.naam;if(m.project)$('n_prj').value=m.project});
 $('nCan').onclick=()=>{$('ovN').classList.remove('on');if(nResolve)nResolve(null);nResolve=null};
-$('nGo').onclick=()=>{const nr=$('n_nr').value.trim(),naam=$('n_naam').value.trim();if(!nr||!naam){$('nErr').textContent='Vul een complexnummer én een complexnaam in.';$('nErr').hidden=false;return}$('ovN').classList.remove('on');if(nResolve)nResolve({cx:nr,naam,project:$('n_prj').value.trim()});nResolve=null};
+$('nGo').onclick=()=>{const nr=$('n_nr').value.trim(),naam=$('n_naam').value.trim();if(!nr||!naam){$('nErr').textContent='Vul een complexnummer én een complexnaam in.';$('nErr').hidden=false;return}$('ovN').classList.remove('on');if(nResolve)nResolve({cx:normCx(nr),naam,project:$('n_prj').value.trim()});nResolve=null};
 // ---------- slim meedenken ----------
 let wRes=null;
 function warnDlg(msgHtml,opts){return new Promise(res=>{wRes=res;$('wMsg').innerHTML=msgHtml;$('wOpts').innerHTML=opts.map((o,i)=>`<button class="wopt" data-i="${i}"><b>${esc(o.titel)}</b><br><span class="mut">${esc(o.uitleg||'')}</span></button>`).join('');$('wOpts').onclick=e=>{const b=e.target.closest('.wopt');if(!b)return;$('ovW').classList.remove('on');res(opts[+b.dataset.i]);wRes=null};$('ovW').classList.add('on')})}
@@ -617,14 +658,19 @@ async function slimCheck(recs,cx,naam,project){if(!recs.length||!cx)return {cx,n
  return {cx:keuze.cx,naam:keuze.naam,project:keuze.project}}
 async function askCxPrefill(naam){const p=askCx('','');$('n_naam').value=naam||'';return p}
 const clearCx=()=>{$('mCx').value='';$('mCxN').value='';$('mPrj').value=''};
-$('mAssign').onclick=async()=>{if(!$('mCx').value.trim()||!$('mCxN').value.trim()){const a=await askCx('Aan welk complex wil je de '+mrows.length+' geselecteerde woningen toewijzen?','Toewijzen');if(!a)return;$('mCx').value=a.cx;$('mCxN').value=a.naam;$('mPrj').value=a.project}{const sc=await slimCheck(mrows,$('mCx').value.trim(),$('mCxN').value.trim(),$('mPrj').value.trim());if(!sc){mst('Geannuleerd.');return}$('mCx').value=sc.cx;$('mCxN').value=sc.naam||'';$('mPrj').value=sc.project||''}const cx=$('mCx').value.trim();const have=new Map(base().filter(o=>o.vbo).map(o=>[o.vbo,o]));const ws=mrows.map(r=>have.get(r.vbo)).filter(Boolean);
+$('mAssign').onclick=async()=>{if(!$('mCx').value.trim()||!$('mCxN').value.trim()){const a=await askCx('Aan welk complex wil je de '+mrows.length+' geselecteerde woningen toewijzen?','Toewijzen');if(!a)return;$('mCx').value=a.cx;$('mCxN').value=a.naam;$('mPrj').value=a.project}{const sc=await slimCheck(mrows,$('mCx').value.trim(),$('mCxN').value.trim(),$('mPrj').value.trim());if(!sc){mst('Geannuleerd.');return}$('mCx').value=sc.cx;$('mCxN').value=sc.naam||'';$('mPrj').value=sc.project||''}const cx=normCx($('mCx').value);const have=new Map(base().filter(o=>o.vbo).map(o=>[o.vbo,o]));const ws=mrows.map(r=>have.get(r.vbo)).filter(Boolean);
  if(!ws.length){mst('Geen van de geselecteerde woningen staat al in het register. Gebruik Toevoegen + labels ophalen.');return}
  try{await saveMany(ws.map(o=>[o.id,{cx,upd:today}]),$('mProg'),$('mSt'));await saveCx(cx,$('mCxN').value.trim(),$('mPrj').value.trim());mst(ws.length+' woningen toegewezen aan complex '+cx+'.');clearCx();setTimeout(()=>$('mProg').hidden=true,1200)}catch(e){mst('Mislukt: '+e.message)}};
+try{$('planFold').open=localStorage.getItem('lr-planopen')==='1'}catch(e){}$('planFold').addEventListener('toggle',()=>{try{localStorage.setItem('lr-planopen',$('planFold').open?'1':'0')}catch(e){}});
+$('planXls').onclick=async()=>{if(!ME.kantoor)return;try{await loadXlsx()}catch(e){msg(e.message);return}const rank={verlopen:0,j1:1,geen:2};
+ const rows=planRows.slice().sort((a,c)=>(a.cx||'').localeCompare(c.cx||'','nl',{numeric:true})||rank[a._s]-rank[c._s]||a._a.localeCompare(c._a,'nl',{numeric:true})).map(o=>({Complex:o.cx||'',Complexnaam:cxInfo(o.cx).naam||'',Straat:o.straat||'',Huisnummer:o.nr||'',Toevoeging:[o.letter,o.toev].filter(Boolean).join(' '),Postcode:o.pc||'',Plaats:o.pl||'',Reden:ST[o._s].t,'Huidig label':o.label||'','Geldig tot':nl(o._g),'VBO-ID':o.vbo||'','Gepland op':'',Opmerking:''}));
+ const wb=XLSX.utils.book_new(),ws=XLSX.utils.json_to_sheet(rows.length?rows:[{Melding:'Niets te plannen'}]);ws['!cols']=[{wch:10},{wch:24},{wch:24},{wch:10},{wch:10},{wch:9},{wch:14},{wch:18},{wch:12},{wch:11},{wch:18},{wch:12},{wch:30}];ws['!autofilter']={ref:ws['!ref']};XLSX.utils.book_append_sheet(wb,ws,'Opnameplanning');
+ XLSX.writeFile(wb,'Opnameplanning_'+curCorp.replace(/[^\w-]+/g,'_')+'_'+today+'.xlsx')};
 $('efg').onclick=e=>{const b=e.target.closest('.efgb');if(!b)return;$('fLb').value=$('fLb').value===b.dataset.l?'':b.dataset.l;shown=100;render();if($('fLb').value)document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'})};
 if($('crpB'))$('crpB').onclick=e=>{const r=e.target.closest('.crp');if(!r)return;curCorp=r.dataset.c;try{localStorage.setItem('lr-corp',curCorp)}catch(x){}shown=100;fillCorps();render();if(map)paintAll();buildSel();window.scrollTo({top:0,behavior:'smooth'})};
 async function addAddr(btn){const box=btn.closest('.cxadd'),st=box.querySelector('.ca_st');const pc=normPc(box.querySelector('.ca_pc').value),raw=box.querySelector('.ca_nr').value.trim();const m=raw.match(/^(\d+)\s*[-\s]?\s*(.*)$/);
  if(!/^\d{4} [A-Z]{2}$/.test(pc)||!m){st.textContent='Vul een geldige postcode en huisnummer in.';return}
- const cx=btn.dataset.cx==='(geen complex)'?'':btn.dataset.cx;btn.disabled=true;st.textContent='Opzoeken in BAG…';
+ const cx=btn.dataset.cx==='(geen complex)'?'':normCx(btn.dataset.cx);btn.disabled=true;st.textContent='Opzoeken in BAG…';
  try{const q=pc.replace(' ','')+' '+m[1]+(m[2]?' '+m[2]:'');const d=((await(await fetch(LSV+'/free?rows=1&fq=type:adres&fl=*&q='+encodeURIComponent(q))).json()).response.docs||[])[0];
   if(!d||String(d.postcode).replace(/\s/g,'')!==pc.replace(' ','')||String(d.huisnummer)!==m[1]){st.textContent='Adres niet gevonden in de BAG.';btn.disabled=false;return}
   const r={vbo:normId(d.adresseerbaarobject_id||''),straat:d.straatnaam||'',nr:String(d.huisnummer),letter:d.huisletter||'',toev:d.huisnummertoevoeging||'',pc,pl:d.woonplaatsnaam||'',cx};
@@ -633,7 +679,7 @@ async function addAddr(btn){const box=btn.closest('.cxadd'),st=box.querySelector
   const pr=document.createElement('progress');await fetchLabels(items.map(([id,dd])=>({...dd,id})),pr,st,null,'');box.querySelector('.ca_pc').value='';box.querySelector('.ca_nr').value=''}catch(err){st.textContent='Mislukt: '+err.message}btn.disabled=false}
 $('cxB').onclick=e=>{const cm=e.target.closest('.cxm');if(cm){e.stopPropagation();showCxOnMap(cm.dataset.cx==='(geen complex)'?'':cm.dataset.cx);return}const eb=e.target.closest('.cxe');if(eb){e.stopPropagation();openX(eb.dataset.cx==='(geen complex)'?'':eb.dataset.cx);return}
  const tl=e.target.closest('.cxlist');if(tl){const k=tl.dataset.cx==='(geen complex)'?'':tl.dataset.cx;$('fCx').value=k;shown=100;render();document.querySelector('#tb').scrollIntoView({behavior:'smooth',block:'start'});return}
- const cd=e.target.closest('.ca_del');if(cd){const o=all.find(x=>x.id===cd.dataset.id);if(o&&confirm('Weet je zeker dat je '+o._a+' ('+(o.pc||'')+') wilt verwijderen uit het labelregister?'))COL.doc(o.id).delete().then(()=>msg(o._a+' verwijderd.'),err=>alert('Mislukt: '+err.message));return}
+ const cd=e.target.closest('.ca_del');if(cd){const o=all.find(x=>x.id===cd.dataset.id);if(o&&confirm('Weet je zeker dat je '+o._a+' ('+(o.pc||'')+') wilt verwijderen uit het labelregister?'))softDel([o.id]).then(()=>msg(o._a+' staat in de prullenbak.'),err=>alert('Mislukt: '+err.message));return}
  if(e.target.closest('.cxadd input'))return;
  const cg2=e.target.closest('.ca_go');if(cg2){addAddr(cg2);return}
  const dr=e.target.closest('.cxd tr[data-id]');if(dr){const o=all.find(x=>x.id===dr.dataset.id);if(o)openE(o);return}
@@ -658,7 +704,7 @@ async function saveMany(items,prog,out){ // items: [id,data]
 function merged(recs){ // match on vbo, else pc+nr
  const byV=new Map(),byA=new Map(),byH=new Map();base().forEach(o=>{if(o.vbo)byV.set(o.vbo,o);if(o.vhe)byH.set(String(o.vhe),o);if(o.pc&&o.nr)byA.set((o.pc+o.nr+(o.letter||'')+(o.toev||'')).replace(/\s/g,'').toUpperCase(),o)});
  const out=new Map();
- for(const r of recs){const ak=(r.pc&&r.nr)?(r.pc+r.nr+(r.letter||'')+(r.toev||'')).replace(/\s/g,'').toUpperCase():'';const ex=(r.vbo&&byV.get(r.vbo))||(r.vhe&&byH.get(String(r.vhe)))||(ak&&byA.get(ak));
+ for(const r of recs){if(r.cx!==undefined)r.cx=normCx(r.cx);const ak=(r.pc&&r.nr)?(r.pc+r.nr+(r.letter||'')+(r.toev||'')).replace(/\s/g,'').toUpperCase():'';const ex=(r.vbo&&byV.get(r.vbo))||(r.vhe&&byH.get(String(r.vhe)))||(ak&&byA.get(ak));
   const d={corp:curCorp,upd:today};for(const [k,v] of Object.entries(r))if(v!==''&&v!=null)d[k]=v;
   const id=ex?ex.id:docId(r);out.set(id,{...(out.get(id)||{}),...d})}
  return [...out.entries()]}
@@ -675,7 +721,7 @@ async function fetchLabels(list,prog,out,btn,btnTxt){
  const w=async()=>{while(labBusy&&i<list.length){const o=list[i++];const q=`${(o.pc||'').replace(/\s/g,'')} ${o.nr}${o.letter||''}${o.toev?'-'+o.toev:''}`.trim();
   try{const c=new AbortController();const to=setTimeout(()=>c.abort(),20000);const r=await fetch(LAPI+'?q='+encodeURIComponent(q)+'&vbo='+encodeURIComponent(o.vbo||''),{signal:c.signal});clearTimeout(to);const j=await r.json();if(!r.ok)throw new Error(j.fout||r.status);
    const l=j.label;const d={labelCheck:today};
-   if(l&&l.klasse&&!l.ingetrokken){d.label=normLab(l.klasse)||l.klasse;d.reg=normDate(l.registratiedatum||l.opnamedatum||'');d.geldigTot=normDate(l.geldigTot||'');d.adviseur=l.certificaathouder||'';d.opname=normDate(l.opnamedatum||'');found++}
+   if(l&&l.klasse&&!l.ingetrokken){d.label=normLab(l.klasse)||l.klasse;d.reg=normDate(l.registratiedatum||l.opnamedatum||'');d.geldigTot=normDate(l.geldigTot||'');d.adviseur=l.certificaathouder||'';d.opname=normDate(l.opnamedatum||'');if(l.ep2)d.ep2=String(l.ep2);if(l.energieindex)d.ei=String(l.energieindex);if(d.label!==(o.label||'')||d.geldigTot!==(o.geldigTot||''))d.hist=firebase.firestore.FieldValue.arrayUnion({d:today,van:o.label||'',label:d.label,geldigTot:d.geldigTot,bron:'EP-Online'});found++}
    pend.push([o.id,d])}catch(e){}
   n++;prog.value=n;out.textContent=`Labels ophalen: ${n} van ${list.length} · ${found} met label`;if(pend.length>=25)await flush()}};
  await Promise.all(Array.from({length:8},w));await flush();
@@ -687,18 +733,19 @@ let editId=null;
 const EF=['cx','straat','nr','pc','pl','pand','vbo','lab','reg','gt','opm'];
 function openE(o){editId=o.id;$('eT').textContent=o._a||'Woning';$('eInfo').textContent=(o.adviseur&&ME.kantoor?'Afgemeld door '+o.adviseur+(o.reg?' op '+nl(o.reg):'')+' · ':'')+(o.labelCheck?'Label laatst opgezocht: '+nl(o.labelCheck):'Label nog niet opgezocht in EP-Online')+' · '+ST[o._s].t;
  const v={cx:o.cx,straat:o.straat,nr:[o.nr,o.letter,o.toev].filter(Boolean).join(' '),pc:o.pc,pl:o.pl,pand:o.pand,vbo:o.vbo,lab:o.label||'',reg:o.reg,gt:o.geldigTot,opm:o.opm};
- EF.forEach(f=>$('e_'+f).value=v[f]||'');$('e_cxn').value=cxInfo(o.cx).naam||'';const pn=o.pand?base().filter(x=>x.pand===o.pand).length:0;$('e_pn').textContent=pn;$('e_pall').closest('div').hidden=pn<2;$('e_pall').checked=true;$('ovE').classList.add('on')}
+ EF.forEach(f=>$('e_'+f).value=v[f]||'');$('e_uitz').value=o.uitz||'';{const hs=(o.hist||[]).slice().sort((a,b)=>String(a.d).localeCompare(String(b.d)));$('e_hist').innerHTML=hs.length?hs.map(x=>`${esc(nl(x.d))}: ${x.van?chip(x.van)+' → ':''}${chip(x.label)}${x.bron?' <span class="id">('+esc(x.bron)+')</span>':''}`).join('<br>'):'Nog geen wijzigingen vastgelegd (geschiedenis loopt vanaf 13-12-2026).';}{const ex=[o.ep2?'EP2 '+o.ep2+' kWh/m²·jr':'',o.ei?'energie-index '+o.ei:''].filter(Boolean).join(' · ');if(ex)$('eInfo').textContent+=' · '+ex}$('e_cxn').value=cxInfo(o.cx).naam||'';const pn=o.pand?base().filter(x=>x.pand===o.pand).length:0;$('e_pn').textContent=pn;$('e_pall').closest('div').hidden=pn<2;$('e_pall').checked=true;$('ovE').classList.add('on')}
 $('tb').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const o=all.find(x=>x.id===tr.dataset.id);if(o)openE(o)};
 $('eCan').onclick=()=>$('ovE').classList.remove('on');
 $('eSav').onclick=async()=>{const m=$('e_nr').value.trim().match(/^(\d+)\s*(.*)$/);
- const d={cx:$('e_cx').value.trim(),straat:$('e_straat').value.trim(),nr:m?m[1]:$('e_nr').value.trim(),letter:'',toev:m?m[2].trim():'',pc:normPc($('e_pc').value),pl:$('e_pl').value.trim(),pand:normId($('e_pand').value),vbo:normId($('e_vbo').value),label:$('e_lab').value,reg:$('e_reg').value,geldigTot:$('e_gt').value,opm:$('e_opm').value.trim(),upd:today};
- try{const o=all.find(x=>x.id===editId)||{};if(d.cx&&d.cx!==(o.cx||'')){const grp=$('e_pall').checked&&o.pand?base().filter(x=>x.pand===o.pand):[o];const sc=await slimCheck(grp.map(x=>({...x})),d.cx,$('e_cxn').value.trim()||cxInfo(d.cx).naam||'',cxInfo(d.cx).project||'');if(!sc)return;d.cx=sc.cx;$('e_cx').value=sc.cx;if(sc.naam)$('e_cxn').value=sc.naam;if(sc.cx&&(sc.naam||sc.project))await saveCx(sc.cx,sc.naam||'',sc.project||'')}await COL.doc(editId).set(d,{merge:true});
+ const d={cx:normCx($('e_cx').value),uitz:$('e_uitz').value,straat:$('e_straat').value.trim(),nr:m?m[1]:$('e_nr').value.trim(),letter:'',toev:m?m[2].trim():'',pc:normPc($('e_pc').value),pl:$('e_pl').value.trim(),pand:normId($('e_pand').value),vbo:normId($('e_vbo').value),label:$('e_lab').value,reg:$('e_reg').value,geldigTot:$('e_gt').value,opm:$('e_opm').value.trim(),upd:today};
+ try{const o=all.find(x=>x.id===editId)||{};if(d.cx&&d.cx!==(o.cx||'')){const grp=$('e_pall').checked&&o.pand?base().filter(x=>x.pand===o.pand):[o];const sc=await slimCheck(grp.map(x=>({...x})),d.cx,$('e_cxn').value.trim()||cxInfo(d.cx).naam||'',cxInfo(d.cx).project||'');if(!sc)return;d.cx=sc.cx;$('e_cx').value=sc.cx;if(sc.naam)$('e_cxn').value=sc.naam;if(sc.cx&&(sc.naam||sc.project))await saveCx(sc.cx,sc.naam||'',sc.project||'')}if(d.label!==(o.label||'')){d.hist=firebase.firestore.FieldValue.arrayUnion({d:today,van:o.label||'',label:d.label||'',geldigTot:d.geldigTot||'',bron:'handmatig'})}await COL.doc(editId).set(d,{merge:true});
   if(d.cx){const n=$('e_cxn').value.trim();if(n!==(cxInfo(d.cx).naam||''))await saveCx(d.cx,n,cxInfo(d.cx).project||'');}
   let extra=0;if(o.pand&&$('e_pall').checked&&(d.cx||'')!==(o.cx||'')){const ws=base().filter(x=>x.pand===o.pand&&x.id!==editId&&(x.cx||'')!==(d.cx||''));extra=ws.length;if(ws.length)await saveMany(ws.map(x=>[x.id,{cx:d.cx,upd:today}]))}
   $('ovE').classList.remove('on');msg('Opgeslagen'+(extra?' · complex ook aangepast voor '+extra+' andere woningen in pand '+o.pand:'')+'.')}catch(e){alert('Opslaan mislukt: '+e.message)}};
 let delArm=false;
 $('eDel').onclick=async()=>{if(!delArm){delArm=true;$('eDel').textContent='Zeker? Klik nogmaals';setTimeout(()=>{delArm=false;$('eDel').textContent='Verwijderen'},4000);return}
- delArm=false;$('eDel').textContent='Verwijderen';try{await COL.doc(editId).delete();$('ovE').classList.remove('on')}catch(e){alert('Verwijderen mislukt: '+e.message)}};
+ delArm=false;$('eDel').textContent='Verwijderen';try{await softDel([editId]);$('ovE').classList.remove('on');msg('Verplaatst naar de prullenbak (30 dagen terug te zetten).')}catch(e){alert('Verwijderen mislukt: '+e.message)}};
+async function softDel(ids){const t=new Date().toISOString(),w=auth.currentUser&&auth.currentUser.email||'';await saveMany(ids.map(id=>[id,{verwijderd:t,verwijderdDoor:w}]))}
 
 // ---------- import / export ----------
 const MAP={pand:['pandid','bagpandid','pandbagpandid','identificatiepand'],vbo:['vboid','verblijfsobjectid','bagverblijfsobjectid','pandbagverblijfsobjectid','vbo','adresseerbaarobjectid'],straat:['straat','straatnaam','openbareruimte','openbareruimtenaam'],nr:['huisnummer','huisnr','nr','hnr'],letter:['huisletter'],toev:['toevoeging','huisnummertoevoeging'],pc:['postcode'],pl:['plaats','woonplaats','gemeente'],cx:['complex','complexnummer','complexnr','complexcode','cpl','complexid'],cxn:['complexnaam','naamcomplex','complexomschrijving','omschrijvingcomplex','projectnaam'],prj:['projectnummer','projectnr','project'],vhe:['vhe','vhenummer','vhenr','eenheid','eenheidnummer','eenheidnr','objectnummer','objectnr','verhuureenheid','vheid'],label:['label','energielabel','energieklasse','labelklasse'],reg:['registratiedatum','opnamedatum'],geldigTot:['geldigtot','vervaldatum','einddatum'],opm:['opmerking','opmerkingen'],adres:['adres','straathuisnummer','adresregel','volledigadres']};
@@ -713,7 +760,7 @@ function analyseRows(rows){rows=rows.filter(r=>r&&r.some(x=>String(x??'').trim()
  const hdr=rows[hi].map(x=>String(x??'').toLowerCase().replace(/[^a-z0-9]/g,''));const col={};for(const [k,n] of Object.entries(MAP)){const i=hdr.findIndex(x=>n.includes(x));if(i>=0)col[k]=i}
  const dcx=$('i_cx').value.trim(),dprj=$('i_prj').value.trim();parsedCx={};
  parsed=rows.slice(hi+1).map(r=>{const g=k=>col[k]!==undefined?String(r[col[k]]??'').replace(/^="?|"$/g,'').trim():'';
-  const o={pand:normId(g('pand')),vbo:normId(g('vbo')),vhe:g('vhe'),straat:g('straat'),nr:g('nr'),letter:g('letter'),toev:g('toev'),pc:normPc(g('pc')),pl:g('pl'),cx:g('cx')||dcx,label:normLab(g('label')),reg:normDate(g('reg')),geldigTot:normDate(g('geldigTot')),opm:g('opm')};
+  const o={pand:normId(g('pand')),vbo:normId(g('vbo')),vhe:g('vhe'),straat:g('straat'),nr:g('nr'),letter:g('letter'),toev:g('toev'),pc:normPc(g('pc')),pl:g('pl'),cx:normCx(g('cx')||dcx),label:normLab(g('label')),reg:normDate(g('reg')),geldigTot:normDate(g('geldigTot')),opm:g('opm')};
   if(!o.straat&&g('adres')){const m=g('adres').match(/^(.*?)\s+(\d+)\s*[-\s]?\s*([A-Za-z0-9]{0,6})\s*$/);if(m){o.straat=m[1];o.nr=m[2];o.toev=m[3]||''}else o.straat=g('adres')}
   if(/^\d+\s*[A-Za-z]/.test(o.nr)){const m=o.nr.match(/^(\d+)\s*[-\s]?\s*(.*)$/);o.nr=m[1];if(!o.toev&&!o.letter)o.toev=m[2]}
   if(o.cx){const n=g('cxn'),pj=g('prj')||dprj;if(!parsedCx[o.cx])parsedCx[o.cx]={naam:'',project:''};if(n)parsedCx[o.cx].naam=n;if(pj)parsedCx[o.cx].project=pj}
@@ -773,16 +820,22 @@ const tblP=(rows)=>rows.length?`<table><thead><tr><th>Adres</th><th>Postcode / p
 $('bRap').onclick=()=>{if(!curCorp||!ME.kantoor)return;const S=corpStats(),n=S.b.length,gl=n-(S.lc['-']||0),efgN=S.efg.length;
  const lg=logos[curCorp];
  const bar=cnt=>{const t=Object.values(cnt).reduce((a,v)=>a+v,0)||1;return `<div class="bar">${[...LABELS,'-'].filter(l=>cnt[l]).map(l=>`<div style="width:${cnt[l]/t*100}%;background:${l==='-'?'#c9d1cc':LC[l]}"></div>`).join('')}</div>`};
- $('rap').innerHTML=`<div class="rh"><img src="logo.jpg" alt="Erkend-Energielabel.nl">${lg&&lg.startsWith('data:image/')?`<img src="${lg}" alt="">`:''}</div>
- <div style="color:#5b6a62">Energielabel-overzicht · peildatum ${nl(today)}</div><h1>${esc(curCorp)}${$('plSel').value?' · '+esc($('plSel').value):''}${$('fCx').value?' · complex '+esc(cxLabel($('fCx').value)):''}</h1>
+ const donut=(()=>{const keys=[...LABELS,'-'].filter(l=>S.lc[l]);const tot=keys.reduce((a,l)=>a+S.lc[l],0)||1;let a0=-Math.PI/2;const R1=70,R2=42,cx=80,cy=80;
+  const arcs=keys.map(l=>{const f=S.lc[l]/tot,a1=a0+f*2*Math.PI;const big=f>.5?1:0;const p=(r,a)=>[cx+r*Math.cos(a),cy+r*Math.sin(a)];const [x1,y1]=p(R1,a0),[x2,y2]=p(R1,a1),[x3,y3]=p(R2,a1),[x4,y4]=p(R2,a0);
+   const mid=(a0+a1)/2,[tx,ty]=p((R1+R2)/2,mid);const s=f>=.999?`<circle cx="${cx}" cy="${cy}" r="${(R1+R2)/2}" fill="none" stroke="${l==='-'?'#c9d1cc':LC[l]}" stroke-width="${R1-R2}"/>`:`<path d="M${x1},${y1}A${R1},${R1} 0 ${big} 1 ${x2},${y2}L${x3},${y3}A${R2},${R2} 0 ${big} 0 ${x4},${y4}Z" fill="${l==='-'?'#c9d1cc':LC[l]}"/>`;a0=a1;return s+(f>.06?`<text x="${tx}" y="${ty+3}" font-size="9" text-anchor="middle" fill="${l==='-'||!WHITE(l)?'#111':'#fff'}" font-weight="700">${Math.round(f*100)}%</text>`:'')}).join('');
+  return `<svg width="160" height="160" viewBox="0 0 160 160">${arcs}<text x="80" y="78" text-anchor="middle" font-size="20" font-weight="700" fill="#0B3D2E">${n}</text><text x="80" y="94" text-anchor="middle" font-size="9" fill="#5b6a62">woningen</text></svg>`})();
+ const EFGx=['E','F','G'],rest=S.b.filter(o=>EFGx.includes(o.label)&&!o.uitz).length,verb=S.b.filter(o=>!EFGx.includes(o.label)&&o.label&&(o.hist||[]).some(x=>EFGx.includes(x.van))).length,opgPct=(rest+verb)?Math.round(verb/(rest+verb)*100):100;
+ $('rap').innerHTML=`<div class="rband"><div class="rlogo"><img src="logo.jpg" alt="Erkend-Energielabel.nl"></div><div class="rtitel"><div class="rsub">Energielabel-overzicht · peildatum ${nl(today)}</div><div class="rh1">${esc(curCorp)}${$('plSel').value?' · '+esc($('plSel').value):''}${$('fCx').value?' · complex '+esc(cxLabel($('fCx').value)):''}</div></div>${lg&&lg.startsWith('data:image/')?`<div class="rlogo"><img src="${lg}" alt=""></div>`:''}</div>
+ <div style="display:flex;gap:16px;align-items:center;margin:6px 0 4px"><div>${donut}</div><div style="flex:1">
  <div class="k"><div><b>${n}</b>woningen</div><div><b>${S.c.geldig+S.c.j2}</b>geldig &gt; 1 jaar</div><div><b>${S.c.j1}</b>verloopt &lt; 1 jaar</div><div><b class="red">${S.c.verlopen}</b>verlopen</div><div><b>${S.c.geen}</b>geen label</div></div>
+ <div class="k"><div style="background:#fde2e0"><b class="red">${rest}</b>nog E/F/G (opgave 2028)</div><div><b>${verb}</b>verbeterd</div><div><b>${opgPct}%</b>van de opgave gedaan</div></div></div></div>
  <h2>Slechte labels E, F en G</h2><div class="k">${efgL.map(l=>`<div style="border-left:6px solid ${LC[l]}"><b>${S.lc[l]||0}</b>label ${l}</div>`).join('')}<div style="background:#fde2e0"><b class="red">${efgN}</b>totaal E–G · ${gl?Math.round(efgN/gl*100):0}% van gelabeld</div></div>
  <h2>Labelverdeling</h2>${bar(S.lc)}<table style="margin-top:6px"><tr>${LABELS.filter(l=>S.lc[l]||!l.includes('+')).map(l=>`<th>${l}</th>`).join('')}<th>Geen</th></tr><tr>${LABELS.filter(l=>S.lc[l]||!l.includes('+')).map(l=>`<td>${S.lc[l]||0}</td>`).join('')}<td>${S.lc['-']||0}</td></tr></table>
  <h2>Verloop per jaar</h2><table><tr><th>Verlopen</th>${Array.from({length:13},(_,i)=>`<th>${S.y0+i}</th>`).join('')}</tr><tr><td class="red">${S.old}</td>${Array.from({length:13},(_,i)=>`<td>${S.yrs[S.y0+i]||0}</td>`).join('')}</tr></table>
  <h2>Per complex</h2><table><thead><tr><th>Complex</th><th>Naam</th><th>Project</th><th>Woningen</th><th>Verdeling</th><th>E</th><th>F</th><th>G</th><th>Geen</th><th>Verlopen</th><th>&lt; 1 jr</th></tr></thead><tbody>${S.cxs.map(x=>`<tr><td><b>${esc(x.cx)}</b></td><td>${esc(x.naam)}</td><td>${esc(x.project)}</td><td>${x.n}</td><td style="width:22%">${bar(x.cnt)}</td><td class="${x.E?'red':''}">${x.E}</td><td class="${x.F?'red':''}">${x.F}</td><td class="${x.G?'red':''}">${x.G}</td><td>${x.geen}</td><td class="${x.verl?'red':''}">${x.verl}</td><td>${x.j1}</td></tr>`).join('')}</tbody></table>
  <h2 style="break-before:page">Alle woningen per complex</h2>${(()=>{const g=new Map();S.b.forEach(o=>{const k=o.cx||'';if(!g.has(k))g.set(k,[]);g.get(k).push(o)});
   return [...g.keys()].sort((x,y)=>!x?1:!y?-1:x.localeCompare(y,'nl',{numeric:true})).map(k=>{const ws=g.get(k).sort((a,c)=>a._a.localeCompare(c._a,'nl',{numeric:true}));const cnt={};ws.forEach(o=>{const l=o.label||'-';cnt[l]=(cnt[l]||0)+1});
-   return `<h3 style="font-size:11.5pt;margin:12px 0 4px;color:#13201a;break-after:avoid">${esc(straten(ws))} <span style="color:#9aa5a0;font-weight:400;font-size:10pt">· ${k?'complex '+esc(cxLabel(k)):'zonder complex'} · ${ws.length} woningen</span></h3><div style="font-size:9pt;margin-bottom:4px">${[...LABELS,'-'].filter(l=>cnt[l]).map(l=>(l==='-'?'Geen label':chipP(l))+' '+cnt[l]).join(' &nbsp; ')}</div>
+   return `<h3 style="font-size:11.5pt;margin:12px 0 4px;color:#13201a;break-after:avoid">${esc(straten(ws))} <span style="color:#9aa5a0;font-weight:400;font-size:10pt">· ${k?'complex '+esc(cxLabel(k)):'zonder complex'} · ${ws.length} woningen</span>${k&&cxInfo(k).notitie?'<br><i style="font-weight:400;font-size:9pt;color:#5b6a62">'+esc(cxInfo(k).notitie)+'</i>':''}</h3><div style="font-size:9pt;margin-bottom:4px">${[...LABELS,'-'].filter(l=>cnt[l]).map(l=>(l==='-'?'Geen label':chipP(l))+' '+cnt[l]).join(' &nbsp; ')}</div>
    <table><thead><tr><th>Adres</th><th>Postcode</th><th>Label</th><th>Status</th><th>Geldig tot</th><th>Afgemeld door</th></tr></thead><tbody>${ws.map(o=>`<tr><td>${esc(o._a)}</td><td>${esc(o.pc)}</td><td>${chipP(o.label)}</td><td>${ST[o._s].t}</td><td>${esc(nl(o._g))}</td><td>${esc(o.adviseur||'')}</td></tr>`).join('')}</tbody></table>`}).join('')})()}
  <h2 style="break-before:page">Woningen met label E, F of G (${efgN})</h2>${tblP(S.efg)}
  <h2>Verlopen labels (${S.verl.length})</h2>${tblP(S.verl)}
@@ -793,7 +846,7 @@ $('bRap').onclick=()=>{if(!curCorp||!ME.kantoor)return;const S=corpStats(),n=S.b
 function loadXlsx(){return new Promise((res,rej)=>{if(window.XLSX)return res();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=res;s.onerror=()=>rej(new Error('Excel-bibliotheek laden mislukt'));document.head.appendChild(s)})}
 $('bXls').onclick=async()=>{if(!curCorp||!ME.kantoor)return;try{await loadXlsx()}catch(e){msg(e.message);return}
  const S=corpStats(),n=S.b.length,gl=n-(S.lc['-']||0);
- const woon=o=>({Complex:o.cx||'',Complexnaam:cxInfo(o.cx).naam||'',Projectnummer:cxInfo(o.cx).project||'',Straat:o.straat||'',Huisnummer:o.nr||'',Huisletter:o.letter||'',Toevoeging:o.toev||'',Postcode:o.pc||'',Plaats:o.pl||'',Label:o.label||'',Status:ST[o._s].t,'Geldig tot':nl(o._g),Registratiedatum:nl(o.reg||''),'Afgemeld door':o.adviseur||'','Pand-ID':o.pand||'','VBO-ID':o.vbo||'',VHE:o.vhe||'',Opmerking:o.opm||''});
+ const woon=o=>({Complex:o.cx||'',Complexnaam:cxInfo(o.cx).naam||'',Projectnummer:cxInfo(o.cx).project||'',Straat:o.straat||'',Huisnummer:o.nr||'',Huisletter:o.letter||'',Toevoeging:o.toev||'',Postcode:o.pc||'',Plaats:o.pl||'',Label:o.label||'',Status:ST[o._s].t,'Geldig tot':nl(o._g),Registratiedatum:nl(o.reg||''),'Afgemeld door':o.adviseur||'','Pand-ID':o.pand||'','VBO-ID':o.vbo||'',VHE:o.vhe||'',EP2:o.ep2||'','Energie-index':o.ei||'',Uitzondering:o.uitz||'',Opmerking:o.opm||''});
  const sam=[['Energielabel-overzicht',curCorp+($('fCx').value?' · complex '+cxLabel($('fCx').value):'')],['Peildatum',nl(today)],[],['Woningen',n],['Geldig (> 1 jaar)',S.c.geldig+S.c.j2],['Verloopt < 1 jaar',S.c.j1],['Verlopen',S.c.verlopen],['Geen label',S.c.geen],[],['Slechte labels','Aantal','% van gelabeld']]
   .concat(efgL.map(l=>['Label '+l,S.lc[l]||0,gl?Math.round((S.lc[l]||0)/gl*100)/100:0])).concat([['Totaal E–G',S.efg.length,gl?Math.round(S.efg.length/gl*100)/100:0],[],['Labelverdeling','Aantal']])
   .concat(LABELS.filter(l=>S.lc[l]||!l.includes('+')).map(l=>[l,S.lc[l]||0])).concat([['Geen label',S.lc['-']||0],[],['Verloop per jaar','Aantal'],['Al verlopen',S.old]]).concat(Array.from({length:13},(_,i)=>[String(S.y0+i),S.yrs[S.y0+i]||0]));
@@ -825,12 +878,23 @@ $('aGo').onclick=async()=>{const mail=$('a_mail').value.trim().toLowerCase(),pw=
 
 // ---------- logboek ----------
 let logRows=[];
-$('bLog').onclick=async()=>{$('ovL').classList.add('on');$('lBody').innerHTML='<tr><td colspan="4" class="mut">Laden…</td></tr>';
+$('bLog').onclick=async()=>{try{localStorage.setItem('lr-logseen',new Date().toISOString())}catch(e){}$('logBadge').hidden=true;$('ovL').classList.add('on');$('lBody').innerHTML='<tr><td colspan="4" class="mut">Laden…</td></tr>';
  try{const s=await fs.collection('labellog').orderBy('tijd','desc').limit(300).get();logRows=s.docs.map(d=>d.data());drawLog()}catch(e){$('lBody').innerHTML='<tr><td colspan="4" class="mut">Logboek laden mislukt ('+esc(e.code||e.message)+').</td></tr>'}};
 function drawLog(){const f=$('lFlt').value;const rows=logRows.filter(r=>!f||r.extern);$('lCnt').textContent=rows.length+' keer';
  const fmt=r=>{const d=r.tijd&&r.tijd.toDate?r.tijd.toDate():new Date(r.lokaal);return d.toLocaleString('nl-NL',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})};
  $('lBody').innerHTML=rows.map(r=>`<tr><td style="white-space:nowrap">${esc(fmt(r))}</td><td><b>${esc(String(r.mail||'').replace(/_([^_#]+)#ext#@.*$/,'@$1'))}</b>${r.extern?' <span class="id">(extern)</span>':''}</td><td>${esc(r.hoe||'')}</td><td>${esc(r.apparaat||'')}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">Nog niets gelogd.</td></tr>'}
 $('lFlt').onchange=drawLog;$('lCan').onclick=()=>$('ovL').classList.remove('on');
+
+// ---------- prullenbak ----------
+function drawTrash(){const t=trash.filter(o=>o.corp===curCorp).sort((a,b)=>String(b.verwijderd).localeCompare(String(a.verwijderd)));$('tCnt').textContent=t.length+' woningen';
+ $('tBody').innerHTML=t.map(o=>`<tr><td><b>${esc(adres(o))}</b> <span class="id">${esc(o.pc||'')}</span><br><span class="id">${o.cx?'complex '+esc(o.cx)+' · ':''}verwijderd ${esc(nl(String(o.verwijderd).slice(0,10)))}${o.verwijderdDoor?' door '+esc(o.verwijderdDoor):''}</span></td><td style="text-align:right;white-space:nowrap"><button data-r="${esc(o.id)}" style="min-height:36px">Terugzetten</button> <button class="danger" data-x="${esc(o.id)}" style="min-height:36px">Definitief</button></td></tr>`).join('')||'<tr><td class="mut">De prullenbak is leeg.</td></tr>'}
+$('bTrash').onclick=()=>{drawTrash();$('ovT').classList.add('on')};$('tCan').onclick=()=>$('ovT').classList.remove('on');
+const undel={verwijderd:firebase.firestore.FieldValue.delete(),verwijderdDoor:firebase.firestore.FieldValue.delete()};
+$('tBody').onclick=async e=>{const r=e.target.closest('[data-r]'),x=e.target.closest('[data-x]');try{if(r){await COL.doc(r.dataset.r).set(undel,{merge:true});const o=trash.find(t=>t.id===r.dataset.r);if(o&&o.cx)await saveCx(o.cx,cxInfo(o.cx).naam||'',cxInfo(o.cx).project||'',{verwijderd:firebase.firestore.FieldValue.delete()})}
+ if(x&&confirm('Definitief verwijderen? Dit kan niet ongedaan worden gemaakt (alleen nog via de nachtelijke back-up).'))await COL.doc(x.dataset.x).delete()}catch(err){alert('Mislukt: '+err.message)}setTimeout(drawTrash,500)};
+$('tAll').onclick=async()=>{const t=trash.filter(o=>o.corp===curCorp);if(!t.length||!confirm(t.length+' woningen terugzetten?'))return;try{await saveMany(t.map(o=>[o.id,undel]));for(const c of new Set(t.map(o=>o.cx).filter(Boolean)))await saveCx(c,cxInfo(c).naam||'',cxInfo(c).project||'',{verwijderd:firebase.firestore.FieldValue.delete()})}catch(err){alert('Mislukt: '+err.message)}setTimeout(drawTrash,500)};
+// ---------- logboek-badge ----------
+async function logBadge(){try{let seen='';try{seen=localStorage.getItem('lr-logseen')||''}catch(e){}const s=await fs.collection('labellog').orderBy('tijd','desc').limit(100).get();const n=s.docs.map(d=>d.data()).filter(r=>r.extern&&r.lokaal>seen).length;$('logBadge').textContent=n;$('logBadge').hidden=!n}catch(e){}}
 
 // ---------- back-up ----------
 $('bkDl').onclick=async e=>{e.preventDefault();if(!ME.kantoor)return;try{const s=await COL.get();const docs={};s.docs.forEach(d=>docs[d.id]=d.data());
@@ -883,7 +947,7 @@ $('mClr').onclick=()=>{[...sel].forEach(id=>tog(id,false));if(focusP.size){focus
 $('mAdd').onclick=async()=>{if(labBusy){labBusy=false;return}if(!curCorp){$('c_n').value='';$('ovC').classList.add('on');$('c_n').focus();return}
  if(!$('mCx').value.trim()||!$('mCxN').value.trim()){const a=await askCx('Je voegt '+mrows.length+' woningen toe aan '+curCorp+'. In welk complex zitten ze?','Toevoegen');if(!a)return;$('mCx').value=a.cx;$('mCxN').value=a.naam;$('mPrj').value=a.project}
  {const sc=await slimCheck(mrows,$('mCx').value.trim(),$('mCxN').value.trim(),$('mPrj').value.trim());if(!sc){mst('Geannuleerd.');return}$('mCx').value=sc.cx;$('mCxN').value=sc.naam||'';$('mPrj').value=sc.project||''}
- const cx=$('mCx').value.trim();const recs=mrows.map(r=>({...r,cx}));if(cx)await saveCx(cx,$('mCxN').value.trim(),$('mPrj').value.trim());
+ const cx=normCx($('mCx').value);const recs=mrows.map(r=>({...r,cx}));if(cx)await saveCx(cx,$('mCxN').value.trim(),$('mPrj').value.trim());
  try{const items=merged(recs);await saveMany(items,$('mProg'),$('mSt'));
   const list=items.map(([id,d])=>({...(all.find(o=>o.id===id)||{}),...d,id}));
   await fetchLabels(list,$('mProg'),$('mSt'),$('mAdd'),'Toevoegen + labels ophalen');
