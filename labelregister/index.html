@@ -177,6 +177,7 @@ a.lnk{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;color
 footer{border-top:3px solid var(--lg);background:#fff;font-size:13px;color:var(--mut);padding:14px 0;margin-top:30px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
 .arcdots{white-space:nowrap;margin-right:5px}.arcdot{display:inline-block;width:12px;height:12px;min-height:0;border-radius:50%;border:1px solid #8a948e;margin:0 1px;vertical-align:middle;cursor:pointer;padding:0}.arcdot.on{outline:2px solid #0B3D2E;outline-offset:1px}body.ro .arcdots{display:none}
+#refBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:3000;background:#0B3D2E;color:#fff;border-radius:12px;padding:10px 16px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:14px;display:flex;align-items:center;gap:12px;max-width:92vw}#refBar progress{width:160px;height:10px}#refBar .spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:rsp 1s linear infinite}@keyframes rsp{to{transform:rotate(360deg)}}@media print{#refBar{display:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -274,7 +275,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
     <span class="sp"></span><span id="cnt" class="id"></span>
    </div>
    <progress id="pLab" value="0" max="1" hidden></progress>
-   <div id="msg"></div><div id="qHit" class="qhit" hidden></div>
+   <div id="msg"></div><div id="refBar" hidden><span class="spin"></span><span id="refTxt"></span><progress id="refPr" value="0" max="1"></progress></div><div id="qHit" class="qhit" hidden></div>
    <div class="scroll"><table class="stack"><thead><tr><th class="selc"><input type="checkbox" id="selAll" title="Alles in de lijst selecteren"></th><th>Status</th><th>Label</th><th>Adres</th><th>Complex</th><th>Geldig tot</th><th class="advcol">Afgemeld door</th><th>Pand-ID</th><th>VBO-ID</th></tr></thead><tbody id="tb"></tbody></table></div>
    <div id="emp" class="empty">Laden…</div>
    <button id="more" hidden style="display:block;margin:14px auto 0">Meer tonen</button>
@@ -540,7 +541,7 @@ async function runFixes(docs){runFixes2(docs);runFixes3(docs);if(!ME.kantoor||fi
   await COL.doc('_fix_20261213').set({gedaan:new Date().toISOString(),admiraalsplein:a.length,zuiderhof:z.length});
   if(items.length)msg('Hersteld: '+a.length+' woningen Admiraalsplein naar Complex 345 (Admiraalsflat) en '+z.length+' woningen Zuiderhof naar een eigen complex "Zuiderhof".')}catch(e){console.warn(e)}fixBusy=false}
 let lastDocs=[],PV=null;
-function applyDocs(docs){lastDocs=docs;if(!PV){runFixes(docs);setTimeout(autoDoel,3000)}cxMeta={};logos={};const lu=docs.find(d=>d.id==='_labelupdate');lblUpd=lu?lu.data():null;const meta=docs.find(d=>d.id==='_meta');if(ME.kantoor)corps=(meta&&meta.data().corps)||[];else corps=(ME.corps||[]).slice();
+function applyDocs(docs){lastDocs=docs;if(!PV){runFixes(docs);setTimeout(autoDoel,3000)}cxMeta={};logos={};const lu=docs.find(d=>d.id==='_labelupdate');lblUpd=lu?lu.data():null;setTimeout(refAuto,0);const meta=docs.find(d=>d.id==='_meta');if(ME.kantoor)corps=(meta&&meta.data().corps)||[];else corps=(ME.corps||[]).slice();
  docs.filter(d=>d.id.startsWith('_cx_')).forEach(d=>{const x=d.data();if(x.corp&&x.cx&&!x.verwijderd)cxMeta[x.corp+'|'+x.cx]=x});
  docs.filter(d=>d.id.startsWith('_logo_')).forEach(d=>{const x=d.data();if(x.corp&&x.data)logos[x.corp]=x.data});
  const raw=docs.filter(d=>!d.id.startsWith('_')).map(d=>({...d.data(),id:d.id}));trash=raw.filter(o=>o.verwijderd);all=raw.filter(o=>!o.verwijderd&&(!PV||PV.corps.includes(o.corp))).map(prep);if(PV){Object.keys(logos).forEach(k=>{if(!PV.corps.includes(k))delete logos[k]})}fillCorps();render();if(map)paintAll();buildSel()}
@@ -847,6 +848,8 @@ function merged(recs){ // match on vbo, else pc+nr
 // ---------- labels ophalen ----------
 const LAPI=window.APP_LABEL_API;
 let labBusy=false;
+function refShow(t,n,tot,done){const b=$('refBar');if(!t){b.hidden=true;return}b.hidden=false;$('refTxt').textContent=t;$('refPr').max=tot||1;$('refPr').value=n||0;b.querySelector('.spin').style.display=done?'none':'';clearTimeout(refShow.t);if(done)refShow.t=setTimeout(()=>{if(!labBusy)refAuto()},5000)}
+function refAuto(){if(labBusy)return;const u=lblUpd;if(u&&u.bezig&&u.start&&Date.now()-Date.parse(u.start)<3*3600e3){refShow(`Automatische labelverversing bezig: ${u.klaar||0} van ${u.totaal||'?'} woningen`,u.klaar||0,u.totaal||1)}else refShow('')}
 async function fetchLabels(list,prog,out,btn,btnTxt){
  if(labBusy){labBusy=false;return}
  if(!list.length){out.textContent='Geen woningen om op te zoeken.';return}
@@ -858,9 +861,9 @@ async function fetchLabels(list,prog,out,btn,btnTxt){
    const l=j.label;const d={labelCheck:today};
    if(l&&l.klasse&&!l.ingetrokken){d.label=normLab(l.klasse)||l.klasse;d.reg=normDate(l.registratiedatum||l.opnamedatum||'');d.geldigTot=normDate(l.geldigTot||'');d.adviseur=l.certificaathouder||'';d.opname=normDate(l.opnamedatum||'');if(l.ep2)d.ep2=String(l.ep2);if(l.energieindex)d.ei=String(l.energieindex);if(l.energiebehoefte!=null)d.eb=String(l.energiebehoefte);if(l.hernieuwbaar!=null)d.her=String(l.hernieuwbaar);if(l.emg!=null)d.emg=String(l.emg);if(l.ag!=null)d.ag=String(l.ag);if(d.label!==(o.label||'')||d.geldigTot!==(o.geldigTot||''))d.hist=firebase.firestore.FieldValue.arrayUnion({d:today,van:o.label||'',label:d.label,geldigTot:d.geldigTot,bron:'EP-Online'});found++}
    pend.push([o.id,d])}catch(e){}
-  n++;prog.value=n;out.textContent=`Labels ophalen: ${n} van ${list.length} · ${found} met label`;if(pend.length>=25)await flush()}};
+  n++;prog.value=n;out.textContent=`Labels ophalen: ${n} van ${list.length} · ${found} met label`;refShow(`Labels verversen: ${n} van ${list.length} · ${found} met label`,n,list.length);if(pend.length>=25)await flush()}};
  await Promise.all(Array.from({length:8},w));await flush();
- labBusy=false;if(btn)btn.textContent=btnTxt;out.textContent=`Klaar: ${n} woningen opgezocht, ${found} met label, ${n-found} zonder label.`;setTimeout(()=>prog.hidden=true,1500)}
+ labBusy=false;if(btn)btn.textContent=btnTxt;out.textContent=`Klaar: ${n} woningen opgezocht, ${found} met label, ${n-found} zonder label.`;refShow(`✓ Labels ververst: ${n} woningen, ${found} met label`,n,n,1);setTimeout(()=>prog.hidden=true,1500)}
 function refCx(k){if(!ME.kantoor)return;const list=base().filter(o=>(o.cx||'')===k&&o.pc&&o.nr);if(!list.length){msg('Geen woningen met postcode en huisnummer in dit complex.');return}
  msg('Labels van complex '+cxLabel(k)+' worden ververst ('+list.length+' woningen)…');fetchLabels(list,$('pLab'),$('msg'),null)}
 $('bNewCx').onclick=async()=>{if(!ME.kantoor||!curCorp)return;const a=await askCx('Nieuw complex aanmaken. Je kunt het daarna vullen met woningen (via de kaart of import).','Aanmaken');if(!a)return;await saveCx(a.cx,a.naam,a.project);msg('Complex '+a.cx+' is aangemaakt.');render()};
