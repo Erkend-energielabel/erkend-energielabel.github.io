@@ -178,6 +178,7 @@ footer{border-top:3px solid var(--lg);background:#fff;font-size:13px;color:var(-
 footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
 .arcdots{white-space:nowrap;margin-right:5px}.arcdot{display:inline-block;width:12px;height:12px;min-height:0;border-radius:50%;border:1px solid #8a948e;margin:0 1px;vertical-align:middle;cursor:pointer;padding:0}.arcdot.on{outline:2px solid #0B3D2E;outline-offset:1px}body.ro .arcdots{display:none}
 #refBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:3000;background:#0B3D2E;color:#fff;border-radius:12px;padding:10px 16px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:14px;display:flex;align-items:center;gap:12px;max-width:92vw}#refBar progress{width:160px;height:10px}#refBar .spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:rsp 1s linear infinite}@keyframes rsp{to{transform:rotate(360deg)}}@media print{#refBar{display:none!important}}
+.hcorp{margin-left:auto;display:flex;align-items:center;gap:10px;color:#fff;text-align:right;flex-wrap:wrap;justify-content:flex-end}.hcorp .mut{color:#cfe5d6;font-size:12px;margin-right:4px}.hcorp b{font-size:clamp(16px,2.2vw,22px);color:#fff;line-height:1.1}.hcorp #cMeta{display:none}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -214,7 +215,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
    <button class="hbtn" id="bTrash" hidden>Prullenbak</button>
    <button class="hbtn" id="bOut" title="Uitloggen">Uitloggen</button>
   </div>
-  <div class="ttl"><h1>EPA view</h1><span class="vbadge" id="verB"></span><span class="sub" id="sub"></span></div>
+  <div class="ttl"><h1>EPA view</h1><span class="vbadge" id="verB"></span><span class="sub" id="sub"></span><div class="hcorp"><span class="mut">Opdrachtgever</span><span style="display:flex;align-items:center;gap:10px"><b id="cName">–</b><button id="bAan" hidden title="Aannemer van deze opdrachtgever instellen" style="font-size:13px;min-height:30px;padding:0 12px;background:#fff;color:#0B3D2E;border:1px solid #9fc5a8;border-radius:16px;cursor:pointer">✎ Aannemer</button><button id="bRenC" hidden title="Naam van deze opdrachtgever wijzigen" style="font-size:13px;min-height:30px;padding:0 12px;background:#fff;color:#0B3D2E;border:1px solid #9fc5a8;border-radius:16px;cursor:pointer">✎ Naam wijzigen</button></span><span class="mut" id="cMeta"></span></div></div>
   <div class="tabs"><button class="act" data-v="overzicht">Overzicht</button><button data-v="kaart">Kaart · panden selecteren</button></div>
  </div>
 </header>
@@ -223,7 +224,6 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
  <div class="cband"><div class="wrap cbin">
   <div class="clogo" id="cLogo"></div>
   <div class="clogo alogo" id="cALogo" title="Logo aannemer"></div><input type="file" id="aLogoIn" accept="image/*" hidden>
-  <div class="cname"><span class="mut">Opdrachtgever</span><span style="display:flex;align-items:center;gap:10px"><b id="cName">–</b><button id="bAan" hidden title="Aannemer van deze opdrachtgever instellen" style="font-size:13px;min-height:30px;padding:0 12px;background:#fff;color:#0B3D2E;border:1px solid #9fc5a8;border-radius:16px;cursor:pointer">✎ Aannemer</button><button id="bRenC" hidden title="Naam van deze opdrachtgever wijzigen" style="font-size:13px;min-height:30px;padding:0 12px;background:#fff;color:#0B3D2E;border:1px solid #9fc5a8;border-radius:16px;cursor:pointer">✎ Naam wijzigen</button></span><span class="mut" id="cMeta"></span></div>
   <div class="cxpick" style="flex:0 1 220px"><span class="mut">Plaats</span><select id="plSel"><option value="">Alle plaatsen</option></select></div>
   <div class="cxpick"><span class="mut">Complex</span><select id="cxSel"><option value="">Alle complexen</option></select></div>
   <span class="sp"></span>
