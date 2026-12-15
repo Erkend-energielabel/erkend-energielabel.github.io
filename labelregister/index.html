@@ -1157,9 +1157,9 @@ function nearHint(){const box=$('mNear');if(!box)return;
    base().filter(o=>o.pand===qid&&o.cx).forEach(o=>{if(!cnt.has(o.cx))cnt.set(o.cx,new Set());cnt.get(o.cx).add(id)})})});
  if(!cnt.size){box.hidden=true;return}
  const [cx,ids]=[...cnt.entries()].sort((a,b)=>b[1].size-a[1].size)[0];const m=cxInfo(cx);
- box.hidden=false;box.innerHTML='<b>Grenst aan complex '+esc(cxLabel(cx))+'</b><br>'+ids.size+' van de '+nw.length+' geselecteerde nieuwe panden liggen direct naast dit complex.<div class="mrow" style="margin-top:6px"><button class="pri" id="mNearBtn" data-cx="'+esc(cx)+'">Toevoegen aan complex '+esc(cxLabel(cx))+'</button></div>';
+ box.hidden=false;box.innerHTML='<b><a href="#" class="mNearGo" data-cx="'+esc(cx)+'" style="color:#0B3D2E;text-decoration:underline;cursor:pointer">Grenst aan complex '+esc(cxLabel(cx))+' ↗</a></b><br>'+ids.size+' van de '+nw.length+' geselecteerde nieuwe panden liggen direct naast dit complex.<div class="mrow" style="margin-top:6px"><button class="pri" id="mNearBtn" data-cx="'+esc(cx)+'">Toevoegen aan complex '+esc(cxLabel(cx))+'</button> <button class="mNearGo" data-cx="'+esc(cx)+'">Ga naar complex</button></div>';
  box.dataset.naam=m.naam||'';box.dataset.prj=m.project||''}
-$('mNear').onclick=e=>{const b=e.target.closest('#mNearBtn');if(!b)return;const box=$('mNear');$('mCx').value=b.dataset.cx;$('mCxN').value=box.dataset.naam||'';$('mPrj').value=box.dataset.prj||'';$('mAdd').click()};
+$('mNear').onclick=e=>{const g=e.target.closest('.mNearGo');if(g){e.preventDefault();showCxOnMap(g.dataset.cx);return}const b=e.target.closest('#mNearBtn');if(!b)return;const box=$('mNear');$('mCx').value=b.dataset.cx;$('mCxN').value=box.dataset.naam||'';$('mPrj').value=box.dataset.prj||'';$('mAdd').click()};
 let rectMode=false,rS=null,rL=null;
 function rectClick(ll){if(!rS){rS=ll;mst('Tik op de tegenoverliggende hoek…');rL=L.rectangle([rS,rS],{color:'#0B3D2E',dashArray:'4',weight:2,fill:false}).addTo(map);return}
  const b=L.latLngBounds(rS,ll);map.removeLayer(rL);rS=null;rectMode=false;$('mRect').classList.remove('on');panden.forEach((p,id)=>{if(b.contains(p.lay.getBounds().getCenter()))tog(id,true)});mst('')}
