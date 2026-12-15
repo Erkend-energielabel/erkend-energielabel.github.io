@@ -181,11 +181,13 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
 #refBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:3000;background:#0B3D2E;color:#fff;border-radius:12px;padding:10px 16px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:14px;display:flex;align-items:center;gap:12px;max-width:92vw}#refBar progress{width:160px;height:10px}#refBar .spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:rsp 1s linear infinite}@keyframes rsp{to{transform:rotate(360deg)}}@media print{#refBar{display:none!important}}
 .hcorp{margin-left:auto;display:flex;align-items:center;gap:10px;color:#fff;text-align:right;flex-wrap:wrap;justify-content:flex-end}.hcorp .mut{color:#cfe5d6;font-size:12px;margin-right:4px}.hcorp b{font-size:clamp(16px,2.2vw,22px);color:#fff;line-height:1.1}.hcorp #cMeta{display:none}
 @media (min-width:860px){#login{justify-content:flex-start;align-items:flex-end;padding:0 0 6vh 6vw}#login .lg-card{width:min(500px,44vw);padding:30px}}
+.pcH{margin:0 0 4px;color:#0B3D2E}#pickCorp{position:fixed;inset:0;background:rgba(11,61,46,.55);backdrop-filter:blur(3px);z-index:2900;display:flex;align-items:center;justify-content:center;padding:20px}#pickCorp[hidden]{display:none}.pcBox{background:#fff;border-radius:16px;padding:26px;max-width:960px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.3)}.pcGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}.pcCard{border:1px solid #cfd8d2;border-radius:12px;padding:14px;background:#fff;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:10px;min-height:150px;font:inherit;color:#13201a}.pcCard:hover{border-color:#3CB54A;box-shadow:0 2px 10px rgba(60,181,74,.25)}.pcLogo{height:64px;display:flex;align-items:center;justify-content:center}.pcLogo img{max-height:64px;max-width:100%;object-fit:contain}.pcInit{width:64px;height:64px;border-radius:12px;background:#0B3D2E;color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700}.pcName{font-size:17px;font-weight:700;color:#0B3D2E}.pcSub{font-size:13px;color:#5b6a62}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 
+<div id="pickCorp" hidden><div class="pcBox"><h2 class="pcH">Kies een opdrachtgever</h2><p class="mut" style="margin:0 0 14px">Je kunt daarna altijd wisselen via de opdrachtgever-keuze.</p><div class="pcGrid" id="pcGrid"></div></div></div>
 <div id="login">
  <form class="lg-card" id="lgForm" method="post" action="#" autocomplete="on">
   <img src="logo.jpg" alt="Erkend-Energielabel.nl">
@@ -547,7 +549,7 @@ let lastDocs=[],PV=null;
 function applyDocs(docs){lastDocs=docs;if(!PV){runFixes(docs);setTimeout(autoDoel,3000)}cxMeta={};logos={};aanMeta={};const lu=docs.find(d=>d.id==='_labelupdate');lblUpd=lu?lu.data():null;setTimeout(refAuto,0);const meta=docs.find(d=>d.id==='_meta');if(ME.kantoor)corps=(meta&&meta.data().corps)||[];else corps=(ME.corps||[]).slice();
  docs.filter(d=>d.id.startsWith('_cx_')).forEach(d=>{const x=d.data();if(x.corp&&x.cx&&!x.verwijderd)cxMeta[x.corp+'|'+x.cx]=x});
  docs.filter(d=>d.id.startsWith('_aan_')).forEach(d=>{const x=d.data();if(x.corp)aanMeta[x.corp]=x});docs.filter(d=>d.id.startsWith('_logo_')).forEach(d=>{const x=d.data();if(x.corp&&x.data)logos[x.corp]=x.data});
- const raw=docs.filter(d=>!d.id.startsWith('_')).map(d=>({...d.data(),id:d.id}));trash=raw.filter(o=>o.verwijderd);all=raw.filter(o=>!o.verwijderd&&(!PV||PV.corps.includes(o.corp))).map(prep);if(PV){Object.keys(logos).forEach(k=>{if(!PV.corps.includes(k))delete logos[k]})}fillCorps();render();if(map)paintAll();buildSel()}
+ const raw=docs.filter(d=>!d.id.startsWith('_')).map(d=>({...d.data(),id:d.id}));trash=raw.filter(o=>o.verwijderd);all=raw.filter(o=>!o.verwijderd&&(!PV||PV.corps.includes(o.corp))).map(prep);if(PV){Object.keys(logos).forEach(k=>{if(!PV.corps.includes(k))delete logos[k]})}fillCorps();render();if(map)paintAll();buildSel();pickOnce()}
 function applyRole(){const ro=!ME.kantoor;if(ro&&!$('vKaart').hidden)show('overzicht');document.body.classList.toggle('ro',ro);document.body.classList.toggle('ext',!ME.kantoor);$('bAcc').hidden=!ME.kantoor;$('bLog').hidden=!ME.kantoor;$('bTrash').hidden=!ME.kantoor;if(ME.kantoor)logBadge();$('bNewC').hidden=!ME.kantoor;$('bRenC').hidden=!ME.kantoor;$('bAan').hidden=!ME.kantoor;const u=auth.currentUser;$('bOut').textContent='Uitloggen';$('bOut').title='Ingelogd als '+(u&&u.email||'')}
 const dbErr=e=>{const u=auth.currentUser;$('emp').textContent=e.code==='permission-denied'?'Je hebt (nog) geen toegang tot het labelregister met '+(u&&u.email||'dit account')+'. Vraag Erkend-Energielabel.nl om toegang, of log in met het e-mailadres en wachtwoord dat je hebt gekregen.':'Laden mislukt: '+e.message};
 let unsubs=[];
@@ -570,6 +572,13 @@ function prep(o){o._s=status(o);o._g=o.label?geldig(o):'';o._a=adres(o);o._q=[o.
 
 // ---------- opdrachtgever ----------
 let curCorp='';try{curCorp=localStorage.getItem('lr-corp')||''}catch(e){}
+let pickDone=false;
+function pickOnce(){if(pickDone||PV||!auth.currentUser)return;pickDone=true;const names=[...new Set([...corps,...all.map(o=>o.corp).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'nl'));if(names.length<=1){return}
+ $('pcGrid').innerHTML=names.map(c=>{const ws=all.filter(o=>o.corp===c);const cx=new Set(ws.map(o=>o.cx).filter(Boolean)).size;const lg=logos[c];const logo=lg&&lg.startsWith('data:image/')?`<img src="${lg}" alt="">`:`<span class="pcInit">${esc(c.trim().charAt(0).toUpperCase())}</span>`;
+  return `<button class="pcCard" data-c="${esc(c)}"><div class="pcLogo">${logo}</div><div class="pcName">${esc(c)}</div><div class="pcSub">${ws.length} woningen${cx?' · '+cx+' complex'+(cx===1?'':'en'):''}</div></button>`}).join('');
+ $('pickCorp').hidden=false}
+$('pcGrid').onclick=e=>{const b=e.target.closest('.pcCard');if(!b)return;curCorp=b.dataset.c;try{localStorage.setItem('lr-corp',curCorp)}catch(x){}$('pickCorp').hidden=true;$('plSel').value='';$('fCx').value='';shown=100;fillCorps();render();if(map)paintAll();buildSel();show('overzicht')};
+$('pickCorp').onclick=e=>{if(e.target.id==='pickCorp')$('pickCorp').hidden=true};
 function fillCorps(){const names=[...new Set([...corps,...all.map(o=>o.corp).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'nl'));
  if(!curCorp||!names.includes(curCorp))curCorp=names[0]||'';
  $('corp').innerHTML=(names.length?names.map(c=>`<option${c===curCorp?' selected':''}>${esc(c)}</option>`).join(''):'<option value="">Nog geen opdrachtgever</option>')+(ME.kantoor?'<option value="__new">+ Nieuwe opdrachtgever…</option>':'');
@@ -578,7 +587,7 @@ function fillCorps(){const names=[...new Set([...corps,...all.map(o=>o.corp).fil
  const cxs=[...new Set([...base().filter(plOk).map(o=>o.cx),...Object.values(cxMeta).filter(m=>m.corp===curCorp&&!m.verwijderd).map(m=>m.cx)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'nl',{numeric:true}));
  const cc=$('fCx').value;cxs.sort((a,b)=>(isFav(b)-isFav(a))||a.localeCompare(b,'nl',{numeric:true}));$('fCx').innerHTML='<option value="">Alle complexen</option>'+cxs.map(c=>`<option value="${esc(c)}"${c===cc?' selected':''}>${isFav(c)?'★ ':''}${esc(cxLabel(c))}</option>`).join('');$('cxSel').innerHTML=$('fCx').innerHTML;$('cxSel').value=$('fCx').value;
  $('dlCx').innerHTML=cxs.map(c=>`<option value="${esc(c)}">${esc(cxInfo(c).naam||'')}</option>`).join('');fillCxN()}
-$('corp').onchange=()=>{$('plSel').value='';$('fCx').value='';if($('corp').value==='__new'){$('c_n').value='';$('ovC').classList.add('on');$('c_n').focus();fillCorps();return}curCorp=$('corp').value;try{localStorage.setItem('lr-corp',curCorp)}catch(e){}shown=100;fillCorps();render();if(map)paintAll();buildSel()};
+$('corp').onchange=()=>{$('plSel').value='';$('fCx').value='';if($('corp').value==='__new'){$('c_n').value='';$('ovC').classList.add('on');$('c_n').focus();fillCorps();return}curCorp=$('corp').value;try{localStorage.setItem('lr-corp',curCorp)}catch(e){}shown=100;fillCorps();render();if(map)paintAll();buildSel();pickOnce()};
 async function renameCorp(oldN,newN){
  const snap=await COL.where('corp','==',oldN).get();const upd=[],dels=[];
  snap.docs.forEach(d=>{const x=d.data();
