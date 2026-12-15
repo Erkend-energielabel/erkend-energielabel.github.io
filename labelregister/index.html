@@ -575,7 +575,7 @@ let curCorp='';try{curCorp=localStorage.getItem('lr-corp')||''}catch(e){}
 let pickDone=false;
 function pickOnce(){if(pickDone||PV||!auth.currentUser)return;pickDone=true;const names=[...new Set([...corps,...all.map(o=>o.corp).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'nl'));if(names.length<=1){return}
  $('pcGrid').innerHTML=names.map(c=>{const ws=all.filter(o=>o.corp===c);const cx=new Set(ws.map(o=>o.cx).filter(Boolean)).size;const lg=logos[c];const logo=lg&&lg.startsWith('data:image/')?`<img src="${lg}" alt="">`:`<span class="pcInit">${esc(c.trim().charAt(0).toUpperCase())}</span>`;
-  return `<button class="pcCard" data-c="${esc(c)}"><div class="pcLogo">${logo}</div><div class="pcName">${esc(c)}</div><div class="pcSub">${ws.length} woningen${cx?' · '+cx+' complex'+(cx===1?'':'en'):''}</div></button>`}).join('');
+  return `<button class="pcCard" data-c="${esc(c)}"><div class="pcLogo">${logo}</div><div class="pcName">${esc(c)}</div></button>`}).join('');
  $('pickCorp').hidden=false}
 $('pcGrid').onclick=e=>{const b=e.target.closest('.pcCard');if(!b)return;curCorp=b.dataset.c;try{localStorage.setItem('lr-corp',curCorp)}catch(x){}$('pickCorp').hidden=true;$('plSel').value='';$('fCx').value='';shown=100;fillCorps();render();if(map)paintAll();buildSel();show('overzicht')};
 $('pickCorp').onclick=e=>{if(e.target.id==='pickCorp')$('pickCorp').hidden=true};
