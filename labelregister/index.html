@@ -180,7 +180,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px}footer b{color:var(--g)}
 .arcdots{white-space:nowrap;margin-right:5px}.arcdot{display:inline-block;width:12px;height:12px;min-height:0;border-radius:50%;border:1px solid #8a948e;margin:0 1px;vertical-align:middle;cursor:pointer;padding:0}.arcdot.on{outline:2px solid #0B3D2E;outline-offset:1px}body.ro .arcdots{display:none}
 #refBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:3000;background:#0B3D2E;color:#fff;border-radius:12px;padding:10px 16px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:14px;display:flex;align-items:center;gap:12px;max-width:92vw}#refBar progress{width:160px;height:10px}#refBar .spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:rsp 1s linear infinite}@keyframes rsp{to{transform:rotate(360deg)}}@media print{#refBar{display:none!important}}
 .hcorp{margin-left:auto;display:flex;align-items:center;gap:10px;color:#fff;text-align:right;flex-wrap:wrap;justify-content:flex-end}.hcorp .mut{color:#cfe5d6;font-size:12px;margin-right:4px}.hcorp b{font-size:clamp(16px,2.2vw,22px);color:#fff;line-height:1.1}.hcorp #cMeta{display:none}
-@media (min-width:860px){#login{justify-content:flex-end;padding-right:7vw}}
+@media (min-width:860px){#login{justify-content:flex-start;align-items:flex-end;padding:0 0 6vh 6vw}#login .lg-card{width:min(500px,44vw);padding:30px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
