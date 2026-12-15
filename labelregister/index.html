@@ -724,6 +724,8 @@ $('more').onclick=()=>{shown+=300;render()};
 $('plSel').onchange=()=>{$('fCx').value='';shown=100;fillCorps();render()};
 $('cxSel').onchange=()=>{$('fCx').value=$('cxSel').value;shown=100;render()};
 $('qHit').onclick=e=>{const b=e.target.closest('button[data-c]');if(!b)return;curCorp=b.dataset.c;try{localStorage.setItem('lr-corp',curCorp)}catch(x){}fillCorps();render();if(map)paintAll()};
+const komma=v=>String(v||'').replace(/\s*[;\/|]\s*(?=\d{3,})/g,', ').replace(/(\d)\s+(?=\d)/g,'$1, ').replace(/(\d[a-zA-Z]?)\s+(?=[A-Z][a-zé]{2})/g,'$1, ').replace(/\s*,\s*/g,', ').replace(/(, )+/g,', ').replace(/^, |, $/g,'').trim();
+['mCxN','mPrj','x_naam','x_prj','n_naam','n_prj'].forEach(id=>{const el=$(id);if(el)el.addEventListener('blur',()=>{el.value=komma(el.value)})});
 let logoFor='';
 $('cALogo').onclick=()=>{if(ME.kantoor&&$('fCx').value)$('aLogoIn').click()};$('aLogoIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';const k=$('fCx').value;if(!f||!k)return;try{const d=await imgData(f);const m=cxInfo(k);await saveCx(k,m.naam,m.project,{aanLogo:d});msg('Logo aannemer opgeslagen voor complex '+cxLabel(k)+'.')}catch(err){msg('Logo opslaan mislukt: '+err.message)}};
 $('x_lgb').onclick=()=>$('x_lgi').click();$('x_lgd').onclick=()=>{xLogo='';xLgShow('')};$('x_lgi').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{xLogo=await imgData(f);xLgShow(xLogo)}catch(err){msg(err.message)}};
