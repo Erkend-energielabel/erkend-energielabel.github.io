@@ -607,11 +607,12 @@ function fillCxN(extra){const ns=new Map();Object.values(cxMeta).filter(m=>m.cor
 const cxByNaam=n=>Object.values(cxMeta).find(m=>m.corp===curCorp&&m.naam&&m.naam.toLowerCase()===String(n||'').trim().toLowerCase());
 const opOrde=o=>{if(o._s==='nvt')return true;const lab=!!o.label&&o._s!=='verlopen';const efg=['E','F','G'].includes(o.label)&&!o.uitz;return lab&&!efg};
 const ring=(pct,size)=>{const r=size/2-10,c=2*Math.PI*r,col=pct>=80?'#3CB54A':pct>=50?'#e8940c':'#d23a26';return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#eef1ef" stroke-width="16"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${c*pct/100} ${c}" transform="rotate(-90 ${size/2} ${size/2})"/><text x="50%" y="50%" dy="6" text-anchor="middle" font-size="${size/5}" font-weight="700" fill="#0B3D2E">${pct}%</text><text x="50%" y="50%" dy="${size/6}" text-anchor="middle" font-size="11" fill="#5b6a62">op orde</text></svg>`};
-let favs=new Set(),favOnly=false;try{favs=new Set(JSON.parse(localStorage.getItem('lr-favs')||'[]'))}catch(e){}
+let favs=new Set((()=>{try{return JSON.parse(localStorage.getItem('lr-favs')||'[]')}catch(e){return []}})()),favOnly=false;try{favs=new Set(JSON.parse(localStorage.getItem('lr-favs')||'[]'))}catch(e){}
 const favKey=k=>curCorp+'|'+k;const isFav=k=>favs.has(favKey(k));
-async function favLoad(){const u=auth.currentUser;if(!u)return;try{const d=await fs.collection('labelfav').doc(String(u.email||'').toLowerCase()).get();if(d.exists){favs=new Set(d.data().keys||[]);try{localStorage.setItem('lr-favs',JSON.stringify([...favs]))}catch(e){}fillCorps();render()}}catch(e){}}
+async function favLoad(){const u=auth.currentUser;if(!u)return;try{const d=await fs.collection('labelfav').doc(String(u.email||'').toLowerCase()).get();if(d.exists){favs=new Set(d.data().keys||[]);try{localStorage.setItem('lr-favs',JSON.stringify([...favs]))}catch(e){}}else if(favs.size&&!PV)favSave();fillCorps();render()}catch(e){console.warn('Favorieten laden mislukt',e)}}
+async function favSave(){const u=auth.currentUser;if(!u||PV)return;try{await fs.collection('labelfav').doc(String(u.email||'').toLowerCase()).set({keys:[...favs],op:new Date().toISOString()})}catch(e){console.warn('Favorieten opslaan mislukt',e)}}
 async function favToggle(k){const key=favKey(k);if(favs.has(key))favs.delete(key);else favs.add(key);try{localStorage.setItem('lr-favs',JSON.stringify([...favs]))}catch(e){}fillCorps();render();
- const u=auth.currentUser;if(u&&!PV){try{await fs.collection('labelfav').doc(String(u.email||'').toLowerCase()).set({keys:[...favs],op:new Date().toISOString()})}catch(e){}}}
+ await favSave()}
 const normCx=v=>String(v||'').trim().replace(/\s+/g,' ').replace(/^complex\s*/i,'');
 const cxId=(c,x)=>'_cx_'+(c+'_'+x).toLowerCase().replace(/[^a-z0-9]+/g,'-');
 const cxInfo=x=>cxMeta[curCorp+'|'+x]||{};
