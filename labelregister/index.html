@@ -236,6 +236,7 @@ tr.mrw{cursor:pointer}tr.mrw.off td{opacity:.45;text-decoration:line-through}tr.
   <div class="cxpick" style="flex:0 1 220px"><span class="mut">Plaats</span><select id="plSel"><option value="">Alle plaatsen</option></select></div>
   <div class="cxpick"><span class="mut">Complex</span><select id="cxSel"><option value="">Alle complexen</option></select></div>
   <span class="sp"></span>
+  <button id="bLabAll" title="Zoek de labels van alle woningen van deze opdrachtgever opnieuw op bij EP-Online">↻ Labels verversen</button>
   <button class="pri" id="bRap">Samenvatting (PDF)</button>
   <button id="bXls">Excel</button>
   <label class="cbtn" for="logoIn" id="logoBtn" hidden>Logo toevoegen</label><input type="file" id="logoIn" accept="image/*" hidden>
@@ -279,7 +280,6 @@ tr.mrw{cursor:pointer}tr.mrw.off td{opacity:.45;text-decoration:line-through}tr.
    <div class="bar">
     <button class="pri" id="bToMap">+ Panden selecteren op kaart</button>
     <button id="bLab">Labels bijwerken (EP-Online)</button>
-    <button id="bLabAll" title="Zoek de labels van alle woningen van deze opdrachtgever opnieuw op bij EP-Online">↻ Alle labels opdrachtgever verversen</button>
     <button id="bImp">Complexen inlezen (Excel)</button>
     <button id="bExp">Exporteren (CSV)</button>
     <button class="danger" id="bDelSel" hidden>Selectie verwijderen (<span id="selN">0</span>)</button>
@@ -902,7 +902,7 @@ async function fetchLabels(list,prog,out,btn,btnTxt,onP){
 function refCx(k){if(!ME.kantoor)return;if(labBusy){msg('Er loopt al een labelverversing. Wacht tot die klaar is.');return}const list=base().filter(o=>(o.cx||'')===k&&o.pc&&o.nr);if(!list.length){msg('Geen woningen met postcode en huisnummer in dit complex.');return}
  msg('Labels van complex '+cxLabel(k)+' worden ververst ('+list.length+' woningen)…');cxBusy[k]=[0,list.length];paintCx(k);fetchLabels(list,$('pLab'),$('msg'),null,'',(n,t,f,done)=>{if(done)delete cxBusy[k];else cxBusy[k]=[n,t];paintCx(k)})}
 $('bNewCx').onclick=async()=>{if(!ME.kantoor||!curCorp)return;const a=await askCx('Nieuw complex aanmaken. Je kunt het daarna vullen met woningen (via de kaart of import).','Aanmaken');if(!a)return;await saveCx(a.cx,a.naam,a.project);msg('Complex '+a.cx+' is aangemaakt.');render()};
-$('bLabAll').onclick=()=>{if(!ME.kantoor)return;if(labBusy&&$('bLabAll').textContent==='Stoppen'){labBusy=false;return}if(labBusy){msg('Er loopt al een labelverversing. Wacht tot die klaar is.');return}const list=base().filter(o=>o.pc&&o.nr&&o._s!=='nvt');if(!list.length){msg('Geen woningen met postcode en huisnummer.');return}if(!confirm('Alle labels van '+curCorp+' verversen bij EP-Online? Dat zijn '+list.length+' woningen en duurt ongeveer '+Math.max(1,Math.round(list.length/40))+' minuut.'))return;fetchLabels(list,$('pLab'),$('msg'),$('bLabAll'),'↻ Alle labels opdrachtgever verversen')};
+$('bLabAll').onclick=()=>{if(!ME.kantoor)return;if(labBusy&&$('bLabAll').textContent==='Stoppen'){labBusy=false;return}if(labBusy){msg('Er loopt al een labelverversing. Wacht tot die klaar is.');return}const list=base().filter(o=>o.pc&&o.nr&&o._s!=='nvt');if(!list.length){msg('Geen woningen met postcode en huisnummer.');return}if(!confirm('Alle labels van '+curCorp+' verversen bij EP-Online? Dat zijn '+list.length+' woningen en duurt ongeveer '+Math.max(1,Math.round(list.length/40))+' minuut.'))return;fetchLabels(list,$('pLab'),$('msg'),$('bLabAll'),'↻ Labels verversen')};
 $('bLab').onclick=()=>{const list=view.filter(o=>o.pc&&o.nr);fetchLabels(list,$('pLab'),$('msg'),$('bLab'),'Labels bijwerken (EP-Online)')};
 
 // ---------- bewerken ----------
