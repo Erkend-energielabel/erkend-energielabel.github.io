@@ -664,7 +664,7 @@ function cxDetail(k,ws,cnt){const srt=ws.slice().sort(adrSort);
 function render(){
  const B=base(),b=scope();$('cxSel').value=$('fCx').value;
  const c={geen:0,verlopen:0,j1:0,j2:0,geldig:0,nvt:0};b.forEach(o=>c[o._s]++);
- const k=[['','Woningen',b.length,''],['geldig','Geldig (> 1 jaar)',c.geldig+c.j2,'#3CB54A'],['j1','Verloopt < 1 jaar',c.j1,'#e8940c'],['verlopen','Verlopen',c.verlopen,'#d23a26'],['geen','Geen label',c.geen,'#6f7b74']];
+ const k=[['',c.nvt?'Woningen (waarvan '+c.nvt+' geen label nodig)':'Woningen',b.length,''],['geldig','Geldig (> 1 jaar)',c.geldig+c.j2,'#3CB54A'],['j1','Verloopt < 1 jaar',c.j1,'#e8940c'],['verlopen','Verlopen',c.verlopen,'#d23a26'],['geen','Geen label',c.geen,'#6f7b74']];
  $('kpis').innerHTML=k.map(([f,t,n,col])=>`<button class="kpi${kpiF===f&&f?' on':''}" data-f="${f}"><b>${n}</b><span>${col?`<i style="background:${col}"></i>`:''}${t}</span></button>`).join('');
  const y0=+today.slice(0,4);const yrs={};let old=0;
  b.forEach(o=>{if(!o._g)return;const y=+o._g.slice(0,4);if(o._g<today)old++;else if(y<=y0+14)yrs[y]=(yrs[y]||0)+1});
