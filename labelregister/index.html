@@ -873,7 +873,7 @@ function merged(recs){ // match on vbo, else pc+nr
  const byV=new Map(),byA=new Map(),byH=new Map();base().forEach(o=>{if(o.vbo)byV.set(o.vbo,o);if(o.vhe)byH.set(String(o.vhe),o);if(o.pc&&o.nr)byA.set((o.pc+o.nr+(o.letter||'')+(o.toev||'')).replace(/\s/g,'').toUpperCase(),o)});
  const out=new Map();
  for(const r of recs){if(r.cx!==undefined)r.cx=normCx(r.cx);const ak=(r.pc&&r.nr)?(r.pc+r.nr+(r.letter||'')+(r.toev||'')).replace(/\s/g,'').toUpperCase():'';const ex=(r.vbo&&byV.get(r.vbo))||(r.vhe&&byH.get(String(r.vhe)))||(ak&&byA.get(ak));
-  const d={corp:curCorp,upd:today};for(const [k,v] of Object.entries(r))if(v!==''&&v!=null)d[k]=v;
+  const d={corp:curCorp,upd:today,verwijderd:firebase.firestore.FieldValue.delete(),verwijderdDoor:firebase.firestore.FieldValue.delete()};for(const [k,v] of Object.entries(r))if(v!==''&&v!=null)d[k]=v;
   const id=ex?ex.id:docId(r);out.set(id,{...(out.get(id)||{}),...d})}
  return [...out.entries()]}
 
