@@ -569,7 +569,7 @@ function logVisit(u){try{const k='lr-log-'+u.uid;const last=+sessionStorage.getI
  const br=/Edg\//.test(ua)?'Edge':/CriOS|Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':/Firefox|FxiOS/.test(ua)?'Firefox':'';
  const prov=(u.providerData||[]).map(x=>x&&x.providerId).join(',');
  fs.collection('labellog').add({mail:u.email||'',tijd:firebase.firestore.FieldValue.serverTimestamp(),lokaal:new Date().toISOString(),hoe:prov.includes('microsoft')?'Microsoft':prov.includes('password')?'e-mail + wachtwoord':prov||'?',apparaat:dev+(br?' · '+br:''),extern:!ME.kantoor}).catch(()=>{})}catch(e){}}
-auth.onAuthStateChanged(async u=>{$('login').hidden=!!u;unsubs.forEach(f=>f());unsubs=[];if(unsub){unsub();unsub=null}if(corpUnsub){corpUnsub();corpUnsub=null}subCorp=null;
+auth.onAuthStateChanged(async u=>{$('login').hidden=!!u;if(u&&!pickDone&&!PV){$('pcGrid').innerHTML='<span style="color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)">Laden…</span>';$('pickCorp').hidden=false}else if(!u)$('pickCorp').hidden=true;unsubs.forEach(f=>f());unsubs=[];if(unsub){unsub();unsub=null}if(corpUnsub){corpUnsub();corpUnsub=null}subCorp=null;
  if(!u){all=[];return}
  $('emp').textContent='Laden…';ME={kantoor:isKantoor(u),rol:'bewerken',corps:null};
  if(!ME.kantoor){try{const t=await fs.collection('labeltoegang').doc(String(u.email||'').toLowerCase()).get();if(!t.exists)throw {code:'permission-denied'};const d=t.data();ME.rol=d.rol||'lezen';ME.corps=(d.corps||[]).filter(Boolean)}catch(e){applyRole();logVisit(u);dbErr({code:'permission-denied',message:''});all=[];corps=[];fillCorps();render();return}}
@@ -584,7 +584,7 @@ function prep(o){o._s=status(o);o._g=o.label?geldig(o):'';o._a=adres(o);o._q=[o.
 // ---------- opdrachtgever ----------
 let curCorp='';try{curCorp=localStorage.getItem('lr-corp')||''}catch(e){}
 let pickDone=false;
-function pickOnce(){if(pickDone||PV||!auth.currentUser)return;pickDone=true;const names=[...new Set([...corps,...all.map(o=>o.corp).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'nl'));if(names.length<=1){return}
+function pickOnce(){if(pickDone||PV||!auth.currentUser)return;pickDone=true;const names=[...new Set([...corps,...all.map(o=>o.corp).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'nl'));if(names.length<=1){$('pickCorp').hidden=true;return}
  $('pcGrid').innerHTML=names.map(c=>{const lg=logos[c];return `<button class="pcCard" data-c="${esc(c)}" title="${esc(c)}" aria-label="${esc(c)}">${lg&&lg.startsWith('data:image/')?`<img src="${lg}" alt="${esc(c)}">`:`<span class="pcTxt">${esc(c)}</span>`}</button>`}).join('');
  $('pickCorp').hidden=false}
 $('pcGrid').onclick=e=>{const b=e.target.closest('.pcCard');if(!b)return;curCorp=b.dataset.c;try{localStorage.setItem('lr-corp',curCorp)}catch(x){}$('pickCorp').hidden=true;$('plSel').value='';$('fCx').value='';shown=100;fillCorps();render();if(map)paintAll();buildSel();show('overzicht')};
