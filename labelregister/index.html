@@ -802,6 +802,7 @@ async function slimCheck(recs,cx,naam,project){if(!recs.length||!cx)return {cx,n
  // alternatieven: bestaand complex met zelfde pand of straat+plaats
  const cand=top(B.filter(o=>o.cx&&o.cx!==cx&&((o.pand&&pand.has(o.pand))||(o.straat===strs[0]&&o.pl===pls[0]))),o=>o.cx);
  cand.slice(0,2).forEach(c=>{if(!opts.some(o=>o.cx===c)){const m=cxInfo(c);opts.push({titel:'Toevoegen aan complex '+cxLabel(c),uitleg:'Dat complex ligt al aan de '+(strs[0]||'')+(pls[0]?' in '+pls[0]:'')+'.',cx:c,naam:m.naam||'',project:m.project||''})}});
+ opts.push({titel:'Toevoegen aan complex '+cxLabel(cx)+(naam&&!cxInfo(cx).naam?' · '+naam:''),uitleg:(ander.length?'Zoals je hebt ingevuld. Ze worden verplaatst uit complex '+anderCx.map(cxLabel).join(', ')+'.':'Zoals je hebt ingevuld.'),cx,naam,project});
  const nieuwNaam=[strs[0],pls[0]].filter(Boolean).join(' ');opts.push({titel:'Nieuw complex "'+nieuwNaam+'"',uitleg:'Je kiest zelf het complexnummer.',nieuw:true,naam:nieuwNaam,project});
  const keuze=await warnDlg('<p style="margin:0 0 8px">'+issues.join('<br>')+'</p><p class="mut" style="margin:0">Mijn voorstel:</p>',opts);
  if(!keuze)return null;if(keuze.doorgaan)return {cx,naam,project};
