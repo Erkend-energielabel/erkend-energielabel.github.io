@@ -194,6 +194,7 @@ tr.mrw{cursor:pointer}tr.mrw.off td{opacity:.45;text-decoration:line-through}tr.
 
 tr.cxr.cxverl>td{background:#fdecea}tr.cxr.cxverl>td:first-child{box-shadow:inset 4px 0 0 #d23a26}
 .vmeld{display:inline-block;margin:4px 0 2px;padding:3px 8px;border-radius:6px;background:#d23a26;color:#fff;font-size:12px;font-weight:700}
+.netbar{position:sticky;top:0;z-index:1500;background:#eef5ef;color:#0B3D2E;font-size:14px;padding:8px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.netbar[hidden]{display:none}.netbar button{min-height:32px;padding:0 12px;font-size:13px}.netbar.warn{background:#fff4d6;color:#6b4a00}
 .vkpi{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
 .vkpi button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:auto;color:var(--ink)}
 .vkpi button b{font-size:28px;line-height:1.1}.vkpi button span{font-size:13px;color:var(--mut)}
@@ -281,6 +282,7 @@ tr.cxr.cxverl>td{background:#fdecea}tr.cxr.cxverl>td:first-child{box-shadow:inse
  </form>
 </div>
 
+<div id="netBar" class="netbar" hidden><span id="netTxt"></span> <button type="button" onclick="location.reload()">Opnieuw laden</button></div>
 <div id="pvBar" hidden style="position:sticky;top:0;z-index:1500;background:#2f80ed;color:#fff;padding:8px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-weight:600"><span id="pvTxt"></span><span style="flex:1"></span><button id="pvStop" style="min-height:36px;background:#fff;color:#0b3d7a">Stoppen met meekijken</button></div>
 <header id="hdr">
  <div class="wrap">
@@ -585,7 +587,7 @@ const docId=r=>r.vbo?'v'+r.vbo:uid();
 $('verB').textContent='VERSIE '+APP_VERSIE;$('verF').textContent='Versie '+APP_VERSIE+' · '+APP_DATUM;
 // ---------- Firebase ----------
 firebase.initializeApp(window.FIREBASE_CONFIG);
-const auth=firebase.auth();auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});const fs=firebase.firestore();try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
+const auth=firebase.auth();auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});const fs=firebase.firestore();try{fs.settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
 const COL=fs.collection('labelregister');
 let all=[],corps=[],unsub=null,logos={},aanMeta={},cxMeta={},lblUpd=null,trash=[];
 const MS=window.APP_MS||{};
@@ -663,7 +665,7 @@ async function fixToegang(){if(!ME.kantoor||PV||fixTgDone)return;fixTgDone=true;
   if(JSON.stringify(fx)!==JSON.stringify(cs)){await TG.doc(d.id).set({corps:fx},{merge:true});n++}}
  if(n)msg('Toegang hersteld voor '+n+' persoon'+(n===1?'':'en')+': de naam van de opdrachtgever week af (hoofdletters of spaties), waardoor ze niets zagen.')}catch(e){console.warn('Toegang controleren mislukt',e)}}
 function ensureSub(){if(!ME.kantoor||PV||subCorp===curCorp)return;subCorp=curCorp;if(corpUnsub){corpUnsub();corpUnsub=null}all=[];trash=[];if(!curCorp)return;$('emp').textContent='Laden…';
- corpUnsub=COL.where('corp','==',curCorp).onSnapshot(s=>applyDocs(s.docs),dbErr)}
+ Object.keys(netSt).forEach(k=>delete netSt[k]);const cc=curCorp;netPart=(c,docs)=>{if(c===curCorp)applyDocs(docs)};corpUnsub=COL.where('corp','==',cc).onSnapshot({includeMetadataChanges:true},s=>{netMark(cc,s);applyDocs(s.docs)},dbErr)}
 function logVisit(u){try{const k='lr-log-'+u.uid;const last=+sessionStorage.getItem(k)||0;if(Date.now()-last<30*60*1000)return;sessionStorage.setItem(k,Date.now());
  const ua=navigator.userAgent,dev=/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'iPad':/iPhone/.test(ua)?'iPhone':/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows':/Mac/.test(ua)?'Mac':'Overig';
  const br=/Edg\//.test(ua)?'Edge':/CriOS|Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':/Firefox|FxiOS/.test(ua)?'Firefox':'';
@@ -676,8 +678,18 @@ auth.onAuthStateChanged(async u=>{$('login').hidden=!!u;if(u&&!pickDone&&!PV){$(
  applyRole();logVisit(u);favLoad();
  if(ME.kantoor){subKantoor();ensureSub();return}
  if(!ME.corps.length){dbErr({code:'permission-denied'});return}
- const parts={};ME.corps.forEach(c=>{unsubs.push(COL.where('corp','==',c).onSnapshot(s=>{parts[c]=s.docs;applyDocs([].concat(...Object.values(parts)))},dbErr))})});
+ const parts={};netPart=(c,docs)=>{parts[c]=docs;applyDocs([].concat(...Object.values(parts)))};ME.corps.forEach(c=>{unsubs.push(COL.where('corp','==',c).onSnapshot({includeMetadataChanges:true},s=>{netMark(c,s);if(!s.metadata.hasPendingWrites||!s.metadata.fromCache)netPart(c,s.docs)},dbErr))})});
 
+
+// ---------- versheid van de gegevens (cache of server) ----------
+const netSt={};let netT=null;
+function netMark(key,s){netSt[key]=!s.metadata.fromCache;netShow()}
+function netShow(){const ks=Object.keys(netSt);const stale=ks.filter(k=>!netSt[k]);const b=$('netBar');if(!b)return;
+ if(!ks.length||!stale.length){b.hidden=true;clearTimeout(netT);netT=null;return}
+ b.hidden=false;b.className='netbar';$('netTxt').textContent='Laatste gegevens ophalen…';
+ if(!netT)netT=setTimeout(async()=>{netT=null;if(!Object.values(netSt).some(v=>!v))return;b.className='netbar warn';$('netTxt').textContent='Je ziet mogelijk niet de nieuwste labels: de verbinding met de database lukt niet goed. Tik op Opnieuw laden of probeer een ander netwerk.';
+  for(const c of Object.keys(netSt).filter(k=>!netSt[k])){try{const q=await COL.where('corp','==',c).get({source:'server'});netSt[c]=true;netPart(c,q.docs)}catch(e){}}netShow()},9000)}
+let netPart=()=>{};
 function adrSort(a,b){return (a.straat||'').localeCompare(b.straat||'','nl')||((+a.nr||0)-(+b.nr||0))||String(a.toev||a.letter||'').localeCompare(String(b.toev||b.letter||''),'nl',{numeric:true})||(a._a||'').localeCompare(b._a||'','nl',{numeric:true})}
 function prep(o){o._s=status(o);o._g=o.label?geldig(o):'';o._a=adres(o);o._q=[o._a,o.pc,o.pl,o.pand,o.vbo,o.cx,cxOf(o).naam,cxOf(o).project,o.opm,ME.kantoor?o.adviseur:'',o.vhe].join(' ').toLowerCase();return o}
 
