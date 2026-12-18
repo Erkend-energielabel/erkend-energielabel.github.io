@@ -650,9 +650,12 @@ const dbErr=e=>{const u=auth.currentUser;$('emp').textContent=e.code==='permissi
 let unsubs=[],corpUnsub=null,subCorp=null;
 // Kantoor: alleen de gegevens van de gekozen opdrachtgever laden (scheelt veel leesacties), plus losse metadocumenten.
 function subKantoor(){
- unsubs.push(COL.doc('_meta').onSnapshot(d=>{corps=(d.exists&&d.data().corps)||[];loadLogos().then(()=>{const ex=[...Object.keys(logos),...Object.keys(aanMeta)].filter(c=>c&&!corps.includes(c));if(ex.length){corps=corps.concat(ex);COL.doc('_meta').set({corps:firebase.firestore.FieldValue.arrayUnion(...ex)},{merge:true}).catch(()=>{})}fillCorps();render();pickOnce()})},dbErr));
+ unsubs.push(COL.doc('_meta').onSnapshot(d=>{corps=(d.exists&&d.data().corps)||[];loadLogos().then(()=>{const ex=[...new Set([...Object.keys(logos),...Object.keys(aanMeta),...cxCorps])].filter(c=>c&&!corps.includes(c));if(ex.length){corps=corps.concat(ex);COL.doc('_meta').set({corps:firebase.firestore.FieldValue.arrayUnion(...ex)},{merge:true}).catch(()=>{})}fillCorps();render();pickOnce()})},dbErr));
  unsubs.push(COL.doc('_labelupdate').onSnapshot(d=>{lblUpd=d.exists?d.data():null;refAuto();render()},()=>{}))}
-let logosAt=0;async function loadLogos(){if(Date.now()-logosAt<60000)return;logosAt=Date.now();try{const s=await COL.where('data','>','').get();s.docs.forEach(d=>{const x=d.data();if(x.corp&&x.data)logos[x.corp]=x.data})}catch(e){console.warn('Logo\'s laden mislukt',e)}}
+let logosAt=0;async function loadLogos(){if(Date.now()-logosAt<60000)return;logosAt=Date.now();try{const s=await COL.where('data','>','').get();s.docs.forEach(d=>{const x=d.data();if(x.corp&&x.data)logos[x.corp]=x.data})}catch(e){console.warn('Logo\'s laden mislukt',e)}
+ // alle opdrachtgevers die complexen hebben ook in de lijst zetten, ook als ze (nog) niet in _meta staan
+ try{const FP=firebase.firestore.FieldPath.documentId();const q=await COL.where(FP,'>=','_cx_').where(FP,'<','_cx`').get();const ex=new Set();q.docs.forEach(d=>{const x=d.data();if(x.corp&&!x.verwijderd)ex.add(x.corp)});cxCorps=[...ex]}catch(e){console.warn('Opdrachtgevers uit complexen laden mislukt',e)}}
+let cxCorps=[];
 function ensureSub(){if(!ME.kantoor||PV||subCorp===curCorp)return;subCorp=curCorp;if(corpUnsub){corpUnsub();corpUnsub=null}all=[];trash=[];if(!curCorp)return;$('emp').textContent='Laden…';
  corpUnsub=COL.where('corp','==',curCorp).onSnapshot(s=>applyDocs(s.docs),dbErr)}
 function logVisit(u){try{const k='lr-log-'+u.uid;const last=+sessionStorage.getItem(k)||0;if(Date.now()-last<30*60*1000)return;sessionStorage.setItem(k,Date.now());
