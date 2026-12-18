@@ -296,6 +296,7 @@ tr.cxr.cxverl>td{background:#fdecea}tr.cxr.cxverl>td:first-child{box-shadow:inse
    <button class="hbtn" id="bAcc" hidden>Toegang</button>
    <button class="hbtn" id="bLog" hidden>Logboek <span id="logBadge" class="lbadge" hidden></span></button>
    <button class="hbtn" id="bTrash" hidden>Prullenbak</button>
+   <button class="hbtn" id="bLabCorps" hidden>↻ Alle opdrachtgevers verversen</button>
    </div></details>
    <button class="hbtn" id="bOut" title="Uitloggen">Uitloggen</button>
   </div>
@@ -652,7 +653,7 @@ function applyDocs(docs){lastDocs=docs;if(!PV){runFixes(docs);setTimeout(autoDoe
  const raw=docs.filter(d=>!d.id.startsWith('_')).map(d=>({...d.data(),id:d.id}));trash=raw.filter(o=>o.verwijderd);all=raw.filter(o=>!o.verwijderd&&(!PV||PV.corps.includes(o.corp))).map(prep);if(PV){Object.keys(logos).forEach(k=>{if(!PV.corps.includes(k))delete logos[k]})}fillCorps();render();if(map)paintAll();buildSel();if(!ME.kantoor)pickOnce();aanMigr()}
 // eenmalig: aannemer die vroeger per complex stond overzetten naar de opdrachtgever
 function aanMigr(){if(!ME.kantoor||!curCorp||aanMeta[curCorp])return;const m=Object.values(cxMeta).find(x=>x.corp===curCorp&&(x.aannemer||x.aanLogo));if(!m)return;const p={};if(m.aannemer)p.aannemer=m.aannemer;if(m.aanLogo)p.aanLogo=m.aanLogo;aanMeta[curCorp]=p;saveAan(p)}
-function applyRole(){const ro=!ME.kantoor;if(ro&&!$('vKaart').hidden)show('overzicht');document.body.classList.toggle('ro',ro);document.body.classList.toggle('ext',!ME.kantoor);$('bAcc').hidden=!ME.kantoor;$('bLog').hidden=!ME.kantoor;$('bTrash').hidden=!ME.kantoor;if(ME.kantoor)logBadge();$('bNewC').hidden=!ME.kantoor;$('bRenC').hidden=!ME.kantoor;$('hMore').hidden=!ME.kantoor;const u=auth.currentUser;$('bOut').textContent='Uitloggen';$('bOut').title='Ingelogd als '+(u&&u.email||'')}
+function applyRole(){const ro=!ME.kantoor;if(ro&&!$('vKaart').hidden)show('overzicht');document.body.classList.toggle('ro',ro);document.body.classList.toggle('ext',!ME.kantoor);$('bAcc').hidden=!ME.kantoor;$('bLog').hidden=!ME.kantoor;$('bTrash').hidden=!ME.kantoor;if(ME.kantoor)logBadge();$('bNewC').hidden=!ME.kantoor;$('bRenC').hidden=!ME.kantoor;$('bLabCorps').hidden=!ME.kantoor;$('hMore').hidden=!ME.kantoor;const u=auth.currentUser;$('bOut').textContent='Uitloggen';$('bOut').title='Ingelogd als '+(u&&u.email||'')}
 const dbErr=e=>{const u=auth.currentUser;$('emp').textContent=e.code==='permission-denied'?'Je hebt (nog) geen toegang tot het labelregister met '+(u&&u.email||'dit account')+'. Vraag Erkend-Energielabel.nl om toegang, of log in met het e-mailadres en wachtwoord dat je hebt gekregen.':'Laden mislukt: '+e.message};
 let unsubs=[],corpUnsub=null,subCorp=null;
 // Kantoor: alleen de gegevens van de gekozen opdrachtgever laden (scheelt veel leesacties), plus losse metadocumenten.
@@ -1127,6 +1128,12 @@ function refCx(k){if(!ME.kantoor)return;if(labBusy){msg('Er loopt al een labelve
  msg('Labels van complex '+cxLabel(k)+' worden ververst ('+list.length+' woningen)…');cxBusy[k]=[0,list.length];paintCx(k);fetchLabels(list,$('pLab'),$('msg'),null,'',(n,t,f,done)=>{if(done)delete cxBusy[k];else cxBusy[k]=[n,t];paintCx(k)})}
 $('bNewCx').onclick=async()=>{if(!ME.kantoor||!curCorp)return;const a=await askCx('Nieuw complex aanmaken. Je kunt het daarna vullen met woningen (via de kaart of import).','Aanmaken');if(!a)return;await saveCx(a.cx,a.naam,a.project);msg('Complex '+a.cx+' is aangemaakt.');render()};
 $('bLabAll').onclick=()=>{if(!ME.kantoor)return;if(labBusy&&$('bLabAll').textContent==='Stoppen'){labBusy=false;return}if(labBusy){msg('Er loopt al een labelverversing. Wacht tot die klaar is.');return}const list=base().filter(o=>o.pc&&o.nr&&o._s!=='nvt');if(!list.length){msg('Geen woningen met postcode en huisnummer.');return}if(!confirm('Alle labels van '+curCorp+' verversen bij EP-Online? Dat zijn '+list.length+' woningen en duurt ongeveer '+Math.max(1,Math.round(list.length/40))+' minuut.'))return;fetchLabels(list,$('pLab'),$('msg'),$('bLabAll'),'↻ Labels verversen')};
+$('bLabCorps').onclick=async()=>{if(!ME.kantoor||PV)return;const B=$('bLabCorps');if(labBusy){if(B.textContent==='Stoppen')labBusy=false;else msg('Er loopt al een labelverversing. Wacht tot die klaar is.');return}
+ const cs=allCorps();show('won');$('lstFold').open=true;msg('Woningen van '+cs.length+' opdrachtgevers ophalen…');const list=[],per={};
+ for(const c of cs){try{const q=await COL.where('corp','==',c).get();q.docs.forEach(d=>{if(d.id.startsWith('_'))return;const o={...d.data(),id:d.id};if(o.verwijderd)return;prep(o);if(o.pc&&o.nr&&o._s!=='nvt'){list.push(o);per[c]=(per[c]||0)+1}})}catch(e){console.warn('Laden mislukt voor '+c,e)}}
+ if(!list.length){msg('Geen woningen gevonden om te verversen.');return}
+ if(!confirm('Alle labels van alle '+Object.keys(per).length+' opdrachtgevers verversen bij EP-Online?\n\n'+list.length+' woningen, duurt ongeveer '+Math.max(1,Math.round(list.length/40))+' minuten. Laat de app zolang open.')){msg('');return}
+ fetchLabels(list,$('pLab'),$('msg'),B,'↻ Alle opdrachtgevers verversen')};
 $('bLab').onclick=()=>{const list=view.filter(o=>o.pc&&o.nr);fetchLabels(list,$('pLab'),$('msg'),$('bLab'),'Labels bijwerken (EP-Online)')};
 
 // ---------- bewerken ----------
