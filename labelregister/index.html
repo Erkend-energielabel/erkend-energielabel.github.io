@@ -881,8 +881,8 @@ function toonWg(o){o._npand=o.pand?all.filter(x=>x.pand===o.pand).length:'';$('e
   if(Object.keys(upd).length&&ME.kantoor&&!PV){try{const items=[[o.id,upd]];if(upd.bouwjaar)all.filter(x=>x.pand===o.pand&&x.id!==o.id&&!x.bouwjaar).forEach(x=>items.push([x.id,{bouwjaar:upd.bouwjaar}]));await saveMany(items)}catch(e){}}})()}
 
 // ---------- tabs ----------
-const OTABS=['dash','opg','plan','cx','won'];let curTab='dash';try{const t=localStorage.getItem('lr-tab-v2');if(OTABS.includes(t))curTab=t}catch(e){}
-function show(v,gok){if(v==='overzicht')v=curTab;if(OTABS.includes(v)){curTab=v;try{localStorage.setItem('lr-tab-v2',v)}catch(e){}$('vOverzicht').dataset.t=v;if(v==='won')$('lstFold').open=true}
+const OTABS=['dash','opg','plan','cx','won'];let curTab='dash';
+function show(v,gok){if(v==='overzicht')v=curTab;if(OTABS.includes(v)){curTab=v;$('vOverzicht').dataset.t=v;if(v==='won')$('lstFold').open=true}
  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('act',b.dataset.v===v));$('vOverzicht').hidden=v==='kaart';$('vKaart').hidden=v!=='kaart';if(v!=='kaart')window.scrollTo({top:0});{const tb=document.querySelector('.tabs'),ab=tb&&tb.querySelector('button.act');if(ab){const l=ab.offsetLeft,r=l+ab.offsetWidth;if(l<tb.scrollLeft)tb.scrollLeft=l-12;else if(r>tb.scrollLeft+tb.clientWidth)tb.scrollLeft=r-tb.clientWidth+12}}
  if(v==='kaart'){document.documentElement.style.setProperty('--hh',$('hdr').offsetHeight+'px');initMap();setTimeout(()=>map.invalidateSize(),60)}}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='kaart'&&$('fCx').value){showCxOnMap($('fCx').value)}else show(b.dataset.v)});
