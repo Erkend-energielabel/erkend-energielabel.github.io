@@ -416,7 +416,7 @@ tr.cxr.cxverl>td{background:#fdecea}tr.cxr.cxverl>td:first-child{box-shadow:inse
    <div class="mbox">
     <h3>Legenda</h3>
     <div class="leg"><span><i style="background:#3CB54A"></i>In het register (opgenomen)</span><span><i style="background:#fff;border:1px solid #999"></i>Niet in register</span><span><i style="background:#2f80ed"></i>Geselecteerd</span></div>
-    <div class="leg" style="margin-top:6px"><span>Rand van groen pand:</span><span><i style="background:#3CB54A;border:3px solid #e8940c"></i>verloopt &lt; 1 jaar</span><span><i style="background:#3CB54A;border:3px solid #d23a26"></i>verlopen</span><span><i style="background:#3CB54A;border:3px solid #4b5550"></i>geen label</span></div>
+    <div class="leg" style="margin-top:6px"><span>Rand van groen pand:</span><span><i style="background:#3CB54A;border:3px solid #e8940c"></i>verloopt &lt; 1 jaar</span><span><i style="background:#3CB54A;border:3px solid #d23a26"></i>verlopen</span><span><i style="background:#e2001a;border:3px solid #8f1010"></i>geen label (rood gevuld)</span></div>
    </div>
    <div id="mlist"></div>
   </div>
@@ -1374,9 +1374,9 @@ const API='https://api.pdok.nl/kadaster/bag/ogc/v2/collections/';
 const LSV='https://api.pdok.nl/bzk/locatieserver/search/v3_1';
 let map=null,layers=null,pLayer=null;const panden=new Map(),sel=new Set(),vboCache=new Map();let mrows=[],mAll=[];const mExcl=new Set(),mIncl=new Set();const MINZ=16;
 const mst=t=>{$('mSt').textContent=t;$('mSt2').textContent=t};
-let psIdx=null,psAll=null,psCorp=null;function pandStatus(id){if(psAll!==all||psCorp!==curCorp){psIdx=new Map();for(const o of all){if(o.corp!==curCorp||!o.pand)continue;const b=psIdx.get(o.pand);if(b===undefined||RANK[o._s]<RANK[b])psIdx.set(o.pand,o._s)}psAll=all;psCorp=curCorp}const r=psIdx.get(id);return r===undefined?null:r}
+let psIdx=null,psAll=null,psCorp=null;let psGeen=new Set();function pandStatus(id){if(psAll!==all||psCorp!==curCorp){psIdx=new Map();psGeen=new Set();for(const o of all){if(o.corp!==curCorp||!o.pand)continue;if(o._s==='geen')psGeen.add(o.pand);const b=psIdx.get(o.pand);if(b===undefined||RANK[o._s]<RANK[b])psIdx.set(o.pand,o._s)}psAll=all;psCorp=curCorp}const r=psIdx.get(id);return r===undefined?null:r}
 let focusP=new Set();
-function styleOf(id){if(sel.has(id))return {color:'#0b3d7a',weight:3,fillColor:'#2f80ed',fillOpacity:.55};const s=pandStatus(id);const rand=s==='verlopen'?'#d23a26':s==='j1'?'#e8940c':s==='geen'?'#4b5550':'#0B3D2E';if(focusP.has(id))return {color:'#000',weight:3,fillColor:'#ff8a00',fillOpacity:.9};if(s)return {color:rand,weight:s==='geldig'||s==='j2'?1.5:3,fillColor:'#3CB54A',fillOpacity:.75};return {color:'#7d8a83',weight:1,fillColor:'#ffffff',fillOpacity:.35}}
+function styleOf(id){if(sel.has(id))return {color:'#0b3d7a',weight:3,fillColor:'#2f80ed',fillOpacity:.55};const s=pandStatus(id);const rand=s==='verlopen'?'#d23a26':s==='j1'?'#e8940c':s==='geen'?'#4b5550':'#0B3D2E';if(focusP.has(id))return {color:'#000',weight:3,fillColor:'#ff8a00',fillOpacity:.9};if(s&&psGeen.has(id))return {color:s==='geen'?'#8f1010':rand,weight:3,fillColor:'#e2001a',fillOpacity:.8};if(s)return {color:rand,weight:s==='geldig'||s==='j2'?1.5:3,fillColor:'#3CB54A',fillOpacity:.75};return {color:'#7d8a83',weight:1,fillColor:'#ffffff',fillOpacity:.35}}
 const paintAll=()=>{panden.forEach((p,id)=>p.lay.setStyle(styleOf(id)));drawNums()};
 let numLayer=null;
 let hnOn=localStorage.getItem('lr-hn')==='1';
