@@ -287,7 +287,7 @@ tr.mrw{cursor:pointer}tr.mrw.off td{opacity:.45;text-decoration:line-through}tr.
   <div class="card" id="loosCard" data-tab="dash cx won" hidden style="margin-bottom:16px;border-top-color:#e2001a;background:#fff6f4"><h2>Woningen zonder complex: <span id="loosN"></span></h2><p class="mut" style="margin:0 0 10px">Elke woning hoort bij een complex. Wijs deze woningen toe, dan verdwijnt deze melding.</p><div id="loosL" style="font-size:14px;margin-bottom:10px"></div><div class="bar"><button class="pri" id="loosGo">Toewijzen aan een complex</button><button class="danger" id="loosDel">Alle losse woningen naar de prullenbak</button></div></div>
   <div class="kpis" id="kpis" data-tab="dash won"></div>
   <div class="grid2" data-tab="dash">
-   <div class="card" style="border-top-color:#0B3D2E"><h2>Trend: % op orde <span class="mut" id="trN" style="font-size:14px;font-weight:400"></span></h2><p class="mut" style="margin:0 0 10px">Elke week een momentopname van deze opdrachtgever. Zo zie je of het beter gaat.</p><div id="trend"></div></div>
+   <div class="card" style="border-top-color:#0B3D2E"><h2>Trend: % op orde <span class="mut" id="trN" style="font-size:14px;font-weight:400"></span></h2><p class="mut" style="margin:0 0 10px">Elke maand een momentopname van deze opdrachtgever. Zo zie je of het beter gaat.</p><div id="trend"></div></div>
    <div class="card" style="border-top-color:#e2001a"><h2>Tempo opgave 2028</h2><p class="mut" style="margin:0 0 10px">Halen we eind 2028 zonder E, F en G?</p><div id="tempo"></div></div>
   </div>
   <div class="grid2" data-tab="dash">
@@ -697,27 +697,30 @@ function imgData(f){return new Promise((res,rej)=>{const img=new Image();img.onl
 async function saveCx(cx,naam,project,extra){cx=normCx(cx);if(!cx||!curCorp)return;await COL.doc(cxId(curCorp,cx)).set({corp:curCorp,cx,naam:naam||'',project:project||'',...(extra||{})},{merge:true})}
 
 
-// ---------- v2: trend (wekelijkse momentopname) en tempo 2028 ----------
+// ---------- v2: trend (maandelijkse momentopname) en tempo 2028 ----------
 let trendDocs={},trendT=null;const trendBusy={};
+const MND=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'],mLbl=k=>MND[+k.slice(5,7)-1]+" '"+k.slice(2,4);
+// één punt per maand: het laatste punt van die maand telt (oudere weekpunten worden zo omgezet)
+const perMaand=arr=>{const m={};arr.forEach(x=>{const k=String(x.d||'').slice(0,7);if(!k)return;if(!m[k]||String(x.d)>=String(m[k].d))m[k]={...x,w:k}});return Object.values(m).sort((a,b)=>a.w.localeCompare(b.w))};
 const isoWeek=d=>{const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const dn=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-dn);const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));return t.getUTCFullYear()+'-W'+String(Math.ceil(((t-y0)/864e5+1)/7)).padStart(2,'0')};
 function corpPunt(){const B=base();const nb=B.filter(o=>o._s!=='nvt');if(!nb.length)return null;const efg=B.filter(o=>['E','F','G'].includes(o.label)&&!o.uitz).length;
- return {w:isoWeek(new Date()),d:today,n:nb.length,ok:nb.filter(opOrde).length,efg,verl:B.filter(o=>o._s==='verlopen').length,geen:B.filter(o=>o._s==='geen').length}}
-function trendPunten(){const t=trendDocs[curCorp];const p=((t&&t.punten)||[]).slice();const cur=corpPunt();if(cur){const i=p.findIndex(x=>x.w===cur.w);if(i>=0)p[i]=cur;else p.push(cur)}return p.sort((a,b)=>a.w.localeCompare(b.w))}
-function snapTrend(){if(PV||!ME.kantoor||!curCorp||!all.length||labBusy)return;const cur=corpPunt();if(!cur)return;const t=trendDocs[curCorp];const p=((t&&t.punten)||[]).slice();const i=p.findIndex(x=>x.w===cur.w);
- if(i>=0&&['n','ok','efg','verl','geen'].every(k=>p[i][k]===cur[k]))return;if(trendBusy[curCorp])return;trendBusy[curCorp]=1;
- if(i>=0)p[i]=cur;else p.push(cur);p.sort((a,b)=>a.w.localeCompare(b.w));const keep=p.slice(-160);
+ return {w:today.slice(0,7),d:today,n:nb.length,ok:nb.filter(opOrde).length,efg,verl:B.filter(o=>o._s==='verlopen').length,geen:B.filter(o=>o._s==='geen').length}}
+function trendPunten(){const t=trendDocs[curCorp];const p=perMaand((t&&t.punten)||[]);const cur=corpPunt();if(cur){const i=p.findIndex(x=>x.w===cur.w);if(i>=0)p[i]=cur;else p.push(cur)}return p.sort((a,b)=>a.w.localeCompare(b.w))}
+function snapTrend(){if(PV||!ME.kantoor||!curCorp||!all.length||labBusy)return;const cur=corpPunt();if(!cur)return;const t=trendDocs[curCorp];const raw=(t&&t.punten)||[];const p=perMaand(raw);const i=p.findIndex(x=>x.w===cur.w);
+ if(raw.length===p.length&&i>=0&&['n','ok','efg','verl','geen'].every(k=>p[i][k]===cur[k]))return;if(trendBusy[curCorp])return;trendBusy[curCorp]=1;
+ if(i>=0)p[i]=cur;else p.push(cur);p.sort((a,b)=>a.w.localeCompare(b.w));const keep=p.slice(-120);
  COL.doc('_trend_'+curCorp.toLowerCase().replace(/[^a-z0-9]+/g,'-')).set({corp:curCorp,punten:keep,upd:new Date().toISOString()}).then(()=>{trendDocs[curCorp]={corp:curCorp,punten:keep}}).catch(e=>console.warn('Trend opslaan mislukt',e)).finally(()=>{delete trendBusy[curCorp]})}
 function drawTrend(){const el=$('trend');if(!el)return;clearTimeout(trendT);trendT=setTimeout(snapTrend,4000);
- const p=trendPunten().filter(x=>x.n);$('trN').textContent=p.length?'('+p.length+' week'+(p.length===1?'':'en')+')':'';
+ const p=trendPunten().filter(x=>x.n);$('trN').textContent=p.length?'('+p.length+' maand'+(p.length===1?'':'en')+')':'';
  if(!p.length){el.innerHTML='<p class="mut" style="margin:0">Nog geen gegevens.</p>';return}
  const pc=x=>Math.round(x.ok/x.n*100);const last=p[p.length-1];
- if(p.length<2){el.innerHTML=`<div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><b style="font-size:40px;color:var(--g);line-height:1">${pc(last)}%</b><span class="mut">op orde in week ${esc(last.w.slice(-2))}</span></div><p class="mut" style="margin:10px 0 0">Vanaf nu komt er elke week een punt bij. Na een paar weken zie je hier of het percentage stijgt of daalt.</p>`;return}
+ if(p.length<2){el.innerHTML=`<div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><b style="font-size:40px;color:var(--g);line-height:1">${pc(last)}%</b><span class="mut">op orde in ${esc(mLbl(last.w))}</span></div><p class="mut" style="margin:10px 0 0">Vanaf nu komt er elke maand een punt bij. Na een paar maanden zie je hier of het percentage stijgt of daalt.</p>`;return}
  const W=560,H=200,L=40,R=12,T=14,Bm=26,vals=p.map(pc),mn=Math.max(0,Math.floor((Math.min(...vals)-5)/10)*10),mx=Math.min(100,Math.ceil((Math.max(...vals)+5)/10)*10)||100;
  const X=i=>L+(p.length===1?0:i*(W-L-R)/(p.length-1)),Y=v=>T+(mx-v)/(mx-mn||1)*(H-T-Bm);
  let g='';for(let v=mn;v<=mx;v+=10)g+=`<line x1="${L}" y1="${Y(v)}" x2="${W-R}" y2="${Y(v)}" stroke="#e3ece1"/><text x="4" y="${Y(v)+4}" font-size="11" fill="#5b6a62">${v}%</text>`;
- const st=Math.max(1,Math.ceil(p.length/8));p.forEach((x,i)=>{if(i%st===0||i===p.length-1)g+=`<text x="${X(i)}" y="${H-6}" font-size="11" fill="#5b6a62" text-anchor="middle">${esc(nl(x.d).slice(0,5))}</text>`});
+ const st=Math.max(1,Math.ceil(p.length/8));p.forEach((x,i)=>{if(i%st===0||i===p.length-1)g+=`<text x="${X(i)}" y="${H-6}" font-size="11" fill="#5b6a62" text-anchor="middle">${esc(mLbl(x.w))}</text>`});
  const pts=p.map((x,i)=>X(i)+','+Y(pc(x))).join(' ');const d0=pc(p[0]),d1=pc(last),dd=d1-d0;
- el.innerHTML=`<div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px"><b style="font-size:32px;color:var(--g);line-height:1">${d1}%</b><span style="font-weight:700;color:${dd>0?'#1f7a33':dd<0?'#d23a26':'#5b6a62'}">${dd>0?'▲ +':dd<0?'▼ ':'± '}${dd}% sinds ${esc(nl(p[0].d))}</span></div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Percentage op orde per week, van ${d0}% naar ${d1}%">${g}<polyline fill="none" stroke="#0B3D2E" stroke-width="3" stroke-linejoin="round" points="${pts}"/>${p.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(pc(x))}" r="${i===p.length-1?5:3}" fill="#0B3D2E"><title>Week ${esc(x.w)}: ${pc(x)}% op orde (${x.ok} van ${x.n})</title></circle>`).join('')}</svg>`}
+ el.innerHTML=`<div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px"><b style="font-size:32px;color:var(--g);line-height:1">${d1}%</b><span style="font-weight:700;color:${dd>0?'#1f7a33':dd<0?'#d23a26':'#5b6a62'}">${dd>0?'▲ +':dd<0?'▼ ':'± '}${dd}% sinds ${esc(mLbl(p[0].w))}</span></div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Percentage op orde per maand, van ${d0}% naar ${d1}%">${g}<polyline fill="none" stroke="#0B3D2E" stroke-width="3" stroke-linejoin="round" points="${pts}"/>${p.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(pc(x))}" r="${i===p.length-1?5:3}" fill="#0B3D2E"><title>${esc(mLbl(x.w))}: ${pc(x)}% op orde (${x.ok} van ${x.n})</title></circle>`).join('')}</svg>`}
 function drawTempo(){const el=$('tempo');if(!el)return;const b=scope();const EFG=['E','F','G'];const rest=b.filter(o=>EFG.includes(o.label)&&!o.uitz).length;
  const now=new Date(),mnd=Math.max(1,(2028-now.getFullYear())*12+11-now.getMonth()+1),nodig=rest?Math.ceil(rest/mnd*10)/10:0;
  const ev=[];let first='';b.forEach(o=>(o.hist||[]).forEach(x=>{if(!x.d)return;if(!first||x.d<first)first=x.d;if(EFG.includes(x.van)&&x.label&&!EFG.includes(x.label))ev.push(x.d)}));
