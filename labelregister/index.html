@@ -198,6 +198,7 @@ tr.cxr.cxverl>td{background:#fdecea}tr.cxr.cxverl>td:first-child{box-shadow:inse
 .netbar{position:sticky;top:0;z-index:1500;background:#eef5ef;color:#0B3D2E;font-size:14px;padding:8px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.netbar[hidden]{display:none}.netbar button{min-height:32px;padding:0 12px;font-size:13px}.netbar.warn{background:#fff4d6;color:#6b4a00}
 .egv{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;margin-top:4px;padding:4px 8px;background:#eef5ef;border-radius:6px;width:max-content;max-width:100%}.egv>span{white-space:nowrap}
 #refBar.rfout{background:#fdecea;color:#b3261e;font-weight:700}#refBar.rfout .spin{display:none!important}
+#ovE .fg>div:has(#e_cx),#ovE .fg>div:has(#e_cxn),#ovE .fg>div:has(#e_pall),#ovE .fg>div:has(#e_lab),#ovE .fg>div:has(#e_straat),#ovE .fg>div:has(#e_nr),#ovE .fg>div:has(#e_pc),#ovE .fg>div:has(#e_pl),#ovE .fg>div:has(#e_reg),#ovE .fg>div:has(#e_gt),#ovE .fg>div:has(#e_pand),#ovE .fg>div:has(#e_vbo){display:none!important}
 .wg{margin:6px 0 12px;padding:10px 12px;background:#f4f8f3;border:1px solid var(--line);border-radius:12px}.wg h3{margin:0 0 6px;font-size:15px;color:var(--g)}.wg dl{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px 14px}.wg dt{font-size:12px;color:var(--mut)}.wg dd{margin:0;font-weight:700;font-size:15px}
 .vkpi{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
 .vkpi button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:auto;color:var(--ink)}
@@ -867,10 +868,10 @@ $('vMnd').onclick=e=>{const y=e.target.closest('.yr');if(!y)return;const k=y.dat
 
 // ---------- woninggegevens in het woningvenster (bouwjaar, oppervlakte, energie) ----------
 const fmtN=(v,d)=>{const x=numE(v);return x===null?'':String(Math.round(x*Math.pow(10,d))/Math.pow(10,d)).replace('.',',')};
-function wgHtml(o){const r=[['Bouwjaar',o.bouwjaar||(o._bjBusy?'ophalen…':'')],['Gebruiksoppervlakte',o.opp?fmtN(o.opp,0)+' m²':(o._bjBusy?'ophalen…':'')],['Gebruiksdoel',o.doel||''],['Woningen in pand',o._npand||''],
+function wgHtml(o){const r=[['Complex',o.cx?cxLabel(o.cx):''],['Adres',[o._a,o.pc,o.pl].filter(Boolean).join(' · ')],['Bouwjaar',o.bouwjaar||(o._bjBusy?'ophalen…':'')],['Gebruiksoppervlakte',o.opp?fmtN(o.opp,0)+' m²':(o._bjBusy?'ophalen…':'')],['Gebruiksdoel',o.doel||''],['Woningen in pand',o._npand||''],
  ['Label',o.label||''],['Registratiedatum',o.reg?nl(o.reg):''],['Geldig tot',o._g?nl(o._g):''],['Opnamedatum',o.opname?nl(o.opname):''],
  ['EP2 (primair fossiel)',numE(o.ep2)!==null?fmtN(o.ep2,1)+' kWh/m²·jr':''],['Energiebehoefte',numE(o.eb)!==null?fmtN(o.eb,1)+' kWh/m²·jr':''],['Hernieuwbaar',numE(o.her)!==null?fmtN(o.her,1)+'%':''],['EMG',numE(o.emg)!==null?fmtN(o.emg,2):''],['Energie-index',numE(o.ei)!==null?fmtN(o.ei,2):''],['AG',numE(o.ag)!==null?fmtN(o.ag,1):''],
- ['Afgemeld door',ME.kantoor?o.adviseur||'':'']].filter(([k,v])=>v!==''&&v!=null);
+ ['Afgemeld door',ME.kantoor?o.adviseur||'':''],['Pand-ID',o.pand||''],['VBO-ID',o.vbo||'']].filter(([k,v])=>v!==''&&v!=null);
  return '<h3>Woninggegevens</h3><dl>'+r.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(String(v))}</dd></div>`).join('')+'</dl>'}
 function toonWg(o){o._npand=o.pand?all.filter(x=>x.pand===o.pand).length:'';$('eWg').innerHTML=wgHtml(o);
  if((o.bouwjaar&&o.opp)||(!o.pand&&!o.vbo))return;o._bjBusy=true;$('eWg').innerHTML=wgHtml(o);const id=o.id;
