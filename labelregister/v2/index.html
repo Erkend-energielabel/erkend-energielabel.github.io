@@ -212,6 +212,8 @@ tr.mrw{cursor:pointer}tr.mrw.off td{opacity:.45;text-decoration:line-through}tr.
 .hmenu .hback{color:#cfe9d4!important;border-style:dashed}
 .kpi.efgk b{color:#e2001a}
 .yleg .chip{margin:0}
+.yr .stk i{display:flex!important;align-items:center;justify-content:center;text-align:center;font-style:normal;font-size:10px;font-weight:700;line-height:1;overflow:hidden}
+.ytab{width:100%;border-collapse:collapse;font-size:13px}.ytab th,.ytab td{padding:4px 6px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}.ytab th:first-child,.ytab td:first-child{text-align:left}.ytab th{font-size:12px;color:var(--mut);font-weight:600}.ytab .ytot td{border-bottom:none;border-top:2px solid var(--line)}
 .kpi .go{display:block;font-size:12px;color:var(--g);font-weight:700;margin-top:2px}
 .yr .stk{width:100%;max-width:46px;display:flex;flex-direction:column;border-radius:6px 6px 0 0;overflow:hidden}
 .yr .stk i{display:block;width:100%}
@@ -289,7 +291,7 @@ tr.mrw{cursor:pointer}tr.mrw.off td{opacity:.45;text-decoration:line-through}tr.
    <div class="card" style="border-top-color:#e2001a"><h2>Tempo opgave 2028</h2><p class="mut" style="margin:0 0 10px">Halen we eind 2028 zonder E, F en G?</p><div id="tempo"></div></div>
   </div>
   <div class="grid2" data-tab="dash">
-   <div class="card"><h2>Verloop per jaar</h2><p class="mut" style="margin:0 0 10px">Aantal labels dat per jaar afloopt, 15 jaar vooruit, gekleurd per labelklasse. Tik op een jaar om die woningen te zien.</p><div class="yrs" id="yrs"></div><div class="yleg" id="yleg"></div></div>
+   <div class="card"><h2>Verloop per jaar</h2><p class="mut" style="margin:0 0 10px">Aantal labels dat per jaar afloopt, 15 jaar vooruit, gekleurd per labelklasse. Tik op een jaar om die woningen te zien.</p><div class="yrs" id="yrs"></div><div class="yleg" id="yleg"></div><div class="scroll" style="margin-top:12px"><table class="ytab" id="yrsT"></table></div></div>
    <div class="card"><h2>Labelverdeling</h2><p class="mut" style="margin:0 0 10px">Huidige labelklasse per woning.</p><div id="lbs"></div></div>
   </div>
   <div class="card" id="ordCard" data-tab="dash" style="margin-bottom:16px;border-top-color:#3CB54A"><h2>Hoeveel is op orde?</h2>
@@ -771,8 +773,10 @@ function render(){try{drawTrend();drawTempo();drawLoos()}catch(e){console.warn('
  b.forEach(o=>{if(!o._g)return;const y=+o._g.slice(0,4);let key=null;if(o._g<today){old++;key='old'}else if(y<=y0+14){yrs[y]=(yrs[y]||0)+1;key=String(y)}if(key){const t=(yk[key]=yk[key]||{});t[o.label||'-']=(t[o.label||'-']||0)+1}});
  const cols=[['Verl.',old,'r','old']].concat(Array.from({length:15},(_,i)=>["'"+String(y0+i).slice(2),yrs[y0+i]||0,i===0?'w':'',String(y0+i)]));
  const mx=Math.max(1,...cols.map(x=>x[1]));
- {const ls=new Set();Object.values(yk).forEach(t=>Object.keys(t).forEach(l=>ls.add(l)));$('yleg').innerHTML=LABELS.filter(l=>ls.has(l)).map(chip).join('')+'<span class="mut">Getal in rood = al verlopen</span>'}
- $('yrs').innerHTML=cols.map(([l,n,cl,k])=>{const s=yk[k]||{},H=n?Math.max(3,n/mx*120):0,ord=LABELS.slice().reverse().concat('-'),seg=l=>s[l]?`<i style="height:${s[l]/n*H}px;background:${LC[l]||'#b9c4bd'}"></i>`:'';return `<div class="yr${yrF===k?' sel':''}" data-y="${k}" title="${k==='old'?'Al verlopen':'Verloopt in '+k}: ${n} woningen (${ord.filter(l=>s[l]).map(l=>l+': '+s[l]).join(', ')})"><span class="n${k==='old'?' r':''}">${n||''}</span><div class="stk" style="height:${H}px">${ord.map(seg).join('')}</div><span${k==='old'?' style="color:var(--red);font-weight:700"':''}>${l}</span></div>`}).join('');
+ {const ls=new Set();Object.values(yk).forEach(t=>Object.keys(t).forEach(l=>ls.add(l)));const rl=LABELS.filter(l=>ls.has(l));
+  $('yrsT').innerHTML=`<thead><tr><th>Label</th>${cols.map(([l,n,cl,k])=>`<th${k==='old'?' style="color:var(--red)"':''}>${l}</th>`).join('')}</tr></thead><tbody>`+rl.map(L=>`<tr><td>${chip(L)}</td>${cols.map(([l,n,cl,k])=>{const v=(yk[k]||{})[L]||0;return `<td${v?'':' class="mut"'}>${v||'·'}</td>`}).join('')}</tr>`).join('')+`<tr class="ytot"><td><b>Totaal</b></td>${cols.map(([l,n])=>`<td><b>${n||'·'}</b></td>`).join('')}</tr></tbody>`;
+$('yleg').innerHTML='<span class="mut">Getal in rood = al verlopen</span>'}
+ $('yrs').innerHTML=cols.map(([l,n,cl,k])=>{const s=yk[k]||{},H=n?Math.max(3,n/mx*120):0,ord=LABELS.slice().reverse().concat('-'),seg=l=>{if(!s[l])return '';const h=s[l]/n*H;return `<i style="height:${h}px;background:${LC[l]||'#b9c4bd'};${WHITE(l)?'color:#fff':'color:#13201a'}">${h>=13?(l==='-'?'':esc(l)):''}</i>`};return `<div class="yr${yrF===k?' sel':''}" data-y="${k}" title="${k==='old'?'Al verlopen':'Verloopt in '+k}: ${n} woningen (${ord.filter(l=>s[l]).map(l=>l+': '+s[l]).join(', ')})"><span class="n${k==='old'?' r':''}">${n||''}</span><div class="stk" style="height:${H}px">${ord.map(seg).join('')}</div><span${k==='old'?' style="color:var(--red);font-weight:700"':''}>${l}</span></div>`}).join('');
  // E-F-G huidige opdrachtgever
  $('cName').textContent=curCorp||'Nog geen opdrachtgever';$('cMeta').textContent=curCorp?($('plSel').value&&!$('fCx').value?$('plSel').value+' · '+b.length+' woningen · '+[...new Set(b.map(o=>o.cx).filter(Boolean))].length+' complexen':$('fCx').value?'Complex '+cxLabel($('fCx').value)+' · '+b.length+' woningen':B.length+' woningen · '+[...new Set(B.map(o=>o.cx).filter(Boolean))].length+' complexen'):'';
  {const a=aanI().aanLogo,an=aanI().aannemer||'';const el=$('cALogo');const has=!!(a&&a.startsWith('data:image/'));el.classList.toggle('has',has);el.classList.toggle('one',true);el.classList.toggle('kan',!!ME.kantoor);el.hidden=!curCorp;el.innerHTML=(has?`<img src="${a}" alt="Logo aannemer">`:'<span class="mut">Logo aannemer</span>');el.title=ME.kantoor?'Klik om het logo van de aannemer te kiezen':'Logo aannemer'}
