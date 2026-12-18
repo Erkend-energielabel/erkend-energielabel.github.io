@@ -1327,8 +1327,14 @@ async function logBadge(){try{let seen='';try{seen=localStorage.getItem('lr-logs
 // ---------- meekijken als gast ----------
 function startPV(mail,cs){if(!ME.kantoor&&!PV)return;PV={mail,corps:cs.slice()};ME={kantoor:false,rol:'lezen',corps:cs.slice()};
  $('pvTxt').textContent='Je bekijkt de app zoals '+mail.replace(/_([^_#]+)#ext#@.*$/,'@$1')+' hem ziet ('+(cs.join(', ')||'geen opdrachtgevers')+'). Je kunt niets wijzigen.';$('pvBar').hidden=false;
- if(!cs.includes(curCorp))curCorp=cs[0]||'';applyRole();show('overzicht');applyDocs(lastDocs);window.scrollTo(0,0)}
-$('pvStop').onclick=()=>{PV=null;ME={kantoor:true,rol:'bewerken',corps:null};$('pvBar').hidden=true;applyRole();applyDocs(lastDocs)};
+ if(!cs.includes(curCorp))curCorp=cs[0]||'';applyRole();show('overzicht');window.scrollTo(0,0);
+ // gegevens van precies de opdrachtgevers van deze persoon laden (zoals de persoon zelf ze ziet)
+ pvUnsubs.forEach(f=>f());pvUnsubs=[];all=[];render();const parts={},base0=$('pvTxt').textContent;
+ const upd=()=>{if(!PV)return;applyDocs([].concat(...Object.values(parts)));const leeg=cs.filter(c=>parts[c]&&!parts[c].some(d=>!d.id.startsWith('_')));
+  $('pvTxt').textContent=base0+(leeg.length?' ⚠ Geen woningen gevonden voor: '+leeg.join(', ')+'. Controleer of deze naam precies klopt in Toegang.':'')};
+ cs.forEach(c=>pvUnsubs.push(COL.where('corp','==',c).onSnapshot(s=>{parts[c]=s.docs;upd()},dbErr)))}
+let pvUnsubs=[];
+$('pvStop').onclick=()=>{pvUnsubs.forEach(f=>f());pvUnsubs=[];PV=null;ME={kantoor:true,rol:'bewerken',corps:null};$('pvBar').hidden=true;applyRole();subCorp=null;ensureSub()};
 let lastInv=null;
 $('aMailBtn').onclick=async()=>{if(!lastInv)return;const {mail,pw,corp}=lastInv;
  const subj='Toegang tot EPA view'+(corp?' ('+corp+')':'');
