@@ -279,7 +279,7 @@ tr.mrw{cursor:pointer}tr.mrw.off td{opacity:.45;text-decoration:line-through}tr.
   <label class="cbtn" for="logoIn" id="logoBtn" hidden>Logo toevoegen</label><input type="file" id="logoIn" accept="image/*" hidden>
  </div></div>
  <div class="wrap">
-  <div class="card" id="loosCard" data-tab="dash cx won" hidden style="margin-bottom:16px;border-top-color:#e2001a;background:#fff6f4"><h2>Woningen zonder complex: <span id="loosN"></span></h2><p class="mut" style="margin:0 0 10px">Elke woning hoort bij een complex. Wijs deze woningen toe, dan verdwijnt deze melding.</p><div id="loosL" style="font-size:14px;margin-bottom:10px"></div><div class="bar"><button class="pri" id="loosGo">Toewijzen aan een complex</button></div></div>
+  <div class="card" id="loosCard" data-tab="dash cx won" hidden style="margin-bottom:16px;border-top-color:#e2001a;background:#fff6f4"><h2>Woningen zonder complex: <span id="loosN"></span></h2><p class="mut" style="margin:0 0 10px">Elke woning hoort bij een complex. Wijs deze woningen toe, dan verdwijnt deze melding.</p><div id="loosL" style="font-size:14px;margin-bottom:10px"></div><div class="bar"><button class="pri" id="loosGo">Toewijzen aan een complex</button><button class="danger" id="loosDel">Alle losse woningen naar de prullenbak</button></div></div>
   <div class="kpis" id="kpis" data-tab="dash won"></div>
   <div class="grid2" data-tab="dash">
    <div class="card" style="border-top-color:#0B3D2E"><h2>Trend: % op orde <span class="mut" id="trN" style="font-size:14px;font-weight:400"></span></h2><p class="mut" style="margin:0 0 10px">Elke week een momentopname van deze opdrachtgever. Zo zie je of het beter gaat.</p><div id="trend"></div></div>
@@ -730,8 +730,9 @@ function drawTempo(){const el=$('tempo');if(!el)return;const b=scope();const EFG
 
 // ---------- v2: nooit woningen zonder complex ----------
 const loosW=()=>base().filter(o=>!normCx(o.cx));
-function drawLoos(){const el=$('loosCard');if(!el)return;const ws=loosW();el.hidden=!ws.length;if(!ws.length)return;$('loosN').textContent=ws.length;$('loosGo').hidden=!ME.kantoor||!!PV;
+function drawLoos(){const el=$('loosCard');if(!el)return;const ws=loosW();el.hidden=!ws.length;if(!ws.length)return;$('loosN').textContent=ws.length;$('loosGo').hidden=$('loosDel').hidden=!ME.kantoor||!!PV;$('loosDel').textContent=ws.length===1?'Deze woning naar de prullenbak':'Alle '+ws.length+' losse woningen naar de prullenbak';
  const srt=ws.slice().sort(adrSort);$('loosL').innerHTML=srt.slice(0,12).map(o=>`${esc(o._a)} <span class="mut">${esc(o.pc||'')} ${esc(o.pl||'')}</span>`).join('<br>')+(srt.length>12?`<br><span class="mut">en ${srt.length-12} meer</span>`:'')}
+$('loosDel').onclick=async()=>{const ws=loosW();if(!ws.length||!ME.kantoor||PV)return;if(!confirm(ws.length+' woning'+(ws.length===1?'':'en')+' zonder complex van '+curCorp+' naar de prullenbak verplaatsen?\n\nJe kunt ze daarna nog terugzetten via ⋯ Meer › Prullenbak.'))return;try{await softDel(ws.map(o=>o.id));msg(ws.length+' woningen zonder complex naar de prullenbak verplaatst.')}catch(e){alert('Verwijderen mislukt: '+e.message)}};
 $('loosGo').onclick=async()=>{const ws=loosW();if(!ws.length||!ME.kantoor)return;const a=await askCx('Je wijst '+ws.length+' woning'+(ws.length===1?'':'en')+' zonder complex toe. Kies een bestaand complexnummer of maak een nieuw complex.','Toewijzen');if(!a)return;
  const sc=await slimCheck(ws.map(x=>({...x})),a.cx,a.naam,a.project);if(!sc)return;try{await saveCx(sc.cx,sc.naam||cxInfo(sc.cx).naam||'',sc.project||cxInfo(sc.cx).project||'');await saveMany(ws.map(o=>[o.id,{cx:sc.cx,upd:today}]));msg(ws.length+' woningen toegewezen aan complex '+sc.cx+'.')}catch(e){alert('Toewijzen mislukt: '+e.message)}};
 
