@@ -200,6 +200,7 @@ tr.cxr.cxverl>td{background:#fdecea}tr.cxr.cxverl>td:first-child{box-shadow:inse
 #refBar.rfout{background:#fdecea;color:#b3261e;font-weight:700}#refBar.rfout .spin{display:none!important}
 #ovE .fg>div:has(#e_cx),#ovE .fg>div:has(#e_cxn),#ovE .fg>div:has(#e_pall),#ovE .fg>div:has(#e_lab),#ovE .fg>div:has(#e_straat),#ovE .fg>div:has(#e_nr),#ovE .fg>div:has(#e_pc),#ovE .fg>div:has(#e_pl),#ovE .fg>div:has(#e_reg),#ovE .fg>div:has(#e_gt),#ovE .fg>div:has(#e_pand),#ovE .fg>div:has(#e_vbo){display:none!important}
 .wg{margin:6px 0 12px;padding:10px 12px;background:#f4f8f3;border:1px solid var(--line);border-radius:12px}.wg h3{margin:0 0 6px;font-size:15px;color:var(--g)}.wg dl{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px 14px}.wg dt{font-size:12px;color:var(--mut)}.wg dd{margin:0;font-weight:700;font-size:15px}
+#vOverzicht{position:relative}.loadov{position:absolute;inset:0;z-index:50;background:rgba(244,248,243,.86);display:flex;justify-content:center;align-items:flex-start;padding-top:120px;font-weight:700;color:var(--g);font-size:17px}.loadov[hidden]{display:none}.loadov>div{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 20px;box-shadow:0 6px 20px rgba(0,0,0,.08)}.lspin{width:18px;height:18px;border:3px solid #cfe3d3;border-top-color:var(--g);border-radius:50%;animation:lsp 0.8s linear infinite}@keyframes lsp{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.lspin{animation:none}}
 .vkpi{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
 .vkpi button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:auto;color:var(--ink)}
 .vkpi button b{font-size:28px;line-height:1.1}.vkpi button span{font-size:13px;color:var(--mut)}
@@ -309,7 +310,7 @@ tr.cxr.cxverl>td{background:#fdecea}tr.cxr.cxverl>td:first-child{box-shadow:inse
  </div>
 </header>
 
-<section id="vOverzicht" data-t="dash">
+<section id="vOverzicht" data-t="dash"><div id="loadOv" class="loadov" hidden><div><span class="lspin"></span> Gegevens laden…</div></div>
  <div class="cband"><div class="wrap cbin">
   <div class="clogo" id="cLogo"></div>
   <div class="clogo alogo" id="cALogo" title="Logo aannemer"></div><input type="file" id="aLogoIn" accept="image/*" hidden>
@@ -664,21 +665,27 @@ const dbErr=e=>{const u=auth.currentUser;$('emp').textContent=e.code==='permissi
 let unsubs=[],corpUnsub=null,subCorp=null;
 // Kantoor: alleen de gegevens van de gekozen opdrachtgever laden (scheelt veel leesacties), plus losse metadocumenten.
 function subKantoor(){
- unsubs.push(COL.doc('_meta').onSnapshot(d=>{corps=(d.exists&&d.data().corps)||[];loadLogos().then(()=>{const ex=[...new Set([...Object.keys(logos),...Object.keys(aanMeta),...cxCorps])].filter(c=>c&&!corps.includes(c));if(ex.length){corps=corps.concat(ex);COL.doc('_meta').set({corps:firebase.firestore.FieldValue.arrayUnion(...ex)},{merge:true}).catch(()=>{})}fillCorps();render();pickOnce()})},dbErr));
+ unsubs.push(COL.doc('_meta').onSnapshot(d=>{corps=(d.exists&&d.data().corps)||[];mergeCorps();pickOnce();loadLogos()},dbErr));
  setTimeout(fixToegang,4000);
  unsubs.push(COL.doc('_labelupdate').onSnapshot(d=>{lblUpd=d.exists?d.data():null;refAuto();render()},()=>{}))}
-let logosAt=0;async function loadLogos(){if(Date.now()-logosAt<60000)return;logosAt=Date.now();try{const s=await COL.where('data','>','').get();s.docs.forEach(d=>{const x=d.data();if(x.corp&&x.data)logos[x.corp]=x.data})}catch(e){console.warn('Logo\'s laden mislukt',e)}
- // alle opdrachtgevers die complexen hebben ook in de lijst zetten, ook als ze (nog) niet in _meta staan
- try{const FP=firebase.firestore.FieldPath.documentId();const q=await COL.where(FP,'>=','_cx_').where(FP,'<','_cx`').get();const ex=new Set();q.docs.forEach(d=>{const x=d.data();if(x.corp&&!x.verwijderd)ex.add(x.corp)});cxCorps=[...ex]}catch(e){console.warn('Opdrachtgevers uit complexen laden mislukt',e)}}
+let logosAt=0,logoSub=null,cxSub=null,cxReady=null;
+// logo's en complexen van alle opdrachtgevers: één keer luisteren; Firestore levert ze daarna uit de cache en stuurt alleen wijzigingen
+function loadLogos(){if(logoSub)return cxReady;let klaar;cxReady=new Promise(r=>klaar=r);setTimeout(()=>klaar(),6000);
+ logoSub=COL.where('data','>','').onSnapshot(s=>{s.docs.forEach(d=>{const x=d.data();if(x.corp&&x.data)logos[x.corp]=x.data});mergeCorps()},e=>console.warn('Logo\'s laden mislukt',e));unsubs.push(()=>{logoSub&&logoSub();logoSub=null});
+ try{const FP=firebase.firestore.FieldPath.documentId();cxSub=COL.where(FP,'>=','_cx_').where(FP,'<','_cx`').onSnapshot(q=>{const ex=new Set();q.docs.forEach(d=>{const x=d.data();if(x.corp&&!x.verwijderd)ex.add(x.corp)});cxCorps=[...ex];if(!q.metadata.fromCache)klaar();mergeCorps()},e=>{console.warn('Opdrachtgevers uit complexen laden mislukt',e);klaar()});unsubs.push(()=>{cxSub&&cxSub();cxSub=null})}catch(e){klaar()}
+ return cxReady}
+let mergeT=null;function mergeCorps(){clearTimeout(mergeT);mergeT=setTimeout(()=>{const ex=[...new Set([...Object.keys(logos),...Object.keys(aanMeta),...cxCorps])].filter(c=>c&&!corps.includes(c));if(ex.length){corps=corps.concat(ex);COL.doc('_meta').set({corps:firebase.firestore.FieldValue.arrayUnion(...ex)},{merge:true}).catch(()=>{})}fillCorps();render()},50)}
 let cxCorps=[];
 let fixTgDone=false;const nrmC=c=>String(c||'').trim().replace(/\s+/g,' ').toLowerCase();
-async function fixToegang(){if(!ME.kantoor||PV||fixTgDone)return;fixTgDone=true;try{logosAt=0;await loadLogos();
+async function fixToegang(){if(!ME.kantoor||PV||fixTgDone)return;fixTgDone=true;try{await loadLogos();
  const cm=new Map();[...cxCorps,...corps].forEach(c=>{if(c&&!cm.has(nrmC(c)))cm.set(nrmC(c),c)});if(!cm.size)return;
  const snap=await TG.get();let n=0;for(const d of snap.docs){const x=d.data(),cs=x.corps||[];const fx=[...new Set(cs.map(c=>cm.get(nrmC(c))||c))];
   if(JSON.stringify(fx)!==JSON.stringify(cs)){await TG.doc(d.id).set({corps:fx},{merge:true});n++}}
  if(n)msg('Toegang hersteld voor '+n+' persoon'+(n===1?'':'en')+': de naam van de opdrachtgever week af (hoofdletters of spaties), waardoor ze niets zagen.')}catch(e){console.warn('Toegang controleren mislukt',e)}}
 function ensureSub(){if(!ME.kantoor||PV||subCorp===curCorp)return;subCorp=curCorp;if(corpUnsub){corpUnsub();corpUnsub=null}all=[];trash=[];if(!curCorp)return;$('emp').textContent='Laden…';
- Object.keys(netSt).forEach(k=>delete netSt[k]);const cc=curCorp;netPart=(c,docs)=>{if(c===curCorp)applyDocs(docs)};corpUnsub=COL.where('corp','==',cc).onSnapshot({includeMetadataChanges:true},s=>{netMark(cc,s);applyDocs(s.docs)},dbErr)}
+ Object.keys(netSt).forEach(k=>delete netSt[k]);const cc=curCorp;netPart=(c,docs)=>{if(c===curCorp)applyDocs(docs)};let toon1=false;loadShow(true);corpUnsub=COL.where('corp','==',cc).onSnapshot({includeMetadataChanges:true},s=>{netMark(cc,s);if(cc!==curCorp)return;
+  if(!cacheOk(cc,s)){if(!loadT)loadT=setTimeout(()=>{if(!toon1){toon1=true;applyDocs(s.docs)}loadShow(false)},8000);return}
+  if(toon1&&!s.docChanges().length)return;toon1=true;loadShow(false);applyDocs(s.docs)},e=>{loadShow(false);dbErr(e)})}
 function logVisit(u){try{const k='lr-log-'+u.uid;const last=+sessionStorage.getItem(k)||0;if(Date.now()-last<30*60*1000)return;sessionStorage.setItem(k,Date.now());
  const ua=navigator.userAgent,dev=/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'iPad':/iPhone/.test(ua)?'iPhone':/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows':/Mac/.test(ua)?'Mac':'Overig';
  const br=/Edg\//.test(ua)?'Edge':/CriOS|Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':/Firefox|FxiOS/.test(ua)?'Firefox':'';
@@ -691,8 +698,17 @@ auth.onAuthStateChanged(async u=>{$('login').hidden=!!u;if(u&&!pickDone&&!PV){$(
  applyRole();logVisit(u);favLoad();
  if(ME.kantoor){subKantoor();ensureSub();return}
  if(!ME.corps.length){dbErr({code:'permission-denied'});return}
- const parts={};netPart=(c,docs)=>{parts[c]=docs;applyDocs([].concat(...Object.values(parts)))};ME.corps.forEach(c=>{unsubs.push(COL.where('corp','==',c).onSnapshot({includeMetadataChanges:true},s=>{netMark(c,s);if(!s.metadata.hasPendingWrites||!s.metadata.fromCache)netPart(c,s.docs)},dbErr))})});
+ const parts={},ok={};let gT=null;const klaarG=()=>ME.corps.every(c=>ok[c]);netPart=(c,docs)=>{parts[c]=docs;ok[c]=true;if(klaarG()){loadShow(false);applyDocs([].concat(...Object.values(parts)))}};loadShow(true);gT=setTimeout(()=>{ME.corps.forEach(c=>ok[c]=true);loadShow(false);applyDocs([].concat(...Object.values(parts)))},8000);
+ ME.corps.forEach(c=>{unsubs.push(COL.where('corp','==',c).onSnapshot({includeMetadataChanges:true},s=>{netMark(c,s);if(!cacheOk(c,s)){parts[c]=s.docs;return}if(ok[c]&&!s.docChanges().length)return;netPart(c,s.docs)},e=>{ok[c]=true;dbErr(e)}))})});
 
+
+
+// ---------- snel laden zonder ontbrekende gegevens ----------
+// De app bewaart de gegevens in de browser (Firestore-cache). Bij openen tonen we die meteen, maar alleen als de cache
+// net zo compleet is als de vorige keer; anders wachten we op de server (met 'Gegevens laden…').
+const nKey=c=>'lr-n-'+c;const nGet=c=>{try{return +localStorage.getItem(nKey(c))||0}catch(e){return 0}};const nSet=(c,n)=>{try{localStorage.setItem(nKey(c),String(n))}catch(e){}};
+let loadT=null;function loadShow(on){const el=$('loadOv');if(el)el.hidden=!on;if(!on){clearTimeout(loadT);loadT=null}}
+function cacheOk(c,s){if(!s.metadata.fromCache){nSet(c,s.docs.length);return true}const mk=nGet(c);return mk>0&&s.docs.length>=mk*0.97}
 
 // ---------- versheid van de gegevens (cache of server) ----------
 const netSt={};let netT=null;
