@@ -324,6 +324,7 @@ tr.cxr.cxverl>td{background:#fdecea}tr.cxr.cxverl>td:first-child{box-shadow:inse
  </div></div>
  <div class="wrap">
   <div class="card" id="loosCard" data-tab="dash cx won" hidden style="margin-bottom:16px;border-top-color:#e2001a;background:#fff6f4"><h2>Woningen zonder complex: <span id="loosN"></span></h2><p class="mut" style="margin:0 0 10px">Elke woning hoort bij een complex. Wijs deze woningen toe, dan verdwijnt deze melding.</p><div id="loosL" style="font-size:14px;margin-bottom:10px"></div><div class="bar"><button class="pri" id="loosGo">Toewijzen aan een complex</button><button class="danger" id="loosDel">Alle losse woningen naar de prullenbak</button></div></div>
+  <div class="card" id="prgCard" data-tab="dash opg plan cx won" hidden style="margin-bottom:16px;border-top-color:#0B3D2E"><h2 style="margin:0 0 6px;font-size:17px"><span class="lspin" style="display:inline-block;vertical-align:-3px;margin-right:8px"></span><span id="prgT">Labels verversen</span></h2><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><progress id="prgPr" value="0" max="1" style="flex:1 1 260px;height:14px"></progress><b id="prgPct" style="font-size:20px;color:var(--g)"></b></div><p id="prgP" class="mut" style="margin:6px 0 0"></p></div>
   <div class="card" id="updCard" data-tab="dash" hidden style="margin-bottom:16px"><h2 id="updT" style="margin:0 0 4px"></h2><p id="updP" style="margin:0"></p></div>
   <div class="kpis" id="kpis" data-tab="dash won"></div>
   <div class="grid2" data-tab="dash">
@@ -382,7 +383,7 @@ tr.cxr.cxverl>td{background:#fdecea}tr.cxr.cxverl>td:first-child{box-shadow:inse
     <span class="sp"></span><span id="cnt" class="id"></span>
    </div>
    <progress id="pLab" value="0" max="1" hidden></progress>
-   <div id="msg"></div><div id="refBar" hidden><span class="spin"></span><span id="refTxt"></span><progress id="refPr" value="0" max="1"></progress></div><div id="qHit" class="qhit" hidden></div>
+   <div id="msg"></div><div id="refBar" hidden><span class="spin"></span><span id="refTxt"></span><progress id="refPr" value="0" max="1"></progress><button type="button" id="refStop" hidden style="min-height:32px;padding:0 12px;font-size:13px;background:#fff;color:#0B3D2E">Stoppen</button></div><div id="qHit" class="qhit" hidden></div>
    <div class="scroll"><table class="stack"><thead><tr><th class="selc"><input type="checkbox" id="selAll" title="Alles in de lijst selecteren"></th><th>Status</th><th>Label</th><th>Adres</th><th>Complex</th><th>Geldig tot</th><th class="advcol">Afgemeld door</th><th>Pand-ID</th><th>VBO-ID</th></tr></thead><tbody id="tb"></tbody></table></div>
    <div id="emp" class="empty">Laden…</div>
    <button id="more" hidden style="display:block;margin:14px auto 0">Meer tonen</button>
@@ -900,7 +901,7 @@ function toonWg(o){o._npand=o.pand?all.filter(x=>x.pand===o.pand).length:'';$('e
 // ---------- wekelijkse labelverversing automatisch vanuit de app (kantoor) ----------
 // Als de laatste volledige verversing 7 dagen of langer geleden is, ververst de app zelf alle opdrachtgevers op de achtergrond.
 // Wordt de app tussendoor gesloten, dan gaat hij de volgende keer verder waar hij was (woningen die deze week al zijn opgezocht worden overgeslagen).
-let autoWkT=null,autoWkDone=false;
+let autoWkT=null,autoWkDone=false,wkBezig=false;
 async function autoWeekly(){if(autoWkDone||!ME.kantoor||PV||labBusy)return;const u=lblUpd||{};const dag=u.datum?Math.floor((Date.now()-new Date(u.datum))/864e5):999;
  if(dag<7)return;if(u.bezig&&u.start&&Date.now()-Date.parse(u.start)<3*3600e3&&u.bron!=='app')return;autoWkDone=true;
  const grens=new Date(Date.now()-6*864e5).toISOString().slice(0,10),list=[];
@@ -909,8 +910,8 @@ async function autoWeekly(){if(autoWkDone||!ME.kantoor||PV||labBusy)return;const
  if(!list.length){await COL.doc('_labelupdate').set({datum:today,tijd:new Date().toISOString(),bezig:false,bron:'app'},{merge:true}).catch(()=>{});return}
  await COL.doc('_labelupdate').set({bezig:true,start:new Date().toISOString(),totaal:list.length,klaar:0,bron:'app'},{merge:true}).catch(()=>{});
  msg('Wekelijkse labelverversing gestart: '+list.length+' woningen bij EP-Online. Je kunt gewoon doorwerken; laat de app open tot hij klaar is.');
- const res={gewijzigd:[]};await fetchLabels(list,$('pLab'),$('msg'),null,'',(n)=>{if(n%100===0)COL.doc('_labelupdate').set({klaar:n},{merge:true}).catch(()=>{})},res);
- const af=(res.n||0)>=list.length;
+ const res={gewijzigd:[]};wkBezig=true;render();await fetchLabels(list,$('pLab'),$('msg'),null,'',(n)=>{if(n%100===0)COL.doc('_labelupdate').set({klaar:n},{merge:true}).catch(()=>{})},res);
+ wkBezig=false;const af=(res.n||0)>=list.length;
  await COL.doc('_labelupdate').set({datum:af?today:(u.datum||''),tijd:new Date().toISOString(),opgezocht:res.n||0,metLabel:res.found||0,fouten:res.fail||0,aantalGewijzigd:res.gewijzigd.length,gewijzigd:res.gewijzigd.slice(0,200),bezig:false,klaar:res.n||0,totaal:list.length,bron:'app'},{merge:true}).catch(e=>console.warn(e));
  if(af&&!res.fail)msg('Wekelijkse labelverversing klaar: '+res.n+' woningen, '+res.gewijzigd.length+' labels gewijzigd.')}
 
@@ -939,7 +940,7 @@ const cxEnergie=ws=>{const f=(k)=>ws.map(o=>numE(o[k])).filter(x=>x!==null);cons
  const p=[ep.length?['Gem. EP2',Math.round(av(ep))+' kWh/m²·jr'+(ep.length>1?' ('+Math.round(Math.min(...ep))+'–'+Math.round(Math.max(...ep))+')':'')]:null,he.length?['Hernieuwbaar',Math.round(av(he))+'%']:null,em.length?['EMG',String(r1(av(em))).replace('.',',')]:null,ei.length?['Energie-index',String(r1(av(ei))).replace('.',',')]:null,['Gegevens van',ep.length+' van '+ws.length+' woningen']].filter(Boolean);
  return '<div class="egv">'+p.map(([k,v])=>`<span><span class="id">${k}</span> <b>${esc(String(v))}</b></span>`).join('')+'</div>'};
 const energieCel=o=>{const r=[o.ep2?['EP2',o.ep2+' kWh/m²·jr']:null,o.her!=null&&o.her!==''?['Hernieuwbaar',o.her+'%']:null,o.emg!=null&&o.emg!==''?['EMG',o.emg]:null,o.ei?['Energie-index',o.ei]:null,o.eb!=null&&o.eb!==''?['Energiebehoefte',o.eb+' kWh/m²·jr']:null].filter(Boolean);return r.length?'<div class="egv">'+r.map(([k,v])=>`<span><span class="id">${k}</span> <b>${esc(String(v))}</b></span>`).join('')+'</div>':''};
-function drawUpd(){const el=$('updCard');if(!el)return;if(!ME.kantoor||PV){el.hidden=true;return}const u=lblUpd;let t='',p='',kl='';const dagen=u&&u.datum?Math.floor((Date.now()-new Date(u.datum))/864e5):null;
+function drawUpd(){const el=$('updCard');if(!el)return;if(!ME.kantoor||PV||wkBezig||labBusy){el.hidden=true;return}const u=lblUpd;let t='',p='',kl='';const dagen=u&&u.datum?Math.floor((Date.now()-new Date(u.datum))/864e5):null;
  if(!u||!u.datum){t='Wekelijkse labelverversing: nog nooit gedraaid';p='De app start de eerste verversing nu vanzelf op de achtergrond. Laat hem open tot hij klaar is.';kl='o'}
  else if(u.bezig&&u.start&&Date.now()-Date.parse(u.start)>3*3600e3){t='Wekelijkse labelverversing lijkt vastgelopen';p='Gestart op '+nl(String(u.start).slice(0,10))+' maar niet afgerond. Kijk op GitHub bij gereedmelding-backup › Actions.';kl='r'}
  else if(!u.bezig&&dagen>8){t='Wekelijkse labelverversing heeft niet gedraaid';p='De laatste verversing was op '+nl(u.datum)+' ('+dagen+' dagen geleden). De app start de verversing nu vanzelf op de achtergrond; laat hem open tot hij klaar is.';kl='r'}
@@ -1172,7 +1173,13 @@ function merged(recs){ // match on vbo, else pc+nr
 // ---------- labels ophalen ----------
 const LAPI=window.APP_LABEL_API;
 let labBusy=false;
-function refShow(t,n,tot,done){const b=$('refBar');if(!t){b.hidden=true;b.classList.remove('rfout');return}b.hidden=false;$('refTxt').textContent=t;$('refPr').max=tot||1;$('refPr').value=n||0;b.querySelector('.spin').style.display=done?'none':'';clearTimeout(refShow.t);if(done)refShow.t=setTimeout(()=>{if(!labBusy)refAuto()},5000)}
+function refShow(t,n,tot,done){const b=$('refBar');if(!t){b.hidden=true;b.classList.remove('rfout');prgCard(null);document.title=document.title.replace(/^\(\d+%\) /,'');return}b.hidden=false;
+ let extra='';if(tot>1&&!done){const now=Date.now();if(!refShow.st||n<(refShow.n0||0)||now-refShow.lastT>60000){refShow.st=now;refShow.n0=n}refShow.lastT=now;const pct=Math.floor(n/tot*100),el=(now-refShow.st)/1000,rate=el>3?(n-refShow.n0)/el:0,rest=rate>0?(tot-n)/rate:0;
+  const eta=rest>0?(rest<90?' · nog ±'+Math.max(1,Math.round(rest/10)*10)+' sec':' · nog ±'+Math.round(rest/60)+' min'):'';extra=' · '+pct+'%'+eta;prgCard({t,n,tot,pct,eta});document.title='('+pct+'%) '+document.title.replace(/^\(\d+%\) /,'')}else{prgCard(null);document.title=document.title.replace(/^\(\d+%\) /,'')}
+ $('refTxt').textContent=t+extra;$('refStop').hidden=!labBusy||!!done;$('refPr').max=tot||1;$('refPr').value=n||0;b.querySelector('.spin').style.display=done?'none':'';clearTimeout(refShow.t);if(done)refShow.t=setTimeout(()=>{if(!labBusy)refAuto()},5000)}
+
+function prgCard(x){const c=$('prgCard');if(!c)return;if(!x){c.hidden=true;return}c.hidden=false;$('prgT').textContent=wkBezig||/Automatische|Wekelijkse/.test(x.t)||!labBusy?'Wekelijkse labelverversing bezig':'Labels verversen bij EP-Online';$('prgPr').max=x.tot;$('prgPr').value=x.n;$('prgPct').textContent=x.pct+'%';
+ $('prgP').textContent=x.n.toLocaleString('nl-NL')+' van '+x.tot.toLocaleString('nl-NL')+' woningen'+x.eta.replace(' · ',' · ')+(labBusy?'. Laat de app open tot hij klaar is; je kunt gewoon doorwerken.':' (loopt op een ander apparaat of op GitHub).')}
 let refFail=false;document.addEventListener('click',e=>{if(refFail&&e.target.closest('#refBar')){refFail=false;refShow('')}});function refAuto(){if(labBusy||refFail)return;const u=lblUpd;if(u&&u.bezig&&u.start&&Date.now()-Date.parse(u.start)<3*3600e3){refShow(`Automatische labelverversing bezig: ${u.klaar||0} van ${u.totaal||'?'} woningen`,u.klaar||0,u.totaal||1)}else refShow('')}
 const cxBusy={};
 function paintCx(k){const tr=document.querySelector('tr.cxr[data-cx="'+CSS.escape(k)+'"]');const el=tr&&tr.querySelector('.cxbusy');if(!el)return;const b=cxBusy[k];el.hidden=!b;el.textContent=b?'⟳ labels '+b[0]+' van '+b[1]:''}
@@ -1194,6 +1201,7 @@ function refCx(k){if(!ME.kantoor)return;if(labBusy){msg('Er loopt al een labelve
  msg('Labels van complex '+cxLabel(k)+' worden ververst ('+list.length+' woningen)…');cxBusy[k]=[0,list.length];paintCx(k);fetchLabels(list,$('pLab'),$('msg'),null,'',(n,t,f,done)=>{if(done)delete cxBusy[k];else cxBusy[k]=[n,t];paintCx(k)})}
 $('bNewCx').onclick=async()=>{if(!ME.kantoor||!curCorp)return;const a=await askCx('Nieuw complex aanmaken. Je kunt het daarna vullen met woningen (via de kaart of import).','Aanmaken');if(!a)return;await saveCx(a.cx,a.naam,a.project);msg('Complex '+a.cx+' is aangemaakt.');render()};
 $('bLabAll').onclick=()=>{if(!ME.kantoor)return;if(labBusy&&$('bLabAll').textContent==='Stoppen'){labBusy=false;return}if(labBusy){msg('Er loopt al een labelverversing. Wacht tot die klaar is.');return}const list=base().filter(o=>o.pc&&o.nr&&o._s!=='nvt');if(!list.length){msg('Geen woningen met postcode en huisnummer.');return}if(!confirm('Alle labels van '+curCorp+' verversen bij EP-Online? Dat zijn '+list.length+' woningen en duurt ongeveer '+Math.max(1,Math.round(list.length/40))+' minuut.'))return;fetchLabels(list,$('pLab'),$('msg'),$('bLabAll'),'↻ Labels verversen')};
+$('refStop').onclick=e=>{e.stopPropagation();if(labBusy&&confirm('Labelverversing stoppen? Wat al is opgehaald blijft bewaard; de rest kan later verder.'))labBusy=false};
 $('bLabCorps').onclick=async()=>{if(!ME.kantoor||PV)return;const B=$('bLabCorps');if(labBusy){if(B.textContent==='Stoppen')labBusy=false;else msg('Er loopt al een labelverversing. Wacht tot die klaar is.');return}
  const cs=allCorps();show('won');$('lstFold').open=true;msg('Woningen van '+cs.length+' opdrachtgevers ophalen…');const list=[],per={};
  for(const c of cs){try{const q=await COL.where('corp','==',c).get();q.docs.forEach(d=>{if(d.id.startsWith('_'))return;const o={...d.data(),id:d.id};if(o.verwijderd)return;prep(o);if(o.pc&&o.nr&&o._s!=='nvt'){list.push(o);per[c]=(per[c]||0)+1}})}catch(e){console.warn('Laden mislukt voor '+c,e)}}
@@ -1343,7 +1351,7 @@ $('pGo').onclick=()=>{$('ovP').classList.remove('on');printRap()};
 // ---------- PDF maken als echt bestand en opslaan (OneDrive / Bestanden) ----------
 let pdfBlob=null,pdfNaam='';const isTouch=/iPad|iPhone|Android/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 function laadScript(doc,src){return new Promise((res,rej)=>{const sc=doc.createElement('script');sc.src=src;sc.onload=res;sc.onerror=()=>rej(new Error('PDF-onderdeel kon niet laden ('+src.split('/').pop()+')'));doc.head.appendChild(sc)})}
-async function maakPdf(){pdfBlob=null;pdfNaam=(document.title||'Energielabels').replace(/[\\/:*?"<>|]+/g,'-')+'.pdf';
+async function maakPdf(){pdfBlob=null;pdfNaam=(document.title||'Energielabels').replace(/^\(\d+%\) /,'').replace(/[\\/:*?"<>|]+/g,'-')+'.pdf';
  $('sT').textContent=ME.kantoor&&!PV?'PDF opslaan in OneDrive':'PDF opslaan';$('sStat').textContent='PDF wordt gemaakt… even geduld.';$('sProg').hidden=false;$('sProg').removeAttribute('value');$('sKlaar').hidden=true;$('sFout').hidden=true;$('ovS').classList.add('on');
  let fr=null;try{
   const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n').replace(/@media print/g,'@media all').replace(/body>\*:not\(#rap\)\{[^}]*\}/g,'');
